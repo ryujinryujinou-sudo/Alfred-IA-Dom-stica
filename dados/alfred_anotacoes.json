@@ -817,5 +817,26 @@
     "categoria": "Autoestudo",
     "titulo": "Estudo: boas praticas de engenharia de software e refatoracao em Python",
     "conteudo": "Resultados da Web:\n1. Refatoração: boas práticas e automação :: Python Brasil 2022 :: pretalx\n   nível da Python, e.g. usar compreensões de lista · nível da biblioteca, e.g. utilizar as funções mais apropriadas da NumPy\n   URL: /go/v1/AflmdoZ3YWzPayaLTAHb4X7OKRL2JY4s_fvx1Sf0gO9IJy78JGezQk-8nag84QW8NtYvXR2hqdG7PIOzAMh5xvXAidlCCayEckeFSjY3MytsSoEoCu-i4yOsoELYUWsSvrdBERiInsMRkm9Hpihk5seSd8qtuNJ4_vfFELKDwTpVdtA3ULsHq4UsuxCSxj7rZti0QupCg8hVy9DxR0lrcWp51NDZDA\n2. Refatoração de software: código limpo e"
+  },
+  {
+    "id": 140,
+    "data": "19/12/2026 11:03:47",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: otimizacao de memoria e concorrencia em Python",
+    "conteudo": "Resultados da Web:\n1. Otimização em Python: Técnicas para Código Mais Rápido\n   May 17, 2026 · Aprenda profiling, memoização, otimização de loops, extensões em C e concorrência para acelerar programas Python.\n   URL: https://universopython.com/blog/otimizacao-python-tecnicas-codigo-rapido\n2. Monitoring Memory Usage of a Running Python Program\n   Jul 23, 2025 · Monitoring Memory Usage Using Tracemalloc Tracemalloc is a library module that traces every memory block in Python. The tracing starts by"
+  },
+  {
+    "id": 141,
+    "data": "19/12/2026 14:28:44",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: arquitetura de agentes de IA locais e tool calling",
+    "conteudo": "Resultados da Web:\n1. Arquitetura de agentes de IA: o blueprint em 6 camadas — Blog Beer And Code\n   June 7, 2026 - Isso é tool calling, e a anatomia desse loop — quando o modelo decide chamar uma ferramenta vs.\n   URL: /go/v1/ATOakZdO7vcOaya-oAHbvpStE0xRfdqUhpo_RocFgA2DWVyKscdeABd7P7RVp-McJ1thhcBi58RqthrYY5uVsyzQ0VBq9xDAtVkQhL-xhFCxWU1mtctg6BegVsSBuMdiVfZxORPYotHAgDvb2rF5HPUToy0tlJRYW-vpLlXuLM6lVT8IPxET8LfYZX3I_JpfUP9sQOoJTZRintXBVKcUI2lnV5UrQ8jQr3M3TNmbJjYU7MwdKCoLBQ\n2. Ollama tool calling: co"
+  },
+  {
+    "id": 142,
+    "data": "19/12/2026 14:53:19",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: arquitetura limpa e design patterns modernos",
+    "conteudo": "Nenhum resultado encontrado para 'arquitetura limpa e design patterns modernos'."
   }
 ]

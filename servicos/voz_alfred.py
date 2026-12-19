@@ -8,6 +8,9 @@ from __future__ import annotations
 import base64
 import io
 import os
+import re
+import unicodedata
+from difflib import SequenceMatcher
 import tempfile
 import time
 import wave
@@ -18,12 +21,89 @@ from typing import Any
 import numpy as np
 
 PASTA_VOZ = Path(__file__).resolve().parent.parent / "dados" / "voz"
-MODELO_STT = os.environ.get("ALFRED_STT_MODEL", "tiny")
+MODELO_STT = os.environ.get("ALFRED_STT_MODEL", "base")
 IDIOMA_STT = os.environ.get("ALFRED_STT_LANGUAGE", "pt")
 PIPER_MODEL = os.environ.get(
     "ALFRED_PIPER_MODEL",
     str(PASTA_VOZ / "pt_BR-faber-medium.onnx"),
 )
+
+
+_WAKE_VARIANTES = (
+    "o lao ao frio",
+    "ola ao frio",
+    "o lao o frio",
+    "ola o frio",
+    "o lao o fich",
+    "ola o fich",
+    "alo ao frio",
+    "ola alfredo",
+    "alo alfredo",
+    "ola alfre",
+    "alo alfre",
+)
+
+
+def _texto_normalizado(texto: str) -> str:
+    """Normaliza somente para comparação; preserva acentuação no texto final."""
+    base = unicodedata.normalize("NFKD", texto or "")
+    base = "".join(ch for ch in base if not unicodedata.combining(ch))
+    base = base.lower()
+    base = re.sub(r"[^a-z0-9]+", " ", base)
+    return re.sub(r"\s+", " ", base).strip()
+
+
+def normalizar_transcricao(texto: str) -> str:
+    """Corrige repetições/hallucinações comuns do turno de voz.
+
+    O objetivo é preservar comandos normais e corrigir apenas padrões muito claros:
+    repetição integral do mesmo bloco e variantes conhecidas do nome "Alfred".
+    """
+    limpo = re.sub(r"\s+", " ", (texto or "").strip()).strip()
+    if not limpo:
+        return ""
+
+    # Evita que uma alucinação curta repetida três ou mais vezes vire um comando longo.
+    palavras = limpo.split()
+    tokens_norm = [_texto_normalizado(p) for p in palavras]
+    max_bloco = min(8, len(tokens_norm) // 3)
+    for tamanho in range(1, max_bloco + 1):
+        repeticoes = len(tokens_norm) // tamanho
+        if repeticoes < 3 or len(tokens_norm) % tamanho:
+            continue
+        bloco = tokens_norm[:tamanho]
+        if bloco and all(tokens_norm[i:i + tamanho] == bloco for i in range(0, len(tokens_norm), tamanho)):
+            limpo = " ".join(palavras[:tamanho])
+            break
+
+    normalizado = _texto_normalizado(limpo)
+    if not normalizado:
+        return ""
+
+    # Recupera a frase de chamada quando o Whisper devolve distorções fonéticas muito conhecidas.
+    # O matching só olha para o começo do turno para não alterar o restante do comando.
+    prefixo = " ".join(normalizado.split()[:4])
+    melhor = (0.0, "")
+    for variante in _WAKE_VARIANTES:
+        score = SequenceMatcher(None, prefixo, variante).ratio()
+        if score > melhor[0]:
+            melhor = (score, variante)
+    if melhor[0] >= 0.78:
+        qtd = len(melhor[1].split())
+        orig = limpo.split()
+        # Para variantes longas, consumimos exatamente o mesmo número de palavras.
+        restante = " ".join(orig[qtd:]).strip(" ,.;:!?\t")
+        return "Olá, Alfred" + (f" {restante}" if restante else "")
+
+    # Correções exatas de erros recorrentes observados no canal de voz.
+    for variante in sorted(_WAKE_VARIANTES, key=len, reverse=True):
+        if normalizado == variante or normalizado.startswith(variante + " "):
+            qtd = len(variante.split())
+            orig = limpo.split()
+            restante = " ".join(orig[qtd:]).strip(" ,.;:!?\t")
+            return "Olá, Alfred" + (f" {restante}" if restante else "")
+
+    return limpo
 
 
 def status_voz() -> dict[str, Any]:
@@ -168,20 +248,51 @@ class AlfredVoice:
                 )
 
             model = self._load_stt()
+            device = os.environ.get("ALFRED_STT_DEVICE", "cpu")
+            compute = os.environ.get(
+                "ALFRED_STT_COMPUTE",
+                "int8" if device == "cpu" else "float16",
+            )
+            initial_prompt = os.environ.get(
+                "ALFRED_STT_INITIAL_PROMPT",
+                "Olá, Alfred.",
+            )
+            hotwords = os.environ.get(
+                "ALFRED_STT_HOTWORDS",
+                "Alfred, A.L.F.R.E.D.",
+            )
+            beam_size = max(1, int(os.environ.get("ALFRED_STT_BEAM_SIZE", "5")))
+            vad_silence = max(80, int(os.environ.get("ALFRED_STT_VAD_SILENCE_MS", "160")))
+            vad_padding = max(30, int(os.environ.get("ALFRED_STT_VAD_PADDING_MS", "300")))
+
             segments, info = model.transcribe(
                 path,
                 language=self.language,
-                beam_size=1,
-                best_of=1,
+                beam_size=beam_size,
+                best_of=beam_size,
                 temperature=0.0,
+                compression_ratio_threshold=2.4,
+                log_prob_threshold=-1.0,
+                no_speech_threshold=0.55,
                 vad_filter=True,
+                vad_parameters={
+                    "min_silence_duration_ms": vad_silence,
+                    "speech_pad_ms": vad_padding,
+                },
                 condition_on_previous_text=False,
+                initial_prompt=initial_prompt,
+                hotwords=hotwords,
             )
-            texto = " ".join(s.text.strip() for s in segments if s.text.strip()).strip()
+            texto_bruto = " ".join(s.text.strip() for s in segments if s.text.strip()).strip()
+            texto = normalizar_transcricao(texto_bruto)
             return {
                 "ok": True,
                 "texto": texto,
+                "texto_bruto": texto_bruto,
                 "idioma": getattr(info, "language", self.language),
+                "modelo": self.model_name,
+                "dispositivo": device,
+                "compute": compute,
                 "duracao": round(time.perf_counter() - t0, 3),
             }
         finally:
@@ -196,8 +307,10 @@ class AlfredVoice:
             return b""
         tts = self._load_tts()
         out = io.BytesIO()
-        # Piper escreve PCM/WAV diretamente no stream.
-        tts.synthesize_wav(frase, out)
+        # Piper 1.9.x espera um wave.Wave_write; BytesIO puro não possui
+        # setframerate()/setsampwidth()/setnchannels().
+        with wave.open(out, "wb") as wav:  # type: ignore[arg-type]
+            tts.synthesize_wav(frase, wav)
         return out.getvalue()
 
     def sintetizar_base64(self, texto: str) -> str:

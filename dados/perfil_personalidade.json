@@ -13,16 +13,16 @@
   "tracos": {
     "formalidade": 0.35,
     "humor_ironia": 0.45,
-    "concisao": 0.805,
+    "concisao": 0.835,
     "proatividade": 0.65,
     "vibe_cyberpunk": 0.8
   },
   "estatisticas_interacao": {
-    "total_mensagens": 13,
-    "comandos_rapidos": 7,
+    "total_mensagens": 15,
+    "comandos_rapidos": 9,
     "elogios_recebidos": 0,
     "correcoes_recebidas": 0,
-    "ultima_atualizacao": "16/12/2026 06:39:53"
+    "ultima_atualizacao": "19/12/2026 14:28:41"
   },
   "memorias_estilo": [
     "O Criador prefere respostas rápidas, objetivas e sem enrolação.",
