@@ -1,6 +1,6 @@
 """Pipeline local de voz do ALFRED: VAD -> STT -> Ollama -> TTS.
 
-Dependências opcionais: sounddevice, numpy, webrtcvad, faster-whisper e piper-tts.
+Dependências opcionais: sounddevice, numpy, webrtcvad, av, faster-whisper e piper-tts.
 O módulo degrada de forma limpa quando algum componente não está instalado.
 """
 from __future__ import annotations
@@ -33,6 +33,7 @@ def status_voz() -> dict[str, Any]:
         "sounddevice": "sounddevice",
         "numpy": "numpy",
         "webrtcvad": "webrtcvad",
+        "av": "av",
         "faster_whisper": "faster_whisper",
         "piper": "piper",
     }.items():
@@ -42,16 +43,35 @@ def status_voz() -> dict[str, Any]:
             versoes[nome] = str(getattr(mod, "__version__", "desconhecida"))
         except Exception:
             mods[nome] = False
+
     av_compativel = False
     av_versao = versoes.get("av", "")
+    av_erro = ""
     if mods.get("av"):
         try:
             av_compativel = int(av_versao.split(".", 1)[0]) < 19
+            if not av_compativel:
+                av_erro = (
+                    f"PyAV {av_versao} é incompatível com faster-whisper 1.2.1; "
+                    "instale av==18.1.1."
+                )
         except (ValueError, AttributeError):
-            av_compativel = False
+            av_erro = f"Versão do PyAV inválida ou desconhecida: {av_versao!r}."
+    else:
+        av_erro = "PyAV (módulo 'av') não está instalado."
+
+    stt_pronto = bool(mods.get("faster_whisper") and av_compativel)
+    stt_erro = av_erro
+    if not mods.get("faster_whisper"):
+        stt_erro = "faster-whisper não está instalado."
+    elif not av_compativel and not stt_erro:
+        stt_erro = "PyAV incompatível com faster-whisper 1.2.1."
+
     return {
         "ok": True,
-        "stt": mods.get("faster_whisper", False) and av_compativel,
+        "stt": stt_pronto,
+        "stt_pronto": stt_pronto,
+        "stt_erro": stt_erro,
         "tts": mods.get("piper", False) and Path(PIPER_MODEL).exists(),
         "vad": mods.get("webrtcvad", False),
         "microfone": mods.get("sounddevice", False),
@@ -73,10 +93,34 @@ class AlfredVoice:
 
     def _load_stt(self):
         if self._stt is None:
+            try:
+                import av
+                major_av = int(str(getattr(av, "__version__", "0")).split(".", 1)[0])
+            except Exception as exc:
+                raise RuntimeError(
+                    "PyAV não está instalado ou não pôde ser carregado. "
+                    "Execute scripts/instalar_voz.py ou instale av==18.1.1."
+                ) from exc
+
+            if major_av >= 19:
+                av_versao = str(getattr(av, "__version__", "desconhecida"))
+                raise RuntimeError(
+                    f"PyAV {av_versao} é incompatível com faster-whisper 1.2.1: "
+                    "essa versão chama av.open(..., metadata_errors=...). "
+                    "Execute scripts/instalar_voz.py ou instale av==18.1.1 no ambiente do ALFRED."
+                )
+
             from faster_whisper import WhisperModel
             device = os.environ.get("ALFRED_STT_DEVICE", "cpu")
-            compute = os.environ.get("ALFRED_STT_COMPUTE", "int8" if device == "cpu" else "float16")
-            self._stt = WhisperModel(self.model_name, device=device, compute_type=compute)
+            compute = os.environ.get(
+                "ALFRED_STT_COMPUTE",
+                "int8" if device == "cpu" else "float16",
+            )
+            self._stt = WhisperModel(
+                self.model_name,
+                device=device,
+                compute_type=compute,
+            )
         return self._stt
 
     def _load_tts(self):
@@ -98,7 +142,10 @@ class AlfredVoice:
     def transcrever_audio(self, audio_bytes: bytes, suffix: str = ".wav") -> dict[str, Any]:
         if not audio_bytes:
             raise ValueError("Áudio vazio.")
-        with tempfile.NamedTemporaryFile(suffix=suffix if suffix.startswith(".") else ".wav", delete=False) as tmp:
+        with tempfile.NamedTemporaryFile(
+            suffix=suffix if suffix.startswith(".") else ".wav",
+            delete=False,
+        ) as tmp:
             tmp.write(audio_bytes)
             path = tmp.name
         t0 = time.perf_counter()
@@ -106,14 +153,20 @@ class AlfredVoice:
             try:
                 import av
                 major_av = int(str(getattr(av, "__version__", "0")).split(".", 1)[0])
-            except Exception:
-                major_av = 0
-            if major_av >= 19:
+            except Exception as exc:
                 raise RuntimeError(
-                    f"PyAV {getattr(av, "__version__", "19+")} é incompatível com faster-whisper 1.2.1: "
-                    "essa versão chama av.open(..., metadata_errors=...). Execute scripts/instalar_voz.py "
-                    "ou instale av==18.1.1 no ambiente do ALFRED."
+                    "PyAV não está instalado ou não pôde ser carregado. "
+                    "Execute scripts/instalar_voz.py ou instale av==18.1.1."
+                ) from exc
+
+            if major_av >= 19:
+                av_versao = str(getattr(av, "__version__", "desconhecida"))
+                raise RuntimeError(
+                    f"PyAV {av_versao} é incompatível com faster-whisper 1.2.1: "
+                    "essa versão chama av.open(..., metadata_errors=...). "
+                    "Execute scripts/instalar_voz.py ou instale av==18.1.1 no ambiente do ALFRED."
                 )
+
             model = self._load_stt()
             segments, info = model.transcribe(
                 path,
@@ -155,7 +208,6 @@ class AlfredVoice:
         if not audio_wav:
             return
         import sounddevice as sd
-
         with wave.open(io.BytesIO(audio_wav), "rb") as wav:
             canais = wav.getnchannels()
             taxa = wav.getframerate()
@@ -187,14 +239,12 @@ class AlfredVoice:
         min_fala_ms: int = 160,
     ) -> bytes:
         """Grava um turno de fala e finaliza quando detecta silêncio.
-
         O WebRTC VAD usa frames de 20 ms. Um pequeno pre-roll evita cortar o
         começo das palavras quando a detecção de voz dispara algumas dezenas de
         milissegundos depois do início real da fala.
         """
         import sounddevice as sd
         import webrtcvad
-
         vad = webrtcvad.Vad(int(os.environ.get("ALFRED_VAD_AGRESSIVIDADE", "2")))
         frame_ms = 20
         frame_samples = sample_rate * frame_ms // 1000
@@ -227,7 +277,6 @@ class AlfredVoice:
                     if silencio >= inicio_silencio_ms and fala_ms >= min_fala_ms:
                         break
                 pre_roll.append(raw)
-
         if fala_ms < min_fala_ms:
             return b""
         pcm = b"".join(frames)
