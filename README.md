@@ -63,6 +63,7 @@ Esta versão adiciona:
 - governança de ações administrativas com UAC/pkexec/sudo;
 - pipeline local de voz com WebRTC VAD, faster-whisper e Piper;
 - endpoint `/api/voice/chat` para conversa de voz via PWA;
+- Voice Call desktop dedicado com STT/TTS local, VAD, transcrição e execução de comandos por voz;
 - controles de cancelamento/conclusão de missões;
 - documentação em `docs/NETRUNNER_OS_V5.md` e `docs/INSTALACAO_VOZ.md`.
 

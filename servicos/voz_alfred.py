@@ -11,6 +11,7 @@ import os
 import tempfile
 import time
 import wave
+from collections import deque
 from pathlib import Path
 from typing import Any
 
@@ -66,6 +67,22 @@ class AlfredVoice:
             self._stt = WhisperModel(self.model_name, device=device, compute_type=compute)
         return self._stt
 
+    def _load_tts(self):
+        if self._tts is None:
+            from piper import PiperVoice
+            model_path = Path(PIPER_MODEL)
+            if not model_path.exists():
+                raise FileNotFoundError(
+                    f"Modelo Piper não encontrado: {model_path}. Execute scripts/instalar_voz.py."
+                )
+            self._tts = PiperVoice.load(str(model_path))
+        return self._tts
+
+    def precarregar(self) -> None:
+        """Carrega STT/TTS uma vez para reduzir a latência do primeiro turno da chamada."""
+        self._load_stt()
+        self._load_tts()
+
     def transcrever_audio(self, audio_bytes: bytes, suffix: str = ".wav") -> dict[str, Any]:
         if not audio_bytes:
             raise ValueError("Áudio vazio.")
@@ -101,26 +118,56 @@ class AlfredVoice:
         frase = (texto or "").strip()
         if not frase:
             return b""
-        if self._tts is None:
-            from piper import PiperVoice
-            self._tts = PiperVoice.load(PIPER_MODEL)
+        tts = self._load_tts()
         out = io.BytesIO()
         # Piper escreve PCM/WAV diretamente no stream.
-        self._tts.synthesize_wav(frase, out)
+        tts.synthesize_wav(frase, out)
         return out.getvalue()
 
     def sintetizar_base64(self, texto: str) -> str:
         return base64.b64encode(self.sintetizar(texto)).decode("ascii")
+
+    def reproduzir_audio(self, audio_wav: bytes, bloquear: bool = True) -> None:
+        """Reproduz WAV pelo dispositivo de saída usando o mesmo stack local de áudio."""
+        if not audio_wav:
+            return
+        import sounddevice as sd
+
+        with wave.open(io.BytesIO(audio_wav), "rb") as wav:
+            canais = wav.getnchannels()
+            taxa = wav.getframerate()
+            largura = wav.getsampwidth()
+            frames = wav.readframes(wav.getnframes())
+        if largura != 2:
+            raise ValueError(f"Formato WAV não suportado para reprodução: {largura * 8} bits.")
+        samples = np.frombuffer(frames, dtype=np.int16)
+        if canais > 1:
+            samples = samples.reshape(-1, canais)
+        sd.play(samples, samplerate=taxa)
+        if bloquear:
+            sd.wait()
+
+    @staticmethod
+    def parar_reproducao() -> None:
+        try:
+            import sounddevice as sd
+            sd.stop()
+        except Exception:
+            pass
 
     def gravar_ate_silencio(
         self,
         max_segundos: float = 15.0,
         inicio_silencio_ms: int = 700,
         sample_rate: int = 16000,
+        pre_roll_ms: int = 220,
+        min_fala_ms: int = 160,
     ) -> bytes:
-        """Grava do microfone e para após fala + silêncio.
+        """Grava um turno de fala e finaliza quando detecta silêncio.
 
-        O WebRTC VAD usa frames de 20 ms e evita esperar um tempo fixo longo.
+        O WebRTC VAD usa frames de 20 ms. Um pequeno pre-roll evita cortar o
+        começo das palavras quando a detecção de voz dispara algumas dezenas de
+        milissegundos depois do início real da fala.
         """
         import sounddevice as sd
         import webrtcvad
@@ -128,24 +175,38 @@ class AlfredVoice:
         vad = webrtcvad.Vad(int(os.environ.get("ALFRED_VAD_AGRESSIVIDADE", "2")))
         frame_ms = 20
         frame_samples = sample_rate * frame_ms // 1000
+        pre_roll = deque(maxlen=max(1, pre_roll_ms // frame_ms))
         frames = []
         falando = False
         silencio = 0
+        fala_ms = 0
         inicio = time.monotonic()
-        with sd.RawInputStream(samplerate=sample_rate, blocksize=frame_samples, channels=1, dtype="int16") as stream:
+        with sd.RawInputStream(
+            samplerate=sample_rate,
+            blocksize=frame_samples,
+            channels=1,
+            dtype="int16",
+        ) as stream:
             while time.monotonic() - inicio < max_segundos:
                 frame, _ = stream.read(frame_samples)
                 raw = bytes(frame)
                 speech = vad.is_speech(raw, sample_rate)
                 if speech:
+                    if not falando:
+                        frames.extend(pre_roll)
                     falando = True
+                    fala_ms += frame_ms
                     silencio = 0
                     frames.append(raw)
                 elif falando:
                     frames.append(raw)
                     silencio += frame_ms
-                    if silencio >= inicio_silencio_ms:
+                    if silencio >= inicio_silencio_ms and fala_ms >= min_fala_ms:
                         break
+                pre_roll.append(raw)
+
+        if fala_ms < min_fala_ms:
+            return b""
         pcm = b"".join(frames)
         out = io.BytesIO()
         with wave.open(out, "wb") as wav:

@@ -5,6 +5,7 @@ import socket
 import ctypes
 import subprocess
 import threading
+import time
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog
@@ -261,6 +262,11 @@ class AlfredApp(ctk.CTk):
         self._lock_chat = threading.Lock()
         self.motor = None
         self.gerenciador_prazos = None
+        self._voice_call_window = None
+        self._voice_call_stop = None
+        self._voice_call_thread = None
+        self._voice_engine = None
+        self._voice_call_started_at = 0.0
         self.runtime = AlfredRuntime()
         self.runtime.start()
 
@@ -360,6 +366,7 @@ class AlfredApp(ctk.CTk):
 
     def _encerrar_aplicacao(self):
         """Encerra serviços do runtime antes de destruir a UI."""
+        self._encerrar_voice_call()
         try:
             if self.motor is not None:
                 self.motor.parar()
@@ -928,13 +935,403 @@ class AlfredApp(ctk.CTk):
 
 
     def _preparar_voice_call(self):
+        """Abre a UI de voice call ou a tela de instalação quando a pilha ainda não está pronta."""
         from ferramentas_alfred import preparar_voice_call_sessao
+
         status = preparar_voice_call_sessao(canal="desktop_voice_call", idioma="pt-BR")
-        stt_txt = "disponível" if status.get("stt_pronto") else "pendente (instalar SpeechRecognition/whisper)"
-        tts_txt = "disponível" if status.get("tts_pronto") else "pendente (instalar pyttsx3/edge-tts)"
-        self._append_chat(
-            f"[VOICE CALL :: NETRUNNER OS] Sessão iniciada para o ALFRED | STT: {stt_txt} | TTS: {tts_txt}.\n\n"
+        requisitos = {
+            "microfone": bool(status.get("microfone")),
+            "vad": bool(status.get("vad")),
+            "stt": bool(status.get("stt")),
+            "tts": bool(status.get("tts")),
+        }
+        if not all(requisitos.values()):
+            self._abrir_instalador_voz(status)
+            return
+        self._abrir_voice_call(status)
+
+    def _abrir_instalador_voz(self, status: dict):
+        janela = ctk.CTkToplevel(self)
+        janela.title("NETRUNNER OS // VOICE SETUP")
+        janela.geometry("720x560")
+        janela.minsize(680, 520)
+        janela.configure(fg_color=CP_BG_DARK)
+        janela.transient(self)
+        janela.grab_set()
+
+        ctk.CTkLabel(
+            janela,
+            text="// NETRUNNER OS :: VOICE SETUP",
+            font=("Consolas", 18, "bold"),
+            text_color=CP_CYAN,
+        ).pack(anchor="w", padx=24, pady=(22, 4))
+        ctk.CTkLabel(
+            janela,
+            text="A pilha correta é faster-whisper + WebRTC VAD + Piper + sounddevice.\nO botão VOZ antigo estava apenas exibindo dependências legadas.",
+            justify="left",
+            font=("Consolas", 11),
+            text_color=CP_TEXT,
+        ).pack(anchor="w", padx=24, pady=(0, 14))
+
+        painel = ctk.CTkFrame(janela, fg_color=CP_PANEL, corner_radius=10, border_width=1, border_color=CP_BORDER)
+        painel.pack(fill="x", padx=24, pady=8)
+        componentes = [
+            ("MICROFONE", status.get("microfone", False)),
+            ("WebRTC VAD", status.get("vad", False)),
+            ("STT / faster-whisper", status.get("stt", False)),
+            ("TTS / Piper + voz pt-BR", status.get("tts", False)),
+        ]
+        for nome, pronto in componentes:
+            linha = ctk.CTkFrame(painel, fg_color="transparent")
+            linha.pack(fill="x", padx=14, pady=5)
+            ctk.CTkLabel(linha, text=nome, anchor="w", font=("Consolas", 11, "bold"), text_color=CP_TEXT).pack(side="left")
+            ctk.CTkLabel(
+                linha,
+                text="ONLINE" if pronto else "PENDENTE",
+                font=("Consolas", 11, "bold"),
+                text_color=CP_GREEN if pronto else CP_MAGENTA,
+            ).pack(side="right")
+
+        ctk.CTkLabel(
+            janela,
+            text="Instalador: python scripts/instalar_voz.py\nEle usa o mesmo Python que está executando o ALFRED.",
+            justify="left",
+            font=("Consolas", 11),
+            text_color=CP_YELLOW,
+        ).pack(anchor="w", padx=24, pady=(14, 6))
+
+        log_box = ctk.CTkTextbox(
+            janela,
+            height=210,
+            font=("Consolas", 10),
+            fg_color=CP_PANEL,
+            text_color=CP_TEXT,
+            border_width=1,
+            border_color=CP_BORDER,
         )
+        log_box.pack(fill="both", expand=True, padx=24, pady=(4, 12))
+        log_box.insert("end", "Pronto para instalar o pipeline local de voz.\n")
+        log_box.configure(state="disabled")
+
+        botoes = ctk.CTkFrame(janela, fg_color="transparent")
+        botoes.pack(fill="x", padx=24, pady=(0, 20))
+
+        btn_instalar = ctk.CTkButton(
+            botoes,
+            text="⚡ INSTALAR / REPARAR VOZ",
+            height=40,
+            fg_color=CP_YELLOW,
+            hover_color="#D9CC00",
+            text_color="#090A0F",
+            font=("Consolas", 12, "bold"),
+        )
+        btn_instalar.pack(side="left", fill="x", expand=True, padx=(0, 6))
+
+        btn_fechar = ctk.CTkButton(
+            botoes,
+            text="FECHAR",
+            width=120,
+            height=40,
+            fg_color=CP_CARD,
+            border_width=1,
+            border_color=CP_BORDER,
+            text_color=CP_TEXT,
+            font=("Consolas", 11, "bold"),
+            command=janela.destroy,
+        )
+        btn_fechar.pack(side="right")
+
+        def log_linha(texto: str):
+            def _ui():
+                try:
+                    log_box.configure(state="normal")
+                    log_box.insert("end", str(texto).rstrip() + "\n")
+                    log_box.see("end")
+                    log_box.configure(state="disabled")
+                except Exception:
+                    pass
+            try:
+                self.after(0, _ui)
+            except Exception:
+                pass
+
+        def instalar():
+            btn_instalar.configure(state="disabled", text="INSTALANDO...")
+            try:
+                script = Path(PASTA_BASE) / "scripts" / "instalar_voz.py"
+                processo = subprocess.Popen(
+                    [sys.executable, str(script)],
+                    cwd=PASTA_BASE,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    bufsize=1,
+                )
+                assert processo.stdout is not None
+                for linha in processo.stdout:
+                    log_linha(linha)
+                codigo = processo.wait()
+            except Exception as exc:
+                codigo = 1
+                log_linha(f"ERRO AO INICIAR INSTALADOR: {exc}")
+
+            def finalizar():
+                btn_instalar.configure(
+                    state="normal",
+                    text="⚡ INSTALAR / REPARAR VOZ",
+                )
+                from ferramentas_alfred import preparar_voice_call_sessao
+                novo_status = preparar_voice_call_sessao(canal="desktop_voice_call", idioma="pt-BR")
+                if codigo == 0 and all(novo_status.get(k) for k in ("microfone", "vad", "stt", "tts")):
+                    log_linha("\n✅ VOZ PRONTA. Feche esta janela e clique em VOZ para iniciar a chamada.")
+                else:
+                    log_linha("\n⚠ A instalação terminou, mas o diagnóstico ainda mostra componentes pendentes.")
+            self.after(0, finalizar)
+
+        btn_instalar.configure(command=lambda: threading.Thread(target=instalar, daemon=True, name="AlfredVoiceInstaller").start())
+
+    def _abrir_voice_call(self, status: dict):
+        if self._voice_call_window is not None and self._voice_call_window.winfo_exists():
+            self._voice_call_window.lift()
+            self._voice_call_window.focus_force()
+            return
+
+        janela = ctk.CTkToplevel(self)
+        self._voice_call_window = janela
+        self._voice_call_stop = threading.Event()
+        self._voice_call_started_at = time.monotonic()
+        janela.title("ALFRED // NETRUNNER VOICE CALL")
+        janela.geometry("860x680")
+        janela.minsize(760, 600)
+        janela.configure(fg_color=CP_BG_DARK)
+        janela.transient(self)
+        janela.protocol("WM_DELETE_WINDOW", self._encerrar_voice_call)
+        janela.bind("<Escape>", lambda _e: self._encerrar_voice_call())
+
+        top = ctk.CTkFrame(janela, fg_color=CP_PANEL, corner_radius=0, border_width=1, border_color=CP_CYAN)
+        top.pack(fill="x", padx=16, pady=(16, 8))
+        ctk.CTkLabel(top, text="// NETRUNNER OS :: VOICE CALL", font=("Consolas", 15, "bold"), text_color=CP_CYAN).pack(side="left", padx=14, pady=10)
+        self._voice_elapsed_label = ctk.CTkLabel(top, text="[00:00]", font=("Consolas", 12, "bold"), text_color=CP_YELLOW)
+        self._voice_elapsed_label.pack(side="right", padx=14)
+
+        chips = ctk.CTkFrame(janela, fg_color="transparent")
+        chips.pack(fill="x", padx=22, pady=(0, 4))
+        for rotulo, pronto in (("MIC", status.get("microfone")), ("VAD", status.get("vad")), ("STT", status.get("stt")), ("TTS", status.get("tts"))):
+            ctk.CTkLabel(
+                chips,
+                text=f"[{rotulo} :: {'ONLINE' if pronto else 'OFFLINE'}]",
+                font=("Consolas", 10, "bold"),
+                text_color=CP_GREEN if pronto else CP_MAGENTA,
+            ).pack(side="left", padx=(0, 14))
+
+        centro = ctk.CTkFrame(janela, fg_color=CP_BG_DARK)
+        centro.pack(fill="x", padx=22, pady=(6, 8))
+        canvas = tk.Canvas(centro, width=420, height=300, bg=CP_BG_DARK, highlightthickness=0)
+        canvas.pack(side="left", padx=(10, 12))
+        self._voice_canvas = canvas
+        self._voice_ring_phase = 0
+        self._voice_status_label = ctk.CTkLabel(
+            centro,
+            text="INICIALIZANDO LINK...",
+            font=("Consolas", 18, "bold"),
+            text_color=CP_YELLOW,
+            justify="left",
+        )
+        self._voice_status_label.pack(side="left", fill="x", expand=True, padx=(8, 20))
+
+        ctk.CTkLabel(
+            janela,
+            text="// TRANSCRIÇÃO DO CANAL",
+            font=("Consolas", 11, "bold"),
+            text_color=CP_CYAN,
+        ).pack(anchor="w", padx=24, pady=(4, 4))
+        log = ctk.CTkTextbox(
+            janela,
+            height=190,
+            wrap="word",
+            font=("Consolas", 11),
+            fg_color=CP_PANEL,
+            text_color=CP_TEXT,
+            border_width=1,
+            border_color=CP_BORDER,
+        )
+        log.pack(fill="both", expand=True, padx=22, pady=(0, 10))
+        log.configure(state="disabled")
+        self._voice_transcript = log
+
+        rodape = ctk.CTkFrame(janela, fg_color=CP_PANEL, corner_radius=10, border_width=1, border_color=CP_BORDER)
+        rodape.pack(fill="x", padx=22, pady=(0, 18))
+        ctk.CTkLabel(
+            rodape,
+            text="Fale normalmente. O VAD detecta sua fala e encerra o turno após o silêncio.",
+            font=("Consolas", 10),
+            text_color=CP_MUTED,
+        ).pack(side="left", padx=12, pady=9)
+        ctk.CTkButton(
+            rodape,
+            text="■ ENCERRAR CHAMADA",
+            width=170,
+            height=34,
+            fg_color=CP_MAGENTA,
+            hover_color="#C00030",
+            text_color="#FFFFFF",
+            font=("Consolas", 10, "bold"),
+            command=self._encerrar_voice_call,
+        ).pack(side="right", padx=8, pady=7)
+
+        self._animar_voice_ring()
+        self._atualizar_voice_timer()
+        self._voice_call_thread = threading.Thread(
+            target=self._loop_voice_call,
+            args=(janela,),
+            daemon=True,
+            name="AlfredVoiceCall",
+        )
+        self._voice_call_thread.start()
+
+    def _set_voice_status(self, texto: str, cor: str = CP_YELLOW):
+        def _ui():
+            try:
+                if self._voice_call_window is None or not self._voice_call_window.winfo_exists():
+                    return
+                self._voice_status_label.configure(text=texto, text_color=cor)
+            except Exception:
+                pass
+        try:
+            self.after(0, _ui)
+        except Exception:
+            pass
+
+    def _append_voice_transcript(self, origem: str, texto: str):
+        def _ui():
+            try:
+                if self._voice_call_window is None or not self._voice_call_window.winfo_exists():
+                    return
+                self._voice_transcript.configure(state="normal")
+                cor = "#00F0FF" if origem == "VOCÊ" else "#FCEE0A"
+                self._voice_transcript.insert("end", f"{origem} > {texto.strip()}\n\n")
+                self._voice_transcript.see("end")
+                self._voice_transcript.tag_add(origem, "end-3l linestart", "end-1l lineend")
+                self._voice_transcript.tag_config(origem, foreground=cor)
+                self._voice_transcript.configure(state="disabled")
+            except Exception:
+                pass
+        try:
+            self.after(0, _ui)
+        except Exception:
+            pass
+
+    def _animar_voice_ring(self):
+        janela = self._voice_call_window
+        canvas = getattr(self, "_voice_canvas", None)
+        if janela is None or canvas is None:
+            return
+        try:
+            if not janela.winfo_exists() or self._voice_call_stop is None or self._voice_call_stop.is_set():
+                return
+            canvas.delete("all")
+            cx, cy = 185, 145
+            phase = self._voice_ring_phase
+            self._voice_ring_phase = (phase + 1) % 36
+            base = 72 + int((phase % 12) * 1.3)
+            for extra, largura, cor in ((0, 3, CP_CYAN), (22, 2, CP_MAGENTA), (44, 1, CP_CYAN)):
+                raio = base + extra
+                canvas.create_oval(cx - raio, cy - raio, cx + raio, cy + raio, outline=cor, width=largura)
+            canvas.create_oval(cx - 54, cy - 54, cx + 54, cy + 54, outline=CP_YELLOW, width=2, fill=CP_PANEL)
+            canvas.create_text(cx, cy - 8, text="ALFRED", fill=CP_YELLOW, font=("Consolas", 18, "bold"))
+            canvas.create_text(cx, cy + 18, text="LIVE", fill=CP_CYAN, font=("Consolas", 10, "bold"))
+            janela.after(90, self._animar_voice_ring)
+        except Exception:
+            pass
+
+    def _atualizar_voice_timer(self):
+        janela = self._voice_call_window
+        if janela is None:
+            return
+        try:
+            if not janela.winfo_exists() or self._voice_call_stop is None or self._voice_call_stop.is_set():
+                return
+            elapsed = max(0, int(time.monotonic() - self._voice_call_started_at))
+            mm, ss = divmod(elapsed, 60)
+            self._voice_elapsed_label.configure(text=f"[{mm:02d}:{ss:02d}]")
+            janela.after(500, self._atualizar_voice_timer)
+        except Exception:
+            pass
+
+    def _loop_voice_call(self, janela):
+        try:
+            from voz_alfred import AlfredVoice
+            engine = AlfredVoice()
+            self._voice_engine = engine
+            self._set_voice_status("CARREGANDO STT + TTS...", CP_YELLOW)
+            engine.precarregar()
+            self._set_voice_status("CANAL ABERTO // FALE", CP_GREEN)
+            self._append_voice_transcript("ALFRED", "Canal de voz estabelecido. Estou ouvindo.")
+
+            while self._voice_call_stop is not None and not self._voice_call_stop.is_set():
+                self._set_voice_status("OUVINDO...", CP_GREEN)
+                audio_in = engine.gravar_ate_silencio(
+                    max_segundos=float(os.environ.get("ALFRED_VOICE_MAX_TURNO", "14")),
+                    inicio_silencio_ms=int(os.environ.get("ALFRED_VOICE_SILENCIO_MS", "850")),
+                    sample_rate=16000,
+                )
+                if self._voice_call_stop.is_set():
+                    break
+                if not audio_in or len(audio_in) <= 44:
+                    continue
+
+                self._set_voice_status("TRANSCRIBINDO...", CP_CYAN)
+                stt = engine.transcrever_audio(audio_in, suffix=".wav")
+                texto = str(stt.get("texto") or "").strip()
+                if not texto:
+                    self._set_voice_status("NÃO ENTENDI // TENTE NOVAMENTE", CP_YELLOW)
+                    continue
+                self._append_voice_transcript("VOCÊ", texto)
+
+                if self._voice_call_stop.is_set():
+                    break
+                self._set_voice_status("ALFRED PROCESSANDO...", CP_YELLOW)
+                resposta = responder_alfred(texto, timeout_segundos=90.0)
+                resposta = str(resposta or "").strip()
+                if not resposta:
+                    resposta = "Não encontrei uma resposta para esse comando."
+                self._append_voice_transcript("ALFRED", resposta)
+
+                if self._voice_call_stop.is_set():
+                    break
+                self._set_voice_status("ALFRED FALANDO...", CP_MAGENTA)
+                audio_out = engine.sintetizar(resposta)
+                engine.reproduzir_audio(audio_out)
+                self._set_voice_status("OUVINDO...", CP_GREEN)
+        except Exception as exc:
+            self._append_voice_transcript("ALFRED", f"Falha no canal de voz: {exc}")
+            self._set_voice_status("VOICE LINK COM FALHA", CP_MAGENTA)
+        finally:
+            try:
+                engine = self._voice_engine
+                if engine is not None:
+                    engine.parar_reproducao()
+            except Exception:
+                pass
+
+    def _encerrar_voice_call(self):
+        stop = self._voice_call_stop
+        if stop is not None:
+            stop.set()
+        try:
+            if self._voice_engine is not None:
+                self._voice_engine.parar_reproducao()
+        except Exception:
+            pass
+        janela = self._voice_call_window
+        self._voice_call_window = None
+        self._voice_call_stop = None
+        self._voice_engine = None
+        if janela is not None:
+            try:
+                janela.destroy()
+            except Exception:
+                pass
 
     def _anexar_imagem(self):
         caminho = filedialog.askopenfilename(title="Selecione uma imagem", filetypes=[("Imagens", "*.png *.jpg *.jpeg *.webp")])

@@ -39,3 +39,24 @@ A aba Terminal possui o botão `🎙 VOZ`. O navegador solicita acesso ao microf
 - uploads são limitados a 8 MB;
 - comandos administrativos continuam sujeitos à política de ferramentas;
 - a elevação usa UAC/pkexec/sudo, nunca bypass de credenciais.
+
+
+## Voice Call desktop
+
+O botão `🎙 VOZ` do Terminal Neural abre uma janela dedicada de chamada. O ciclo é:
+
+`microfone → VAD → faster-whisper → ALFRED/Tool Registry → Piper → alto-falante → microfone`
+
+A chamada usa turnos automáticos: o VAD detecta quando você terminou de falar, o áudio é transcrito e o texto segue o mesmo fluxo do Terminal Neural. Isso significa que comandos por voz podem acionar as mesmas ferramentas e políticas do restante do ALFRED, incluindo bloqueios de segurança para ações críticas.
+
+O primeiro uso carrega os modelos em memória para reduzir a latência dos turnos seguintes. A janela também mostra o estado de MIC, VAD, STT e TTS.
+
+### Quando aparecer `PENDENTE`
+
+Na própria janela `VOICE SETUP`, use `⚡ INSTALAR / REPARAR VOZ`. O instalador executa:
+
+```bash
+python scripts/instalar_voz.py
+```
+
+O projeto não usa mais `SpeechRecognition`, `whisper`, `pyttsx3` ou `edge-tts` para esta chamada. A pilha oficial do v5 é `faster-whisper`, `webrtcvad-wheels`, `sounddevice` e `piper-tts`.

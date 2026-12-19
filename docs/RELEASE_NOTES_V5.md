@@ -43,6 +43,16 @@
 - JavaScript da PWA validado.
 - Compilação Python validada.
 
+
+### Correção do Voice Call desktop — manutenção v5.0
+- O botão `🎙 VOZ` agora abre uma interface dedicada de chamada com estética NETRUNNER/cyberpunk.
+- STT/TTS deixam de reportar dependências legadas (`SpeechRecognition/whisper`, `pyttsx3/edge-tts`).
+- A chamada usa `WebRTC VAD → faster-whisper → ALFRED/Tool Registry → Piper → sounddevice`.
+- Turnos automáticos: fala → detecção de silêncio → transcrição → execução → resposta falada.
+- Pré-carregamento de STT/TTS reduz a latência do primeiro turno.
+- Janela integrada de instalação/reparo da pilha de voz.
+- Captura recebeu pre-roll e tempo mínimo de fala para reduzir cortes no começo das palavras.
+
 ## Limitações deliberadas
 
 O executor de código ainda não é um sandbox de segurança. A próxima etapa deve adicionar isolamento de processos, limites de recursos e filesystem/network policy antes de autonomia elevada.
