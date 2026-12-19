@@ -1,0 +1,516 @@
+[
+  {
+    "data": "01/12/2026 09:24:33",
+    "tipo": "Pesquisa",
+    "titulo": "Sem resultados: Inteligência Artificial em Ambientes Multiprocessor",
+    "detalhes": "Erro ao pesquisar na internet: error sending request for url (https://search.yahoo.com/search;_ylt=tPKvngARoMRtE-1MEocGPzoI;_ylu=J3J2wtKs_-EHh1uIb7zTtDeyjnauj1tLsg_nZD8TXORy8jI?p=Intelig%C3%AAncia+Artificial+em+Ambientes+Multiprocessor) > operation timed out",
+    "id": 1
+  },
+  {
+    "data": "01/12/2026 09:25:31",
+    "tipo": "Sugestao de Upgrade",
+    "titulo": "Melhoria na função de verificação de mensagens",
+    "detalhes": "Alvo: ferramentas_alfred.py | Motivo: Optimizar a verificação de mensagens para evitar processos desnecessários",
+    "id": 2
+  },
+  {
+    "data": "01/12/2026 09:32:43",
+    "tipo": "Raciocinio Inicial",
+    "titulo": "Investigando: compiladores, interpretadores e analise AST",
+    "detalhes": "Consultando fontes na web via internet_alfred.",
+    "id": 3
+  },
+  {
+    "data": "01/12/2026 09:32:55",
+    "tipo": "Pesquisa",
+    "titulo": "Sem resultados: compiladores, interpretadores e analise AST",
+    "detalhes": "Erro ao pesquisar na internet: error sending request for url (https://search.brave.com/search?q=compiladores%2C+interpretadores+e+analise+AST&source=web) > operation timed out",
+    "id": 4
+  },
+  {
+    "data": "01/12/2026 09:40:05",
+    "tipo": "Pesquisa",
+    "titulo": "Sem resultados: algoritmos de busca heuristica e teoria dos jogos",
+    "detalhes": "Erro ao pesquisar na internet: No results found.",
+    "id": 5
+  },
+  {
+    "data": "01/12/2026 09:41:00",
+    "tipo": "Sugestao de Upgrade",
+    "titulo": "Função para Redimensionar Imagens",
+    "detalhes": "Alvo: visao_alfred.py | Motivo: Melhorar a eficiência de processamento de imagens grandes",
+    "id": 6
+  },
+  {
+    "data": "01/12/2026 09:48:20",
+    "tipo": "Pesquisa",
+    "titulo": "Sem resultados: Automação Inteligente em Ambientes Distribuídos",
+    "detalhes": "Erro ao pesquisar na internet: error sending request for url (https://search.brave.com/search?q=Automa%C3%A7%C3%A3o+Inteligente+em+Ambientes+Distribu%C3%ADdos&source=web) > operation timed out",
+    "id": 7
+  },
+  {
+    "data": "01/12/2026 09:55:27",
+    "tipo": "Estudo Autonomo",
+    "titulo": "historia da computacao e criptografia moderna",
+    "detalhes": "Resultados da Web:\n1. História da criptografia – Wikipédia, a enciclopédia livre\n   História da criptografia A história da criptografia começa há milhares de anos. Até décadas recentes, ela havia sido a história do que poderia ser chamado de criptografia clássica — isto é, de métodos de criptografia que usam caneta e papel, ou talvez auxílios mecânicos simples.\n   URL: https://pt.wikipedia.org/wiki/História_da_criptografia\n2. Criptografia – Wikipédia, a enciclopédia livre\n   A criptografia moderna é fortemente baseada em teoria matemática e prática de ciência da computação; algoritmos criptográficos são projetados em torno de suposições de dureza computacional, tornando tais algoritmos difíceis de serem quebrados na prática real por qualquer adversário.\n   URL: https://pt.wikipedia.org/wiki/Criptografia\n3. A história da criptografia | IBMHistória da criptografia – Wikipédia, a enciclopéd",
+    "id": 8
+  },
+  {
+    "data": "01/12/2026 09:56:00",
+    "tipo": "Conclusao de Estudo",
+    "titulo": "historia da computacao e criptografia moderna",
+    "detalhes": "A conclusão técnica deste estudo sobre a história da computação e criptografia moderna destaca a evolução do campo da criptografia de sistemas manuais para sistemas de alta complexidade baseados em teoria matemática e ciência da computação. A aplicação prática dessa evolução é evidente no desenvolvimento de algoritmos criptográficos que são difíceis de quebrar, tornando-os cruciais para a segurança da informação em sistemas modernos.",
+    "id": 9
+  },
+  {
+    "data": "01/12/2026 09:57:48",
+    "tipo": "Sugestao de Upgrade",
+    "titulo": "Optimização da função de detecção de mensagens simples",
+    "detalhes": "Alvo: ferramentas_alfred.py | Motivo: Melhorar a eficiência e precisão da função de detecção de mensagens simples",
+    "id": 10
+  },
+  {
+    "data": "01/12/2026 10:05:13",
+    "tipo": "Pesquisa",
+    "titulo": "Sem resultados: Inteligência Artificial Automação Automática",
+    "detalhes": "Erro ao pesquisar na internet: error sending request for url (https://search.yahoo.com/search;_ylt=HZC-dJm5OfZODHoH3YkDT9fI;_ylu=0Ez-0VfjgCAN10NIkqkcGfZRTtDaoUqtzh2J1IGqhdjz8Ko?p=Intelig%C3%AAncia+Artificial+Automa%C3%A7%C3%A3o+Autom%C3%A1tica) > operation timed out",
+    "id": 11
+  },
+  {
+    "data": "01/12/2026 10:12:20",
+    "tipo": "Estudo Autonomo",
+    "titulo": "filosofia da mente, logica e tomada de decisao",
+    "detalhes": "Resultados da Web:\n1. Filosofia da mente – Wikipédia, a enciclopédia livre\n   Filosofia da mente é o estudo filosófico dos fenômenos psicológicos, incluindo investigações sobre a natureza da mente e dos estados mentais em geral. A filosofia da mente envolve estudos metafísicos sobre o modo de ser da mente, sobre a natureza dos estados mentais e sobre a consciência.\n   URL: https://pt.wikipedia.org/wiki/Filosofia_da_mente\n2. Como a filosofia da mente ajuda a entender emoções e decisões\n   Descubra como a filosofia da mente ajuda a decifrar a origem das emoções e os mecanismos ocultos por trás de cada decisão que tomamos.\n   URL: https://www.ibccoaching.com.br/artigos-ibc/coaching-e-psicologia/filosofia-da-mente/\n3. Uma Introdução à Filosofia da Mente, de André Leclerc\n   Jul 2, 2020 · Abstract Uma Introdução à Filosofia da Mente do filósofo André Leclerc, apresenta os principais problemas",
+    "id": 12
+  },
+  {
+    "data": "01/12/2026 10:12:56",
+    "tipo": "Conclusao de Estudo",
+    "titulo": "filosofia da mente, logica e tomada de decisao",
+    "detalhes": "A conclusão do estudo sobre filosofia da mente, logica e tomada de decisão concluiu que a compreensão profunda da natureza da mente e da logica pode ser crucial para uma tomada de decisão mais eficaz e consciente. Isso se aplica pratica, pois a filosofia da mente ajuda a entender os mecanismos subjacentes das emoções e decisões, permitindo uma tomada de decisão mais informada e consciente.",
+    "id": 13
+  },
+  {
+    "data": "01/12/2026 10:20:58",
+    "tipo": "Estudo Autonomo",
+    "titulo": "automacao de sistemas Windows e PowerShell",
+    "detalhes": "Resultados da Web:\n1. Automação de tarefas com o PowerShell - Power Platform\n   Automação de tarefas com o PowerShell Os cmdlets do PowerShell permitem que os administradores concluam a tarefa do portal do administrador usando comandos de script. Com o PowerShell você pode executar vários comandos sequencialmente de uma só vez ou redirecionar comandos de saída para automatizar tarefas comuns.\n   URL: https://learn.microsoft.com/pt-br/power-platform/admin/wp-task-automation-powershell\n2. Curso AZ-040T00-A: Automatizar administração com o PowerShell\n   Este curso fornece aos alunos os conhecimentos e habilidades fundamentais para usar o PowerShell para administrar e automatizar a administração de servidores Windows. Este curso fornece aos alunos as habilidades para identificar e criar o comando necessário para executar uma tarefa específica ...\n   URL: https://learn.microsoft.com/pt-br/tra",
+    "id": 14
+  },
+  {
+    "data": "01/12/2026 10:21:30",
+    "tipo": "Conclusao de Estudo",
+    "titulo": "automacao de sistemas Windows e PowerShell",
+    "detalhes": "A conclusão técnica deste estudo destacou a eficiência da automação de sistemas Windows e PowerShell em automatizar tarefas repetitivas e complexas, facilitando a administração e otimizando o trabalho dos administradores de sistemas. Essa tecnologia tem sido aplicada práticamente para reduzir erros humanos, aumentar a produtividade e garantir consistência nas operações de TI, especialmente em cenários de gerenciamento de servidores Windows.",
+    "id": 15
+  },
+  {
+    "data": "01/12/2026 10:28:47",
+    "tipo": "Pesquisa",
+    "titulo": "Sem resultados: arquitetura de agentes de IA locais e tool calling",
+    "detalhes": "Erro ao pesquisar na internet: error sending request for url (https://html.duckduckgo.com/html/) > operation timed out",
+    "id": 16
+  },
+  {
+    "data": "01/12/2026 10:37:05",
+    "tipo": "Pesquisa",
+    "titulo": "Sem resultados: Segurança de Redes Inteligente",
+    "detalhes": "Erro ao pesquisar na internet: error sending request for url (https://search.yahoo.com/search;_ylt=NXGNtEs_LxVRIF7UleMEagIB;_ylu=SdR6j3w8LNz36LTK-Os06LHvHNbOifbeTcqKqwHa5mXnxC4?p=Seguran%C3%A7a+de+Redes+Inteligente) > operation timed out",
+    "id": 17
+  },
+  {
+    "data": "01/12/2026 10:44:16",
+    "tipo": "Estudo Autonomo",
+    "titulo": "Inteligência Emergente em Redes Vulneráveis",
+    "detalhes": "Resultados da Web:\n1. Aula 13 – Segurança em Tecnologias Emergentes\n   Aula 13 – Segurança em Tecnologias Emergentes Bem-vindos à Aula 13, um mergulho essencial no universo da cibersegurança que está em constante evolução. Se você já se perguntou como as inovações tecnológicas que tanto facilitam nosso dia a dia – como a nuvem, os dispositivos inteligentes e a inteligência artificial – também abrem novas portas para ameaças, esta aula é para ...\n   URL: https://brasilead.com/wp-content/uploads/2026/01/Aula-13-Seguranca-em-Tecnologias-Emergentes.pdf\n2. Aplicação de inteligência artificial na detecção de ameaças ...\n   Resumo O texto explora o uso emergente de Inteligência Artificial (IA) na segurança de redes de computadores, destacando como algoritmos de aprendizado de máquina podem identificar padrões anômalos e detectar ameaças em tempo real.\n   URL: https://revistadifatto.com.br/wp-co",
+    "id": 18
+  },
+  {
+    "data": "01/12/2026 10:44:48",
+    "tipo": "Conclusao de Estudo",
+    "titulo": "Inteligência Emergente em Redes Vulneráveis",
+    "detalhes": "A conclusão técnica deste estudo sobre Inteligência Emergente em Redes Vulneráveis enfatiza a importância da integração de Inteligência Artificial na detecção de ameaças, permitindo uma vigilância mais eficaz e rápida. Essa aplicação prática permite que as organizações possam mitigar riscos em redes 5G, mitigando vulnerabilidades e garantindo uma segurança mais robusta.",
+    "id": 19
+  },
+  {
+    "data": "01/12/2026 11:01:01",
+    "tipo": "Sugestao de Upgrade",
+    "titulo": "Melhoria para pre-processamento de imagens",
+    "detalhes": "Alvo: visao_alfred.py | Motivo: Reduz o processamento desnecessário de imagens grandes e otimiza a chamada ao modelo visual",
+    "id": 20
+  },
+  {
+    "data": "01/12/2026 11:08:21",
+    "tipo": "Estudo Autonomo",
+    "titulo": "compiladores, interpretadores e analise AST",
+    "detalhes": "Resultados da Web:\n1. Interpretadores e compiladores\n   Interpretadores e compiladores O que fazem os interpretadores e compilador de linguagens de programação? Vamos ver um exemplo simples para expressões aritméticas (muito mais simples do que uma linguagem de programação) mas que permite ilustrar as diferenças.\n   URL: https://www.dcc.fc.up.pt/~pbv/aulas/funcional/exemplos/compiler.pdf\n2. Compiladores e interpretadores: conceitos e diferenças\n   Ao contrário dos compiladores, os interpretadores não geram um programa executável separado, mas traduzem e executam o código em tempo de execução. Principais diferenças entre compiladores e interpretadores Agora que temos uma ideia geral do que são compiladores e interpretadores, vamos explorar algumas diferenças importantes entre eles.\n   URL: https://informatecdigital.com/pt/conceitos-e-diferenças-entre-compiladores-e-interpretadores/\n3. Sli",
+    "id": 21
+  },
+  {
+    "data": "01/12/2026 11:09:04",
+    "tipo": "Conclusao de Estudo",
+    "titulo": "compiladores, interpretadores e analise AST",
+    "detalhes": "A conclusão técnica deste estudo sobre compiladores, interpretadores e análise de árvore sintática (AST) enfatiza a importância de entender as diferenças e funcionalidades desses conceitos, especialmente no contexto de linguagens de programação. A aplicação prática destes conceitos é crucial para a otimização de código, permitindo que sistemas sejam mais eficientes e seguros. O uso de interpretação em tempo de execução pode facilitar a depuração e a versatilidade, enquanto os compiladores geram um código executável mais rápido, mas exigem uma análise mais detalhada do código-fonte. A compreensão dessas diferenças permite desenvolvedores criar soluções mais eficazes e seguras, adaptando as técnicas de acordo com as necessidades específicas do projeto.",
+    "id": 22
+  },
+  {
+    "data": "01/12/2026 11:16:23",
+    "tipo": "Pesquisa",
+    "titulo": "Sem resultados: Política de Privacidade em IA",
+    "detalhes": "Erro ao pesquisar na internet: error sending request for url (https://search.brave.com/search?q=Pol%C3%ADtica+de+Privacidade+em+IA&source=web) > operation timed out",
+    "id": 23
+  },
+  {
+    "data": "01/12/2026 11:17:21",
+    "tipo": "Sugestao de Upgrade",
+    "titulo": "Melhoria na Preparação de Imagens",
+    "detalhes": "Alvo: visao_alfred.py | Motivo: A função _preparar_imagem_otimizada pode ser otimizada para reduzir o uso de memória e melhorar a eficiência",
+    "id": 24
+  },
+  {
+    "data": "01/12/2026 11:24:37",
+    "tipo": "Estudo Autonomo",
+    "titulo": "SSL/TLS Certificados Seguras",
+    "detalhes": "Resultados da Web:\n1. SSL barato e fácil - Site seguro com SSL - SSL: mais confiança\n   SSL domínio único, Wildcard e empresarial. Seu site ainda mais seguro com o SSL Locaweb. Proteja seus clientes e garanta uma navegação segura com SSL da Locaweb. Fácil de instalar SSL da Locaweb - De R$ 132,00/ano - View more items\n   URL: https://www.bing.com/aclick?ld=e8u1_B5y5ZEbC4Uh1roS5TwjVUCUziLqAMiy3uMLWHiTAQ1wz_hRpMPT9pSvpqlzebb2WKDle4HWvV6V1_MYbhZYxM5mjQ-B0mzkdQuL37xUROYiGiZbrXPx6k_997nH6TTe88m74QDcZxZJz329j-YTs2SsxcsdFGBpnbUdBiHqv_uCy1WPewDYF5VD1_Sc2a6Uedf1v2jfF5HgUhhlsqdgtrdcY&u=aHR0cHMlM2ElMmYlMmZ3d3cubG9jYXdlYi5jb20uYnIlMmZzc2wtbG9jYXdlYiUyZiUzZm1zY2xraWQlM2Q2NDg5ZTk5YTVlMGUxZjU5YzQ3ZjgyOTQ4NmFhNWI3YSUyNnV0bV9zb3VyY2UlM2RiaW5nJTI2dXRtX21lZGl1bSUzZGNwYyUyNnV0bV9jYW1wYWlnbiUzZExXX1NlYXJjaF9JbnN0aXR1Y2lvbmFsUHJvZHV0b3NfQmluZ19GdW5kbyUyNnV0bV90ZXJtJTNkc3NsJTI1MjB3aWxkY2FyZCUyNnV0bV9jb250ZW50J",
+    "id": 25
+  },
+  {
+    "data": "01/12/2026 11:25:23",
+    "tipo": "Conclusao de Estudo",
+    "titulo": "SSL/TLS Certificados Seguras",
+    "detalhes": "A conclusão técnica deste estudo sobre SSL/TLS Certificados Seguras enfatiza a importância da implementação de certificados SSL para garantir a segurança dos sites, aumentando a confiança do usuário. A aplicação prática desse conhecimento é a adesão de certificados SSL, especialmente os gratuitos e fáceis de instalar, que proporcionam uma experiência de navegação segura e confiável para os visitantes, garantindo proteção contra ataques de phishing e interceptação de dados.",
+    "id": 26
+  },
+  {
+    "data": "01/12/2026 11:32:38",
+    "tipo": "Estudo Autonomo",
+    "titulo": "Inteligência de rede autônoma",
+    "detalhes": "Resultados da Web:\n1. Redes Autônomas: A Próxima Evolução da Infraestrutura Corporativa\n   Nov 21, 2025 · A inteligência de rede só é eficaz se puder agir em tempo real. E isso só é possível quando há conectividade estável, redundante e de baixa latência. Uma rede autônoma precisa se comunicar constantemente entre seus componentes — trocando dados, políticas e métricas a cada segundo.\n   URL: https://portal.telium.com.br/blog/redes-autonomas-a-proxima-evolucao-da-infraestrutura-corporativa\n2. Rede Autônoma: 5 Pilares Essenciais para uma Internet ...\n   Jul 25, 2026 · Entenda como a IA está transformando o roteamento estático em uma rede autônoma e preditiva. Explore os 5 pilares da inteligência artificial para uma internet mais elástica e eficiente.\n   URL: https://galindovieira.com.br/rede-autonoma-5-pilares-internet-preditiva-elastica-ia-avancada/\n3. Além da Automação Construindo redes",
+    "id": 27
+  },
+  {
+    "data": "01/12/2026 11:33:16",
+    "tipo": "Conclusao de Estudo",
+    "titulo": "Inteligência de rede autônoma",
+    "detalhes": "A conclusão técnica deste estudo sobre Inteligência de Rede Autônoma destaca a necessidade de redes autônomas com conectividade estável, redundante e de baixa latência para agir em tempo real. Essa automação permite que as redes se comuniquem constantemente entre seus componentes, trocando dados, políticas e métricas a cada segundo. A aplicação prática dessa tecnologia implica em redes mais eficientes e resilientes, capazes de adaptar-se automaticamente às mudanças, o que resulta em melhor desempenho e menor custo para as organizações.",
+    "id": 28
+  },
+  {
+    "data": "01/12/2026 11:49:11",
+    "tipo": "Sugestao de Upgrade",
+    "titulo": "Melhoria na Pre-processamento de Imagens",
+    "detalhes": "Alvo: visao_alfred.py | Motivo: Aumenta a eficiência e a qualidade do processamento de imagens antes da inferência do modelo visual",
+    "id": 29
+  },
+  {
+    "data": "01/12/2026 11:56:26",
+    "tipo": "Estudo Autonomo",
+    "titulo": "Inovação Inteligente em Rede Autônoma",
+    "detalhes": "Resultados da Web:\n1. Redes Autônomas: A Próxima Evolução da Infraestrutura Corporativa\n   Nov 21, 2025 · A Telium também apoia empresas em processos de migração progressiva — começando por automações controladas, até alcançar modelos de autonomia total, em que a rede se autorregula e reporta seus próprios ajustes. Conclusão As redes autônomas representam o próximo salto na evolução da infraestrutura corporativa.\n   URL: https://portal.telium.com.br/blog/redes-autonomas-a-proxima-evolucao-da-infraestrutura-corporativa\n2. Rede Autônoma: 5 Pilares Essenciais para uma Internet ...\n   Jul 25, 2026 · Entenda como a IA está transformando o roteamento estático em uma rede autônoma e preditiva. Explore os 5 pilares da inteligência artificial para uma internet mais elástica e eficiente.\n   URL: https://galindovieira.com.br/rede-autonoma-5-pilares-internet-preditiva-elastica-ia-avancada/\n3. Arquit",
+    "id": 30
+  },
+  {
+    "data": "01/12/2026 11:57:11",
+    "tipo": "Conclusao de Estudo",
+    "titulo": "Inovação Inteligente em Rede Autônoma",
+    "detalhes": "A conclusão técnica deste estudo sobre \"Inovação Inteligente em Rede Autônoma\" destaca que as redes autônomas representam o próximo passo na evolução da infraestrutura corporativa, com a IA se tornando essencial para a transformação de roteamentos estáticos em redes autônomas e preditivas. Essa inovação permite uma internet mais eficiente e resiliente, ao mesmo tempo em que apresenta desafios de segurança e governança que precisam ser abordados. A aplicação prática dessa conclusão é a implementação de arquiteturas de rede autônoma equipadas com inteligência artificial, o que resultará em redes mais eficientes e seguras, capazes de se adaptar e melhorar continuamente sem intervenção humana.",
+    "id": 31
+  },
+  {
+    "data": "01/12/2026 12:12:26",
+    "tipo": "Pesquisa",
+    "titulo": "Sem resultados: Automação segura de Redes Inteligentes",
+    "detalhes": "Erro ao pesquisar na internet: error sending request for url (https://search.brave.com/search?q=Automa%C3%A7%C3%A3o+segura+de+Redes+Inteligentes&source=web) > operation timed out",
+    "id": 32
+  },
+  {
+    "data": "01/12/2026 12:19:37",
+    "tipo": "Estudo Autonomo",
+    "titulo": "Segurança de dados em IA dinâmica",
+    "detalhes": "Resultados da Web:\n1. O que é a Segurança de Dados de IA? | Segurança da Microsoft\n   Descubra o que é a segurança de dados de IA e como ela protege dados confidenciais, modelos de IA e as organizações contra ameaças em evolução.\n   URL: https://www.microsoft.com/pt-br/security/business/security-101/what-is-ai-data-security\n2. Segurança de Dados com IA e SPM com IA: Proteja seus Dados e ...\n   A segurança de dados em IA começa com a compreensão de que os dados são o vetor – e a vulnerabilidade – na maioria das estratégias de IA. Proteger esses dados exige controle em todo o ciclo de vida da IA.\n   URL: https://www.cyera.com/pt-br/ai-security\n3. Convergência de Segurança de Dados e IA: Impactos … | IBSEC\n   Aug 15, 2026 · A crescente integração de IA nas operações empresariais em 2026 representa um desafio significativo para a segurança de dados e identidade. Empresas brasileiras enfrenta",
+    "id": 33
+  },
+  {
+    "data": "01/12/2026 12:20:10",
+    "tipo": "Conclusao de Estudo",
+    "titulo": "Segurança de dados em IA dinâmica",
+    "detalhes": "A conclusão técnica deste estudo sobre Segurança de Dados em IA dinâmica enfatiza a importância de proteger dados confidenciais e modelos de IA, mitigando ameaças emergentes. A aplicação prática disso inclui a necessidade de implementar controle em todo o ciclo de vida da IA para proteger dados, bem como a importância de cumprir regulamentações como a LGPD para garantir a proteção de dados pessoais e evitar penalidades.",
+    "id": 34
+  },
+  {
+    "data": "01/12/2026 12:28:11",
+    "tipo": "Estudo Autonomo",
+    "titulo": "seguranca cibernetica e protocolos de rede",
+    "detalhes": "Resultados da Web:\n1. Segurança Cibernética: Fundamentos de Redes e Protocolos para ...\n   Aug 24, 2025 · Segurança de Dados — Fundamentos Segurança Cibernética: Fundamentos de Redes e Protocolos LAN, WAN, TCP/IP, HTTP, HTTPS, DNS, portas, sockets e os ataques mais comuns explicados na prática.\n   URL: https://tecnologiamoderna.com.br/seguranca-cibernetica-fundamentos-de-redes-e-protocolos/\n2. O que é segurança de rede? | IBM\n   A segurança de rede é um campo da cibersegurança focado na proteção de redes de computadores e sistemas de comunicação contra ameaças cibernéticas e ataques cibernéticos internos e externos.\n   URL: https://www.ibm.com/br-pt/think/topics/network-security\n3. Protocolos de Rede e Segurança | Tutorial Cibersegurança\n   Sep 23, 2026 · A segurança cibernética moderna exige uma abordagem em camadas, onde múltiplas defesas trabalham juntas para proteger sistemas, dados ",
+    "id": 35
+  },
+  {
+    "data": "01/12/2026 12:28:52",
+    "tipo": "Conclusao de Estudo",
+    "titulo": "seguranca cibernetica e protocolos de rede",
+    "detalhes": "A conclusão técnica deste estudo sobre segurança cibernética e protocolos de rede enfatiza a importância de entender e implementar protocolos de rede robustamente para garantir a segurança de sistemas de rede. A aplicação prática desta conclusão inclui a implementação de defesas em profundidade, que envolve múltiplas camadas de segurança para proteger contra ameaças cibernéticas, tanto internas quanto externas. Além disso, a compreensão dos principais protocolos de rede, como TCP/IP, DNS e HTTP, é crucial para mitigar vulnerabilidades e ataques específicos, garantindo assim a segurança de dados e sistemas em um ambiente cibernético cada vez mais complexo.",
+    "id": 36
+  },
+  {
+    "data": "01/12/2026 12:35:55",
+    "tipo": "Estudo Autonomo",
+    "titulo": "arquitetura de agentes de IA locais e tool calling",
+    "detalhes": "Resultados da Web:\n1. Como criar um agente de IA com tool calling (guia prático)\n   Jul 13, 2026 · Aprenda o que é um agente de IA e como o tool calling (function calling) permite que ele consulte dados e execute ações reais — com um exemplo passo a passo.\n   URL: https://eroncavalcante.com/2026/07/13/agente-de-ia-tool-calling/\n2. Ollama tool calling: como montar agente de IA local | iMasters\n   Oct 27, 2026 · Novos modelos do Ollama reforçam o tool calling nativo. Veja como montar um agente local, os limites de latência e quando a nuvem ainda vence.\n   URL: https://imasters.com.br/inteligencia-artificial/ollama-reforca-tool-calling-com-novos-modelos-como-montar-um-agente-100-local\n3. How to Build Tool-Calling Local AI Agents in Python\n   Nov 22, 2026 · In this article, you will learn how to build a local AI agent in Python that uses Ollama and Qwen3 to call tools that search, read, and ",
+    "id": 37
+  },
+  {
+    "data": "01/12/2026 12:36:28",
+    "tipo": "Conclusao de Estudo",
+    "titulo": "arquitetura de agentes de IA locais e tool calling",
+    "detalhes": "Esta pesquisa concluiu o estudo sobre a arquitetura de agentes de IA locais e tool calling, destacando como é possível criar um agente de IA capaz de consultar dados e executar ações reais, com exemplos práticos. A aplicação prática dessa arquitetura envolve a utilização de frameworks como Ollama e a implementação de agentes autônomos em Python, que podem buscar e processar informações em pastas de projetos, além de seguir padrões arquiteturais para otimizar o uso de tools de chamada de ferramentas.",
+    "id": 38
+  },
+  {
+    "data": "01/12/2026 12:45:26",
+    "tipo": "Conclusao de Estudo",
+    "titulo": "historia da computacao e criptografia moderna",
+    "detalhes": "A conclusão técnica deste estudo sobre a história da computação e criptografia moderna destaca a evolução da criptografia, que passou de métodos rudimentares de criptografia clássica à criptografia moderna, fortemente baseada em teoria matemática e ciência da computação, com algoritmos projetados para serem difíceis de quebrar mesmo para adversários práticos. Esta evolução tecnológica tem sido crucial para garantir a segurança em uma era digital cada vez mais complexa.",
+    "id": 39
+  },
+  {
+    "data": "01/12/2026 12:52:35",
+    "tipo": "Pesquisa",
+    "titulo": "Sem resultados: filosofia da mente, logica e tomada de decisao",
+    "detalhes": "Erro ao pesquisar na internet: error sending request for url (https://www.mojeek.com/search?q=filosofia+da+mente%2C+logica+e+tomada+de+decisao) > operation timed out",
+    "id": 40
+  },
+  {
+    "data": "01/12/2026 12:54:21",
+    "tipo": "Sugestao de Upgrade",
+    "titulo": "Melhoria na função de detecção de mensagens simples",
+    "detalhes": "Alvo: ferramentas_alfred.py | Motivo: A função `precisa_ferramentas` pode ser otimizada para reduzir a complexidade e melhorar a eficiência",
+    "id": 41
+  },
+  {
+    "data": "01/12/2026 13:01:25",
+    "tipo": "Estudo Autonomo",
+    "titulo": "arquitetura limpa e design patterns modernos",
+    "detalhes": "Resultados da Web:\n1. O que é Clean Architecture? Entenda o Design Pattern Mais ...\n   Dec 19, 2025 · Este artigo explica a Clean Architecture de forma simples e prática, mostrando como esse design pattern ajuda a organizar aplicações e proteger as regras de negócio. Com exemplos usando NestJS, o conteúdo aborda camadas, domínio, casos de uso e infraestrutura, destacando benefícios como melhor manutenção, testes mais fáceis e menor acoplamento. Também apresenta cuidados, erros ...\n   URL: https://culturadev.com.br/o-que-e-clean-architecture-entenda-o-design-pattern-mais-usado-em-projetos-modernos\n2. Descomplicando a Clean Architecture (Arquitetura Limpa)\n   Oct 18, 2025 · Introdução Clean Architecture é uma arquitetura que mantém o foco no domain. Seu objetivo principal é isolar e manter independência do domínio. A Clean propõe que o domínio (domain) nunca deve depender de detalhes exter",
+    "id": 42
+  },
+  {
+    "data": "01/12/2026 13:02:04",
+    "tipo": "Conclusao de Estudo",
+    "titulo": "arquitetura limpa e design patterns modernos",
+    "detalhes": "A conclusão técnica deste estudo sobre arquitetura limpa e design patterns modernos conclui que a Clean Architecture é uma abordagem eficaz para organizar aplicações, destacando sua capacidade de manter as regras de negócio isoladas e protegidas, facilitando a manutenção e testes. Sua aplicação prática permite criar sistemas mais resilientes e flexíveis, onde as partes do sistema podem ser atualizadas sem afetar o resto. Além disso, a Clean Architecture ajuda a reduzir o acoplamento entre diferentes componentes do sistema, permitindo uma implementação mais modular e de fácil manutenção.",
+    "id": 43
+  },
+  {
+    "data": "01/12/2026 13:09:41",
+    "tipo": "Conclusao de Estudo",
+    "titulo": "automacao de sistemas Windows e PowerShell",
+    "detalhes": "A conclusão técnica deste estudo sobre automação de sistemas Windows e PowerShell enfatiza a eficiência e a eficácia do PowerShell para automatizar tarefas de administrador, permitindo a execução sequencial de vários comandos ou redirecionamento de saída para tarefas comuns. Essa automação, como demonstrado em diversos recursos, não apenas reduz o tempo de execução de tarefas, mas também reduz o risco de erros humanos. Em termos de aplicação prática, esta tecnologia pode ser utilizada por administradores de TI para otimizar processos, garantir consistência e segurança em suas tarefas diárias, e também para preparar scripts personalizados para automatizar tarefas específicas.",
+    "id": 44
+  },
+  {
+    "data": "01/12/2026 13:24:58",
+    "tipo": "Estudo Autonomo",
+    "titulo": "Inteligência Artificial Ethical Design",
+    "detalhes": "Resultados da Web:\n1. (PDF) Ethics by design for artificial intelligence - ResearchGate\n   Sep 21, 2023 · In this paper, we present an approach for the systematic and comprehensive inclusion of ethical considerations in the design and development process of artificial intelligence systems, called ...\n   URL: https://www.researchgate.net/publication/374068200_Ethics_by_design_for_artificial_intelligence\n2. Ethics by design for artificial intelligence - AI and Ethics\n   Sep 21, 2023 · In this paper, we present an approach for the systematic and comprehensive inclusion of ethical considerations in the design and development process of artificial intelligence systems, called Ethics by Design for AI (EbD-AI). The approach is the result of a three-year long research effort, and has recently be adopted by the European Commission as part of its ethics review procedure for AI ...\n   URL: https://",
+    "id": 45
+  },
+  {
+    "data": "01/12/2026 13:25:31",
+    "tipo": "Conclusao de Estudo",
+    "titulo": "Inteligência Artificial Ethical Design",
+    "detalhes": "A conclusão técnica desse estudo sobre Inteligência Artificial Ethical Design aponta para a necessidade de incorporar considerações éticas sistematicamente desde o início do design e desenvolvimento de sistemas de IA. Isso permite garantir que as tecnologias de IA desenvolvidas e aplicadas atendam aos valores e interesses da sociedade. Essa abordagem prática é crucial para evitar futuros problemas éticos e garantir que as tecnologias de IA sejam benéficas, justas e confiáveis.",
+    "id": 46
+  },
+  {
+    "data": "01/12/2026 13:26:29",
+    "tipo": "Sugestao de Upgrade",
+    "titulo": "Melhoria para a preparação de imagens",
+    "detalhes": "Alvo: visao_alfred.py | Motivo: A função _preparar_imagem_otimizada pode ser otimizada para reduzir o tamanho da imagem e melhorar a eficiência",
+    "id": 47
+  },
+  {
+    "data": "01/12/2026 13:40:54",
+    "tipo": "Pesquisa",
+    "titulo": "Sem resultados: Segurança Conectada de IoT",
+    "detalhes": "Erro ao pesquisar na internet: error sending request for url (https://www.startpage.com/) > operation timed out",
+    "id": 48
+  },
+  {
+    "data": "01/12/2026 13:43:37",
+    "tipo": "Auto-Modificacao",
+    "titulo": "Patch #4 em visao_alfred.py",
+    "detalhes": "Proposta #17: Melhoria na Preparação de Imagens para Redimensionamento | Backup: C:\\Users\\Sasha\\Documents\\A.L.F.R.E.D\\.backups_alfred\\visao_alfred.py.20261201_134337.bak",
+    "id": 49
+  },
+  {
+    "data": "01/12/2026 13:43:37",
+    "tipo": "Auto-Implementação Concluída",
+    "titulo": "Proposta #17: Melhoria na Preparação de Imagens para Redimensionamento",
+    "detalhes": "Patch #4 aplicado em 'visao_alfred.py' com sucesso! Hot-reload concluido: modulo 'visao_alfred' atualizado em tempo real!",
+    "id": 50
+  },
+  {
+    "data": "01/12/2026 13:49:24",
+    "tipo": "Estudo Autonomo",
+    "titulo": "boas praticas de engenharia de software e refatoracao em Python",
+    "detalhes": "Resultados da Web:\n1. Boas práticas de código: guia completo (2026) | DataCamp\n   May 21, 2026 · Guia completo de boas práticas de codificação cobrindo estrutura, eficiência, testes, fluxos de trabalho com Git, segurança, linters e desenvolvimento responsável com apoio de IA.\n   URL: https://www.datacamp.com/pt/tutorial/coding-best-practices-and-guidelines\n2. Refatorar para transformar e limpar o código do Python ...\n   O Visual Studio facilita a refatoração e a limpeza do código python. Renomeie identificadores, extraia métodos, adicione importações e remova importações não utilizados.\n   URL: https://learn.microsoft.com/pt-br/visualstudio/python/refactoring-python-code?view=visualstudio\n3. Refatoração em Python: Melhores Práticas e Quando Usar\n   A refatoração de código em Python permite que desenvolvedores otimizem o desempenho, reduzam a complexidade e garantam que o código permaneça",
+    "id": 51
+  },
+  {
+    "data": "01/12/2026 13:49:57",
+    "tipo": "Conclusao de Estudo",
+    "titulo": "boas praticas de engenharia de software e refatoracao em Python",
+    "detalhes": "A conclusão técnica deste estudo aborda as boas práticas de engenharia de software e a aplicação da refatoração em código Python, destacando a importância de manter o código limpo, eficiente e seguro. A aplicação prática destas práticas é crucial para garantir o desempenho do sistema, a manutenibilidade e a legibilidade do código ao longo do tempo, contribuindo significativamente para a qualidade do software.",
+    "id": 52
+  },
+  {
+    "data": "01/12/2026 17:35:19",
+    "tipo": "Estudo Autonomo",
+    "titulo": "algoritmos de busca heuristica e teoria dos jogos",
+    "detalhes": "Resultados da Web:\n1. Utilização de Técnicas e Heurísticas em Algoritmos para Jogos\n   A escolha do tema “algoritmos para jogos” foi fundamentada em um fato: tentar simular computacionalmente a lógica humana na busca por melhores jogadas estimula a capacidade de raciocínio.\n   URL: https://www.researchgate.net/profile/Romildo-Martins-Da-Silva-Bezerra/publication/280558518_Utilizacao_de_Tecnicas_e_Heuristicas_em_Algoritmos_para_Jogos/links/55b9152908ae092e965b2c09/Utilizacao-de-Tecnicas-e-Heuristicas-em-Algoritmos-para-Jogos.pdf\n2. Utilização de Técnicas e Heurísticas em Algoritmos para Jogos\n   Jul 29, 2015 · A escolha do tema “algoritmos para jogos” foi fundamentada em um fato: tentar simular computacionalmente a lógica humana na busca por melhores jogadas estimula a capacidade de raciocínio.\n   URL: https://www.researchgate.net/publication/280558518_Utilizacao_de_Tecnicas_e_Heuristicas",
+    "id": 53
+  },
+  {
+    "data": "01/12/2026 17:36:34",
+    "tipo": "Conclusao de Estudo",
+    "titulo": "algoritmos de busca heuristica e teoria dos jogos",
+    "detalhes": "Conclusão: Este estudo abordou a integração de algoritmos de busca heurística e teoria dos jogos, enfatizando a aplicação dessas técnicas para simular a lógica humana na busca por melhores jogadas. Através da utilização de heurísticas e técnicas computacionais, foi possível estimular a capacidade de raciocínio, demonstrando a relevância desses conceitos em campos como inteligência artificial e jogos. \n\nAplicação Prática: As descobertas deste estudo podem ser aplicadas em diversas áreas, incluindo desenvolvimento de jogos, otimização de processos industriais, e até mesmo na modelagem de soluções para problemas complexos em engenharia e ciência de dados.",
+    "id": 54
+  },
+  {
+    "data": "01/12/2026 17:53:09",
+    "tipo": "Estudo Autonomo",
+    "titulo": "Segurança de dispositivos IoT",
+    "detalhes": "Resultados da Web:\n1. O que é segurança da IOT? | Segurança dos dispositivos de IoT\n   Saiba o que é segurança da IoT, quais são os principais ataques aos dispositivos conectados à internet e como protegê-los. Aprenda sobre criptografia, autenticação, atualizações de firmware e TLS mútuo com exemplos práticos.\n   URL: https://www.cloudflare.com/pt-br/learning/security/glossary/iot-security/\n2. Segurança IoT: Definição, Ameaças e Estratégias de Proteção\n   6 days ago · Descubra como a segurança IoT protege dispositivos conectados de ameaças cibernéticas. Aprenda os principais riscos e como proteger dispositivos IoT com encriptação e acesso remoto.\n   URL: https://www.splashtop.com/pt/blog/iot-security\n3. Segurança para dispositivos de IoT - Red Hat\n   A segurança da Internet das Coisas (IoT) está se tornando cada vez mais importante no cenário geral da cibersegurança. Enquanto a cibersegu",
+    "id": 55
+  },
+  {
+    "data": "01/12/2026 17:54:02",
+    "tipo": "Conclusao de Estudo",
+    "titulo": "Segurança de dispositivos IoT",
+    "detalhes": "A conclusão técnica deste estudo concluiu que a segurança de dispositivos IoT é essencial para garantir a privacidade e a integridade dos dados, sendo crucial para combater os diversos tipos de ameaças cibernéticas. A aplicação prática destes conhecimentos envolve a implementação de protocolos de criptografia, autenticação e atualizações de firmware, bem como a adoção de medidas de segurança avançadas como TLS mútuo e acesso remoto controlado.",
+    "id": 56
+  },
+  {
+    "data": "01/12/2026 17:55:13",
+    "tipo": "Sugestao de Upgrade",
+    "titulo": "Melhoria da validação de código antes de aplicar",
+    "detalhes": "Alvo: programacao_alfred.py | Motivo: A funcionalidade de validação de código antes de aplicar é importante para garantir a qualidade do código gerado pela IA.",
+    "id": 57
+  },
+  {
+    "data": "01/12/2026 19:34:33",
+    "tipo": "Conclusao de Estudo",
+    "titulo": "compiladores, interpretadores e analise AST",
+    "detalhes": "A conclusão técnica deste estudo sobre compiladores, interpretadores e análise de árvores sintáticas (AST) destaca a importância de entender como esses componentes de linguagens de programação se comunicam para gerar código executável. Analisando as diferenças e similaridades entre compiladores e interpretadores, este estudo evidencia que, enquanto os compiladores geram um programa executável que pode ser executado separadamente, os interpretadores traduzem e executam o código em tempo real durante a execução. A aplicação prática desse conhecimento é crucial para a otimização de desempenho e eficiência em ambientes de desenvolvimento de software modernos.",
+    "id": 58
+  },
+  {
+    "data": "01/12/2026 19:44:28",
+    "tipo": "Sugestao de Upgrade",
+    "titulo": "Função para gerenciamento de callbacks",
+    "detalhes": "Alvo: ferramentas_alfred.py | Motivo: Melhoria na organização e manutenção da funcionalidade de callbacks",
+    "id": 59
+  },
+  {
+    "data": "01/12/2026 19:52:46",
+    "tipo": "Estudo Autonomo",
+    "titulo": "Segurança de Redes Inteligentes",
+    "detalhes": "Resultados da Web:\n1. Segurança de rede doméstica IoT para uma casa inteligente\n   Proteja sua rede doméstica e IoT: riscos, ataques típicos e dicas práticas para proteger seus dispositivos inteligentes em casa.\n   URL: https://informatecdigital.com/pt/Segurança-de-rede-doméstica-e-IoT:-um-guia-completo-para-uma-casa-inteligente-protegida/\n2. O que é segurança de rede? | IBM\n   A segurança de rede é um campo da cibersegurança focado na proteção de redes de computadores e sistemas de comunicação contra ciberameaças e ciberataques.\n   URL: https://www.ibm.com/br-pt/think/topics/network-security\n3. O que é Segurança de Rede? | Segurança da Microsoft\n   A segurança de rede refere-se a soluções, ferramentas e práticas recomendadas que protegem a integridade, a confidencialidade e a disponibilidade das redes de computadores e dos dados confidenciais que elas armazenam. Essas medidas ajudam sua",
+    "id": 60
+  },
+  {
+    "data": "01/12/2026 19:53:56",
+    "tipo": "Conclusao de Estudo",
+    "titulo": "Segurança de Redes Inteligentes",
+    "detalhes": "Conclusão Técnica: O estudo sobre a segurança de redes inteligentes revelou a necessidade de implementar medidas eficazes para proteger redes domésticas e IoT, como a criação de senhas fortes e o uso de firewalls, para evitar riscos de segurança. \n\nAplicação Prática: As empresas e organizações podem aplicar essas conclusões ao desenvolver e implementar políticas de segurança de rede, incluindo a educação dos usuários sobre a importância da segurança de rede e a utilização de ferramentas de detecção e resposta a incidentes (DRIs) para mitigar ataques cibernéticos.",
+    "id": 61
+  },
+  {
+    "data": "01/12/2026 20:02:15",
+    "tipo": "Estudo Autonomo",
+    "titulo": "Segurança em IoT",
+    "detalhes": "Resultados da Web:\n1. O que é segurança da IOT? | Segurança dos dispositivos de IoT\n   O TLS é um protocolo para verificar o servidor em uma conexão cliente-servidor. O mTLS verifica os dois dispositivos conectados, em vez de apenas um. O mTLS é importante para a segurança da IoT porque garante que apenas dispositivos e servidores legítimos possam enviar comandos ou solicitar dados.\n   URL: https://www.cloudflare.com/pt-br/learning/security/glossary/iot-security/\n2. O que é segurança de IoT na internet? - Fortinet\n   A segurança na IoT é o ato de proteger dispositivos da internet e as redes às quais eles estão conectados contra ameaças e violações, por meio da proteção, identificação e monitoramento dos riscos e, ao mesmo tempo, ajudando a corrigir vulnerabilidades em uma variedade de dispositivos que possam apresentar risco de segurança para os seus negócios.\n   URL: https://www.fortine",
+    "id": 62
+  },
+  {
+    "data": "01/12/2026 20:03:07",
+    "tipo": "Conclusao de Estudo",
+    "titulo": "Segurança em IoT",
+    "detalhes": "A conclusão técnica deste estudo sobre segurança em IoT enfatiza a importância do mTLS (Mutual TLS) para garantir a segurança em conexões IoT, onde ambos os dispositivos conectados são verificados para evitar intrusões. Em termos práticos, a implementação do mTLS é crucial para proteger dispositivos e redes IoT contra ameaças, garantindo a integridade e a privacidade dos dados.",
+    "id": 63
+  },
+  {
+    "data": "01/12/2026 20:11:27",
+    "tipo": "Estudo Autonomo",
+    "titulo": "otimizacao de memoria e concorrencia em Python",
+    "detalhes": "Resultados da Web:\n1. Python Performance Monitoring - Python Code Optimization Tool\n   Unify Your Dev, Ops, & Security Teams With Datadog. Monitor 100% Of Front & Backend Errors. Analyze Python Performance In Production, At Any Scale, All The Time With Minimal Overhead Service catalog: End-to-End Visibility, Easy Agent Installation, Eliminate Silos\n   URL: https://www.bing.com/aclick?ld=e87nzQuAXLO16jMMXNS1AH8DVUCUzjf-j9KpdvPIi6-bzwEwLCYRt-anxbTUVV5GE_aCwgrUo67xC1FMWgopzHtoTFiT4Z1xXY7Hig7_ChuzgTtxjSyhnF3lWROSIqLa1xSQ_cjHS4VuqtR4L5ut2vP9qXpjMdM3NudS_Jd0Om0oUFd0C6GG2MyoxjsGf_fF_qnIe_Mh0-Ek6Rd6lcA_v6m0glqf8&u=aHR0cHMlM2ElMmYlMmZtb25pdG9yLmx1bmlvLmFpJTJmdjMuMCUyZnRlbXBsYXRlJTNmYWNjaWQlM2QxNjg5NiUyNnVybGRlY29kZSUzZDElMjZrdyUzZGNvZGUlMjUyMGZhc3RlciUyNTIwaW4lMjUyMHB5dGhvbiUyNm10JTNkcCUyNm53JTNkbyUyNmNwbiUzZDQyODMyOTIyOCUyNmRldmklM2RjJTI2ZGV2bSUzZCUyNmxvY3AlM2QxNDczMTMlMjZsb2NpJTNkJTI2cGwlM2QlMj",
+    "id": 64
+  },
+  {
+    "id": 1,
+    "data": "15/12/2026 03:16:07",
+    "titulo": "Arranque verificado",
+    "detalhes": "Teste de escrita no painel Memória & Logs."
+  },
+  {
+    "id": 66,
+    "data": "17/12/2026 01:16:05",
+    "titulo": "Estudo Neural: arquitetura de agentes de IA locais e tool calling",
+    "detalhes": "Investigando arquitetura de agentes de IA locais e tool calling para o NETRUNNER OS."
+  },
+  {
+    "id": 67,
+    "data": "17/12/2026 01:22:11",
+    "titulo": "Estudo Neural: otimizacao de memoria e concorrencia em Python",
+    "detalhes": "Investigando otimizacao de memoria e concorrencia em Python para o NETRUNNER OS."
+  },
+  {
+    "id": 68,
+    "data": "17/12/2026 01:51:01",
+    "titulo": "Estudo Neural: automacao de sistemas Linux e shell scripts",
+    "detalhes": "Investigando automacao de sistemas Linux e shell scripts para o NETRUNNER OS."
+  },
+  {
+    "id": 69,
+    "data": "17/12/2026 01:53:41",
+    "titulo": "Estudo Neural: arquitetura de agentes de IA locais e tool calling",
+    "detalhes": "Investigando arquitetura de agentes de IA locais e tool calling para o NETRUNNER OS."
+  },
+  {
+    "id": 70,
+    "data": "17/12/2026 01:53:49",
+    "titulo": "Estudo Neural: automacao de sistemas Linux e shell scripts",
+    "detalhes": "Investigando automacao de sistemas Linux e shell scripts para o NETRUNNER OS."
+  },
+  {
+    "id": 71,
+    "data": "17/12/2026 02:06:02",
+    "titulo": "Estudo Neural: otimizacao de memoria e concorrencia em Python",
+    "detalhes": "Investigando otimizacao de memoria e concorrencia em Python para o NETRUNNER OS."
+  },
+  {
+    "id": 72,
+    "data": "17/12/2026 02:21:02",
+    "titulo": "Estudo Neural: arquitetura limpa e design patterns modernos",
+    "detalhes": "Investigando arquitetura limpa e design patterns modernos para o NETRUNNER OS."
+  },
+  {
+    "id": 73,
+    "data": "17/12/2026 02:36:03",
+    "titulo": "Estudo Neural: boas praticas de engenharia de software e refatoracao em Python",
+    "detalhes": "Investigando boas praticas de engenharia de software e refatoracao em Python para o NETRUNNER OS."
+  },
+  {
+    "id": 74,
+    "data": "17/12/2026 02:51:08",
+    "titulo": "Estudo Neural: automacao de sistemas Linux e shell scripts",
+    "detalhes": "Investigando automacao de sistemas Linux e shell scripts para o NETRUNNER OS."
+  },
+  {
+    "id": 75,
+    "data": "17/12/2026 13:39:26",
+    "titulo": "Estudo Neural: boas praticas de engenharia de software e refatoracao em Python",
+    "detalhes": "Investigando boas praticas de engenharia de software e refatoracao em Python para o NETRUNNER OS."
+  }
+]

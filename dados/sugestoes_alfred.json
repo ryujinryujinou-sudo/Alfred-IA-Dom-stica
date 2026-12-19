@@ -1,0 +1,369 @@
+[
+  {
+    "id": 1,
+    "data": "30/11/2026 01:54:27",
+    "titulo": "Gerenciador Rápido de Anotações na UI",
+    "arquivo_alvo": "alfred.py",
+    "motivo": "Permite criar, filtrar e remover anotações diretamente na interface sem precisar usar o chat.",
+    "impacto": "Medio",
+    "codigo_sugerido": "def exportar_anotacoes_markdown(destino: str = 'anotacoes_export.md') -> str:\n    \"\"\"Exporta todas as anotacoes do Alfred para um arquivo Markdown organizado.\"\"\"\n    itens = carregar_anotacoes()\n    linhas = ['# Anotacoes A.L.F.R.E.D.\\n']\n    for a in itens:\n        linhas.append(f\"## #{a['id']} - {a['titulo']} ({a['categoria']})\")\n        linhas.append(f\"*Data: {a['data']}*\\n\\n{a['conteudo']}\\n\")\n    with open(destino, 'w', encoding='utf-8') as f:\n        f.write('\\n'.join(linhas))\n    return f'Exportadas {len(itens)} anotacoes para {destino}.'",
+    "status": "aplicada"
+  },
+  {
+    "id": 2,
+    "data": "30/11/2026 04:41:54",
+    "titulo": "Auditor Estático Profundo de Código (AST + Complexidade)",
+    "arquivo_alvo": "ferramentas_alfred.py",
+    "motivo": "Adiciona análise de complexidade ciclomática, imports não utilizados e variáveis soltas antes de salvar código.",
+    "impacto": "Alto",
+    "codigo_sugerido": "def verificar_saude_projeto() -> str:\n    \"\"\"Verifica sintaxe e integridade de todos os arquivos Python do projeto Alfred.\"\"\"\n    relatorio = []\n    for nome, caminho in ARQUIVOS_PROPRIOS.items():\n        if os.path.exists(caminho):\n            with open(caminho, 'r', encoding='utf-8', errors='ignore') as f:\n                ok, msg = _validar_codigo_antes_de_aplicar(nome, f.read())\n            relatorio.append(f\"[{'OK' if ok else 'ERRO'}] {nome}: {msg}\")\n    return '\\n'.join(relatorio)",
+    "status": "aplicada"
+  },
+  {
+    "id": 3,
+    "data": "30/11/2026 15:23:23",
+    "titulo": "Melhoria para a função de redimensionamento de imagens",
+    "arquivo_alvo": "visao_alfred.py",
+    "motivo": "A função de redimensionamento de imagens pode ser otimizada para reduzir o uso de memória e processamento desnecessário.",
+    "impacto": "Medio",
+    "codigo_sugerido": "def _redimensionar_imagem(img, max_lado):",
+    "status": "aplicada"
+  },
+  {
+    "id": 4,
+    "data": "30/11/2026 16:14:03",
+    "titulo": "Melhoria na Preparação de Imagens para Redimensionamento",
+    "arquivo_alvo": "visao_alfred.py",
+    "motivo": "A função _preparar_imagem_otimizada pode ser otimizada para reduzir o uso de recursos e melhorar a eficiência",
+    "impacto": "Medio",
+    "codigo_sugerido": "def _preparar_imagem_otimizada(caminho_origem: str, max_lado: int = 768) -> tuple[str, bool]:",
+    "status": "aplicada"
+  },
+  {
+    "id": 5,
+    "data": "30/11/2026 16:29:27",
+    "titulo": "Melhoria na função de extrair texto de uma página web",
+    "arquivo_alvo": "internet_alfred.py",
+    "motivo": "A função atual extrai o texto de uma página web, mas não limpa completamente o HTML. Esta melhoria adiciona uma limpeza básica do HTML para remover tags desnecessárias.",
+    "impacto": "Alto",
+    "codigo_sugerido": "def _limpar_html(texto): return re.sub(r'<[^>]+>', '', texto)",
+    "status": "aplicada"
+  },
+  {
+    "id": 6,
+    "data": "30/11/2026 16:44:54",
+    "titulo": "Função para selecionar pasta de projeto",
+    "arquivo_alvo": "programacao_alfred.py",
+    "motivo": "Melhorar a funcionalidade de seleção de pasta de projeto",
+    "impacto": "Alto",
+    "codigo_sugerido": "def escolher_pasta_projeto(self):",
+    "status": "aplicada"
+  },
+  {
+    "id": 7,
+    "data": "30/11/2026 17:00:16",
+    "titulo": "Melhoria na Pre-processamento de Imagens",
+    "arquivo_alvo": "visao_alfred.py",
+    "motivo": "Aumenta a eficiência e a qualidade da análise de imagens",
+    "impacto": "Alto",
+    "codigo_sugerido": "def otimizar_imagem(img, max_lado):",
+    "status": "aplicada"
+  },
+  {
+    "id": 8,
+    "data": "30/11/2026 17:17:13",
+    "titulo": "Melhoria na função de verificação de mensagens",
+    "arquivo_alvo": "ferramentas_alfred.py",
+    "motivo": "A função `precisa_ferramentas` pode ser otimizada para reduzir o número de comparações e melhorar a eficiência",
+    "impacto": "Alto",
+    "codigo_sugerido": "def precisa_ferramentas(mensagem: str) -> bool:\n    if not mensagem:\n        return False\n    acao_words = {'pesquis', 'internet', 'web', 'noticia', 'site', 'url', 'http', 'link', 'arquivo', 'pasta', 'codigo', 'code', 'python', 'java', 'c++', 'js', 'script', 'executar', 'rodar', 'compilar', 'corrigir', 'bug', 'analis', 'refator', 'abrir', 'vscode', 'vs code', 'comando', 'terminal', 'cmd', 'powershell', 'patch', 'atualiz', 'ferramenta', 'memoria', 'lembr', 'anotac', 'estudo', 'imagem', 'foto', 'video', 'tela', 'xadrez', 'hora', 'hoje', 'clima', 'preco', 'quem e', 'o que e', 'quando', 'onde', 'como funciona'}\n    words = set(mensagem.lower().split())\n    return any(word in acao_words for word in words if word.isalpha())",
+    "status": "aplicada"
+  },
+  {
+    "id": 9,
+    "data": "30/11/2026 18:20:06",
+    "titulo": "Melhorar a função de extrair texto de uma página web",
+    "arquivo_alvo": "internet_alfred.py",
+    "motivo": "A função atual não extrai o texto de forma eficiente e pode falhar em alguns casos",
+    "impacto": "Alto",
+    "codigo_sugerido": "def extrair_texto_web(url, max_chars=8000):",
+    "status": "aplicada"
+  },
+  {
+    "id": 10,
+    "data": "30/11/2026 19:24:41",
+    "titulo": "Melhoria para a função de pre-processamento de imagens",
+    "arquivo_alvo": "visao_alfred.py",
+    "motivo": "A função atual redimensiona imagens grandes para acelerar a inferência no modelo visual, mas pode não ser eficiente para todas as imagens. A melhoria consiste em adicionar uma verificação para garantir que a imagem não seja redimensionada se ela já está no tamanho desejado.",
+    "impacto": "Alto",
+    "codigo_sugerido": "def _verificar_preprocessamento(img, max_lado):",
+    "status": "aplicada"
+  },
+  {
+    "id": 11,
+    "data": "30/11/2026 19:40:47",
+    "titulo": "Adicionar função para extrair texto de uma URL",
+    "arquivo_alvo": "internet_alfred.py",
+    "motivo": "Melhorar a funcionalidade de acesso a páginas web sem depender de bibliotecas externas",
+    "impacto": "Alto",
+    "codigo_sugerido": "def extrair_texto_da_pagina(url, max_chars=8000):",
+    "status": "aplicada"
+  },
+  {
+    "id": 12,
+    "data": "30/11/2026 19:56:19",
+    "titulo": "Melhoria na detecção de mensagens simples para evitar processamento desnecessário",
+    "arquivo_alvo": "ferramentas_alfred.py",
+    "motivo": "A funcionalidade atual pode não ser eficaz em todas as situações, pois pode ignorar mensagens importantes que não têm palavras-chave relacionadas a ferramentas",
+    "impacto": "Medio",
+    "codigo_sugerido": "def precisa_ferramentas(mensagem: str) -> bool:",
+    "status": "aplicada"
+  },
+  {
+    "id": 13,
+    "data": "30/11/2026 20:29:21",
+    "titulo": "Melhoria na verificação de mensagens simples",
+    "arquivo_alvo": "ferramentas_alfred.py",
+    "motivo": "A funcionalidade atual pode ignorar mensagens que são consideradas importantes, como perguntas de conhecimento ou pedidos de atualizações de ferramentas.",
+    "impacto": "Medio",
+    "codigo_sugerido": "def precisa_ferramentas(mensagem: str) -> bool:\n    # Função atual\n    # Adicionando uma verificação para mensagens que pedem atualizações de ferramentas\n    if 'atualizar' in mensagem.lower() or 'atualiz' in mensagem.lower() or 'ferramenta' in mensagem.lower() or 'ferramentas' in mensagem.lower():\n        return True\n    else:\n        return False\n    # Restante do código",
+    "status": "aplicada"
+  },
+  {
+    "id": 14,
+    "data": "30/11/2026 22:05:21",
+    "titulo": "Melhoria para a função de extrair texto de páginas web",
+    "arquivo_alvo": "internet_alfred.py",
+    "motivo": "A função atua apenas em HTML e não em qualquer tipo de conteúdo web, limitando sua utilidade. Esta melhoria expande a funcionalidade para extrair texto de qualquer tipo de página web.",
+    "impacto": "Alto",
+    "codigo_sugerido": "def extrair_texto_web(url, max_chars=8000):",
+    "status": "aplicada"
+  },
+  {
+    "id": 15,
+    "data": "01/12/2026 06:18:04",
+    "titulo": "Melhoria para a função de extrair texto de uma página web",
+    "arquivo_alvo": "internet_alfred.py",
+    "motivo": "A função atual não extrai o texto de uma página web de maneira eficiente e pode ser melhorada para lidar com diferentes formatos de HTML",
+    "impacto": "Alto",
+    "codigo_sugerido": "def extrair_texto_html(html_content):",
+    "status": "aplicada"
+  },
+  {
+    "id": 16,
+    "data": "01/12/2026 06:40:52",
+    "titulo": "Função para selecionar pasta de projeto",
+    "arquivo_alvo": "programacao_alfred.py",
+    "motivo": "Melhoria na funcionalidade do explorador de projeto",
+    "impacto": "Alto",
+    "codigo_sugerido": "def escolher_pasta_projeto(self):",
+    "status": "aplicada"
+  },
+  {
+    "id": 17,
+    "data": "01/12/2026 06:57:05",
+    "titulo": "Melhoria na Preparação de Imagens para Redimensionamento",
+    "arquivo_alvo": "visao_alfred.py",
+    "motivo": "A função _preparar_imagem_otimizada pode ser otimizada para reduzir o uso de memória e tempo de processamento",
+    "impacto": "Medio",
+    "codigo_sugerido": "def _preparar_imagem_otimizada(caminho_origem: str, max_lado: int = 768) -> tuple[str, bool]:",
+    "status": "aplicada"
+  },
+  {
+    "id": 18,
+    "data": "01/12/2026 07:13:52",
+    "titulo": "Função para selecionar pasta de projeto",
+    "arquivo_alvo": "programacao_alfred.py",
+    "motivo": "Melhoria na funcionalidade de seleção de pasta de projeto",
+    "impacto": "Alto",
+    "codigo_sugerido": "def escolher_pasta_projeto(self):",
+    "status": "implementada",
+    "patch_id": 5,
+    "implementada_em": "01/12/2026 22:34:27"
+  },
+  {
+    "id": 19,
+    "data": "01/12/2026 07:34:32",
+    "titulo": "Melhoria da função de Pesquisa de Noticias na Internet",
+    "arquivo_alvo": "internet_alfred.py",
+    "motivo": "A função de pesquisa de notícias na internet pode retornar resultados inconsistentes ou sem relevância, pois ela não verifica a relevância ou atualidade dos resultados. Melhorando esta função para garantir que os resultados sejam relevantes e atualizados.",
+    "impacto": "Medio",
+    "codigo_sugerido": "def pesquisar_noticias_web_revisada(tema: str, max_resultados: int = 5) -> str:",
+    "status": "descartada",
+    "atualizado_em": "14/12/2026 03:31:28"
+  },
+  {
+    "id": 20,
+    "data": "01/12/2026 07:50:01",
+    "titulo": "Melhorar a função de pesquisa de texto para evitar repetição de código",
+    "arquivo_alvo": "internet_alfred.py",
+    "motivo": "A função `pesquisar_internet` é repetitiva e poderia ser simplificada para uma função mais genérica.",
+    "impacto": "Alto",
+    "codigo_sugerido": "def pesquisar_texto(termo_busca, max_resultados, max_chars=8000):",
+    "status": "implementada",
+    "patch_id": 6,
+    "implementada_em": "14/12/2026 04:34:06"
+  },
+  {
+    "id": 21,
+    "data": "01/12/2026 08:06:05",
+    "titulo": "Melhoria na função de extrair texto de páginas web",
+    "arquivo_alvo": "internet_alfred.py",
+    "motivo": "A função atual extrai apenas o texto da página, mas não extrai links e demais elementos HTML. Esta melhoria adiciona a extração de links e outros elementos HTML.",
+    "impacto": "Alto",
+    "codigo_sugerido": "def extrair_pagina_web(url: str, max_chars: int = 8000) -> str:",
+    "status": "implementada",
+    "patch_id": 7,
+    "implementada_em": "14/12/2026 04:46:42"
+  },
+  {
+    "id": 22,
+    "data": "01/12/2026 08:22:50",
+    "titulo": "Melhoria na função de pesquisa de notícias na web",
+    "arquivo_alvo": "internet_alfred.py",
+    "motivo": "A função pesquisar_noticias_web pode ser melhorada para fornecer mais detalhes e melhorar a legibilidade dos resultados",
+    "impacto": "Alto",
+    "codigo_sugerido": "def pesquisar_noticias_web(tema: str, max_resultados: int = 5) -> str:",
+    "status": "implementada",
+    "patch_id": 8,
+    "implementada_em": "14/12/2026 05:02:49"
+  },
+  {
+    "id": 23,
+    "data": "01/12/2026 08:38:38",
+    "titulo": "Melhoria para a função de pre-processamento de imagens",
+    "arquivo_alvo": "visao_alfred.py",
+    "motivo": "A função _preparar_imagem_otimizada é redundante e pode ser simplificada",
+    "impacto": "Medio",
+    "codigo_sugerido": "def preparar_imagem(caminho_origem: str, max_lado: int = 768) -> tuple[str, bool]:",
+    "status": "implementada",
+    "patch_id": 9,
+    "implementada_em": "16/12/2026 04:32:45"
+  },
+  {
+    "id": 24,
+    "data": "01/12/2026 08:53:13",
+    "titulo": "Melhoria para a função de pré-processamento de imagens",
+    "arquivo_alvo": "visao_alfred.py",
+    "motivo": "A função _preparar_imagem_otimizada pode ser otimizada para ser mais eficiente e modular",
+    "impacto": "Alto",
+    "codigo_sugerido": "def otimizar_imagem(caminho_origem: str, max_lado: int = 768) -> tuple[str, bool]:",
+    "status": "descartada",
+    "atualizado_em": "16/12/2026 04:56:42"
+  },
+  {
+    "id": 25,
+    "data": "01/12/2026 09:10:00",
+    "titulo": "Melhoria na função de extrair texto de uma página web",
+    "arquivo_alvo": "internet_alfred.py",
+    "motivo": "A função atual extrai apenas o texto da página, mas pode ser melhorada para extrair mais informações relevantes, como links e data de publicação.",
+    "impacto": "Alto",
+    "codigo_sugerido": "def extrair_pagina_web(url, max_chars=8000):",
+    "status": "descartada",
+    "atualizado_em": "16/12/2026 05:49:33"
+  },
+  {
+    "id": 26,
+    "data": "01/12/2026 09:25:31",
+    "titulo": "Melhoria na função de verificação de mensagens",
+    "arquivo_alvo": "ferramentas_alfred.py",
+    "motivo": "Optimizar a verificação de mensagens para evitar processos desnecessários",
+    "impacto": "Alto",
+    "codigo_sugerido": "def precisa_ferramentas(mensagem: str) -> bool:",
+    "status": "implementada",
+    "patch_id": 10,
+    "implementada_em": "16/12/2026 05:54:40"
+  },
+  {
+    "id": 27,
+    "data": "01/12/2026 09:41:00",
+    "titulo": "Função para Redimensionar Imagens",
+    "arquivo_alvo": "visao_alfred.py",
+    "motivo": "Melhorar a eficiência de processamento de imagens grandes",
+    "impacto": "Alto",
+    "codigo_sugerido": "def redimensionar_imagem(caminho_origem: str, max_lado: int = 768) -> str:",
+    "status": "descartada",
+    "atualizado_em": "16/12/2026 06:20:22"
+  },
+  {
+    "id": 28,
+    "data": "01/12/2026 09:57:48",
+    "titulo": "Optimização da função de detecção de mensagens simples",
+    "arquivo_alvo": "ferramentas_alfred.py",
+    "motivo": "Melhorar a eficiência e precisão da função de detecção de mensagens simples",
+    "impacto": "Medio",
+    "codigo_sugerido": "def precisa_ferramentas(mensagem: str) -> bool:\n    if mensagem is None or mensagem.strip() == \"\":\n        return False\n    palavras_acao = [\n        \"pesquis\", \"internet\", \"web\", \"noticia\", \"site\", \"url\", \"http\", \"link\",\n        \"arquivo\", \"pasta\", \"codigo\", \"code\", \"python\", \"java\", \"c++\", \"js\", \"script\",\n        \"executar\", \"rodar\", \"compilar\", \"corrigir\", \"bug\", \"analis\", \"refator\",\n        \"abrir\", \"vscode\", \"vs code\", \"comando\", \"terminal\", \"cmd\", \"powershell\",\n        \"patch\", \"atualiz\", \"ferramenta\", \"memoria\", \"lembr\", \"anotac\", \"estudo\",\n        \"imagem\", \"foto\", \"video\", \"tela\", \"xadrez\", \"hora\", \"hoje\", \"clima\", \"preco\",\n        \"quem e\", \"o que e\", \"quando\", \"onde\", \"como funciona\", \"busca\"\n    ]\n    if len(mensagem.split()) <= 5 and not any(p in mensagem for p in palavras_acao):\n        return False\n    return True",
+    "status": "descartada",
+    "atualizado_em": "16/12/2026 06:33:58"
+  },
+  {
+    "id": 29,
+    "data": "01/12/2026 11:01:01",
+    "titulo": "Melhoria para pre-processamento de imagens",
+    "arquivo_alvo": "visao_alfred.py",
+    "motivo": "Reduz o processamento desnecessário de imagens grandes e otimiza a chamada ao modelo visual",
+    "impacto": "Alto",
+    "codigo_sugerido": "def _preparar_imagem_otimizada(caminho_origem: str, max_lado: int = 768) -> tuple[str, bool]:",
+    "status": "pendente"
+  },
+  {
+    "id": 30,
+    "data": "01/12/2026 11:17:21",
+    "titulo": "Melhoria na Preparação de Imagens",
+    "arquivo_alvo": "visao_alfred.py",
+    "motivo": "A função _preparar_imagem_otimizada pode ser otimizada para reduzir o uso de memória e melhorar a eficiência",
+    "impacto": "Alto",
+    "codigo_sugerido": "def _preparar_imagem_otimizada(caminho_origem: str, max_lado: int = 768) -> tuple[str, bool]:",
+    "status": "pendente"
+  },
+  {
+    "id": 31,
+    "data": "01/12/2026 11:49:11",
+    "titulo": "Melhoria na Pre-processamento de Imagens",
+    "arquivo_alvo": "visao_alfred.py",
+    "motivo": "Aumenta a eficiência e a qualidade do processamento de imagens antes da inferência do modelo visual",
+    "impacto": "Alto",
+    "codigo_sugerido": "def redimensionar_imagens(imagens, max_lado):",
+    "status": "pendente"
+  },
+  {
+    "id": 32,
+    "data": "01/12/2026 12:54:21",
+    "titulo": "Melhoria na função de detecção de mensagens simples",
+    "arquivo_alvo": "ferramentas_alfred.py",
+    "motivo": "A função `precisa_ferramentas` pode ser otimizada para reduzir a complexidade e melhorar a eficiência",
+    "impacto": "Medio",
+    "codigo_sugerido": "def precisa_ferramentas(mensagem: str) -> bool:\n    if not mensagem:\n        return False\n    palavras_acao = [\n        'pesquis', 'internet', 'web', 'noticia', 'site', 'url', 'http', 'link',\n        'arquivo', 'pasta', 'codigo', 'code', 'python', 'java', 'c++', 'js', 'script',\n        'executar', 'rodar', 'compilar', 'corrigir', 'bug', 'analis', 'refator',\n        'abrir', 'vscode', 'vs code', 'comando', 'terminal', 'cmd', 'powershell',\n        'patch', 'atualiz', 'ferramenta', 'memoria', 'lembr', 'anotac', 'estudo',\n        'imagem', 'foto', 'video', 'tela', 'xadrez', 'hora', 'hoje', 'clima', 'preco',\n        'quem e', 'o que e', 'quando', 'onde', 'como funciona', 'busca'\n    ]\n    return any(p in mensagem.lower().strip() for p in palavras_acao)\n    return False",
+    "status": "pendente"
+  },
+  {
+    "id": 33,
+    "data": "01/12/2026 13:26:29",
+    "titulo": "Melhoria para a preparação de imagens",
+    "arquivo_alvo": "visao_alfred.py",
+    "motivo": "A função _preparar_imagem_otimizada pode ser otimizada para reduzir o tamanho da imagem e melhorar a eficiência",
+    "impacto": "Alto",
+    "codigo_sugerido": "def _preparar_imagem_otimizada(caminho_origem: str, max_lado: int = 768) -> tuple[str, bool]:",
+    "status": "pendente"
+  },
+  {
+    "id": 34,
+    "data": "01/12/2026 17:55:13",
+    "titulo": "Melhoria da validação de código antes de aplicar",
+    "arquivo_alvo": "programacao_alfred.py",
+    "motivo": "A funcionalidade de validação de código antes de aplicar é importante para garantir a qualidade do código gerado pela IA.",
+    "impacto": "Alto",
+    "codigo_sugerido": "def _validar_codigo_antes_de_aplicar(codigo):",
+    "status": "pendente"
+  },
+  {
+    "id": 35,
+    "data": "01/12/2026 19:44:28",
+    "titulo": "Função para gerenciamento de callbacks",
+    "arquivo_alvo": "ferramentas_alfred.py",
+    "motivo": "Melhoria na organização e manutenção da funcionalidade de callbacks",
+    "impacto": "Alto",
+    "codigo_sugerido": "def registrar_callback(fn):\n    if fn and fn not in _CALLBACKS_PATCH:\n        _CALLBACKS_PATCH.append(fn)\n\n    if fn and fn not in _CALLBACKS_HOT_RELOAD:\n        _CALLBACKS_HOT_RELOAD.append(fn)\n\n    return True",
+    "status": "pendente"
+  }
+]

@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+  <title>A.L.F.R.E.D. // LIVE SYNC v5.0</title>
+  <meta name="theme-color" content="#090a0f" />
+  <style>
+    :root {
+      --bg: #090a0f;
+      --panel: #11131d;
+      --card: #171a28;
+      --border: #2a2f45;
+      --yellow: #fcee0a;
+      --cyan: #00f0ff;
+      --magenta: #ff003c;
+      --green: #00ff9f;
+      --text: #e2e8f0;
+      --muted: #8b95b0;
+    }
+    * { box-sizing: border-box; font-family: "Courier New", Consolas, monospace; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      background: var(--panel);
+      border-bottom: 2px solid var(--yellow);
+      padding: 9px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+      z-index: 10;
+    }
+    .brand h1 { margin: 0; font-size: 0.96rem; color: var(--yellow); letter-spacing: 1.5px; }
+    .brand small { display: block; font-size: 0.66rem; color: var(--cyan); }
+
+    .header-right { display: flex; align-items: center; gap: 6px; }
+    .status-badge {
+      display: flex; align-items: center; gap: 6px;
+      padding: 4px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: bold;
+      border: 1px solid var(--green); color: var(--green); background: rgba(0, 255, 159, 0.12);
+    }
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--green); box-shadow: 0 0 8px var(--green);
+    }
+    .status-badge.offline {
+      border-color: var(--magenta); color: var(--magenta); background: rgba(255, 0, 60, 0.16);
+    }
+    .status-badge.offline .status-dot {
+      background: var(--magenta); box-shadow: 0 0 8px var(--magenta);
+    }
+    .btn-icon {
+      background: var(--card); border: 1px solid var(--border); color: var(--yellow);
+      padding: 5px 8px; border-radius: 4px; font-size: 0.78rem; cursor: pointer;
+    }
+
+    #sync-bar {
+      background: #0d1220;
+      border-bottom: 1px solid var(--border);
+      color: var(--cyan);
+      font-size: 0.7rem;
+      padding: 4px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    #sync-bar.warn {
+      background: rgba(255, 0, 60, 0.16);
+      color: #ff9eb5;
+    }
+
+    nav.tabs {
+      display: flex;
+      overflow-x: auto;
+      background: #0c0e16;
+      border-bottom: 1px solid var(--border);
+      padding: 6px 8px;
+      gap: 6px;
+      flex-shrink: 0;
+      -webkit-overflow-scrolling: touch;
+    }
+    .tab-btn {
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      padding: 7px 10px; border-radius: 5px; font-size: 0.73rem; font-weight: bold;
+      white-space: nowrap; cursor: pointer; flex-shrink: 0;
+    }
+    .tab-btn.active {
+      background: var(--yellow); color: #090a0f; border-color: var(--yellow);
+    }
+
+    main {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .tab-pane {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .tab-pane.active { display: flex; }
+
+    .quick-actions {
+      display: flex; gap: 6px; padding: 7px 10px; overflow-x: auto;
+      background: var(--panel); border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .quick-actions button {
+      background: var(--card); border: 1px solid var(--cyan); color: var(--cyan);
+      padding: 6px 10px; border-radius: 4px; font-size: 0.72rem; font-weight: bold;
+      white-space: nowrap; cursor: pointer; flex-shrink: 0;
+    }
+    .quick-actions button:active { background: var(--cyan); color: #000; }
+
+    #chat-log {
+      flex: 1;
+      min-height: 0;
+      padding: 10px 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .msg {
+      padding: 9px 12px; border-radius: 6px; max-width: 92%;
+      line-height: 1.42; font-size: 0.84rem; white-space: pre-wrap; word-break: break-word;
+    }
+    .msg.user { align-self: flex-end; background: #1e2236; border-right: 3px solid var(--yellow); }
+    .msg.alfred { align-self: flex-start; background: #121826; border-left: 3px solid var(--cyan); }
+
+    .input-bar {
+      display: flex;
+      padding: 8px 10px;
+      background: var(--panel);
+      border-top: 2px solid var(--yellow);
+      gap: 6px;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 15;
+    }
+    input, select, textarea {
+      background: var(--bg); border: 1px solid #3a4261; color: #ffffff;
+      padding: 9px 10px; border-radius: 5px; font-size: 0.9rem; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--yellow); }
+    .input-bar input { flex: 1; min-width: 0; }
+
+    .btn-primary {
+      background: var(--yellow); color: #090a0f; border: none; padding: 9px 13px;
+      border-radius: 5px; font-weight: bold; font-size: 0.8rem; cursor: pointer; flex-shrink: 0;
+    }
+    .btn-cyan {
+      background: var(--cyan); color: #090a0f; border: none; padding: 8px 12px;
+      border-radius: 5px; font-weight: bold; font-size: 0.78rem; cursor: pointer;
+    }
+    .btn-green {
+      background: var(--green); color: #090a0f; border: none; padding: 8px 12px;
+      border-radius: 5px; font-weight: bold; font-size: 0.78rem; cursor: pointer;
+    }
+    .mission-countdown { color: var(--green); font-weight: bold; }
+    .mission-expired { color: var(--magenta); font-weight: bold; }
+    .voice-active { border-color: var(--magenta) !important; color: var(--magenta) !important; }
+
+    .btn-danger {
+      background: var(--magenta); color: #fff; border: none; padding: 7px 10px;
+      border-radius: 5px; font-weight: bold; font-size: 0.75rem; cursor: pointer;
+    }
+
+    .scroll-area {
+      flex: 1; min-height: 0; overflow-y: auto; padding: 10px 12px;
+      display: flex; flex-direction: column; gap: 10px; -webkit-overflow-scrolling: touch;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 11px;
+    }
+    .card h3 { margin: 0 0 6px 0; font-size: 0.85rem; color: var(--yellow); }
+    .card p, .card pre {
+      margin: 4px 0; font-size: 0.8rem; color: var(--text); white-space: pre-wrap; word-break: break-word;
+    }
+    .meta { font-size: 0.72rem; color: var(--cyan); margin-bottom: 4px; }
+    .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .row > * { flex: 1; min-width: 110px; }
+
+    #modal-config {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82);
+      align-items: center; justify-content: center; padding: 16px; z-index: 99;
+    }
+    .modal-box {
+      background: var(--panel); border: 1px solid var(--yellow); border-radius: 8px;
+      padding: 16px; width: 100%; max-width: 360px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>A.L.F.R.E.D. // HUD</h1>
+      <small>LIVE SYNC v5.0 :: PC ↔ MOBILE</small>
+    </div>
+    <div class="header-right">
+      <div id="status-badge" class="status-badge offline">
+        <span class="status-dot"></span>
+        <span id="status-text">VERIFICANDO</span>
+      </div>
+      <button type="button" class="btn-icon" onclick="abrirConfig()" title="Token">⚙</button>
+    </div>
+  </header>
+
+  <div id="sync-bar" class="warn">
+    <span id="sync-info">Sincronizando com o PC...</span>
+    <span id="sync-clock">--:--:--</span>
+  </div>
+
+  <nav class="tabs">
+    <button type="button" class="tab-btn active" onclick="trocarAba('chat', this)">⚡ TERMINAL</button>
+    <button type="button" class="tab-btn" onclick="trocarAba('code', this)">💻 CODE</button>
+    <button type="button" class="tab-btn" onclick="trocarAba('prazos', this)">⏳ PRAZOS</button>
+    <button type="button" class="tab-btn" onclick="trocarAba('multitarefa', this)">🔀 FILA</button>
+    <button type="button" class="tab-btn" onclick="trocarAba('patches', this)">🧬 PATCHES</button>
+    <button type="button" class="tab-btn" onclick="trocarAba('database', this)">🗄 DATABASE</button>
+    <button type="button" class="tab-btn" onclick="trocarAba('memoria', this)">🧠 MEMÓRIA</button>
+    <button type="button" class="tab-btn" onclick="trocarAba('logs', this)">🔔 LOGS</button>
+  </nav>
+
+  <main>
+    <section id="tab-chat" class="tab-pane active">
+      <div class="quick-actions">
+        <button type="button" onclick="atalho('status')">[STATUS PC]</button>
+        <button type="button" onclick="atalho('estudar')">[ESTUDAR AGORA]</button>
+        <button type="button" onclick="atalho('spotify')">[SPOTIFY]</button>
+        <button type="button" onclick="atalho('vscode')">[VS CODE]</button>
+        <button type="button" onclick="iniciarVoz()">🎙 VOZ</button>
+      </div>
+      <div id="chat-log">
+        <div class="msg alfred">A.L.F.R.E.D. v5.0 Live Sync ativo. Tudo que você fizer aqui atualiza o PC e vice-versa.</div>
+      </div>
+      <div class="input-bar">
+        <input type="text" id="prompt" placeholder="Digite um comando para o A.L.F.R.E.D..." onkeydown="if(event.key==='Enter') enviarChat()" />
+        <button type="button" class="btn-primary" onclick="enviarChat()">ENVIAR</button>
+      </div>
+    </section>
+
+    <section id="tab-code" class="tab-pane">
+      <div class="scroll-area">
+        <div class="card">
+          <h3>// CODE STUDIO REMOTO (SALVA DIRETO NO PC)</h3>
+          <div class="row">
+            <select id="code-lang">
+              <option value="Python">Python</option>
+              <option value="Java">Java</option>
+              <option value="JavaScript">JavaScript</option>
+              <option value="HTML/CSS">HTML/CSS</option>
+              <option value="SQL">SQL</option>
+            </select>
+            <input type="text" id="code-arquivo" placeholder="Arquivo (ex: app_teste.py)" />
+          </div>
+          <textarea id="code-prompt" rows="3" style="width:100%; margin-top:8px;" placeholder="Descreva o código..."></textarea>
+          <div class="row">
+            <button type="button" class="btn-cyan" onclick="gerarCodigoRemoto(false)">⚡ GERAR</button>
+            <button type="button" class="btn-green" onclick="gerarCodigoRemoto(true)">💾 GERAR E SALVAR NO PC</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>// SAÍDA</h3>
+          <pre id="code-saida">Pronto para gerar código.</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-prazos" class="tab-pane">
+      <div class="scroll-area">
+        <div class="card">
+          <h3>// NOVA MISSÃO / DEADLINE</h3>
+          <input type="text" id="prazo-titulo" style="width:100%; margin-bottom:6px;" placeholder="Título..." />
+          <textarea id="prazo-obs" rows="3" style="width:100%; margin-bottom:6px;" placeholder="Prompt / objetivo. Ex.: Estude X e entregue uma síntese até o prazo."></textarea>
+          <div class="row">
+            <select id="prazo-min">
+              <option value="5">5 min</option>
+              <option value="15">15 min</option>
+              <option value="30">30 min</option>
+              <option value="60" selected>1 hora</option>
+              <option value="180">3 horas</option>
+              <option value="1440">24 horas</option>
+            </select>
+            <select id="prazo-prio">
+              <option value="Alta">Alta</option>
+              <option value="Normal" selected>Normal</option>
+              <option value="Baixa">Baixa</option>
+            </select>
+            <button type="button" class="btn-green" onclick="criarPrazo()">+ INICIAR MISSÃO</button>
+          </div>
+        </div>
+        <div id="lista-prazos"></div>
+      </div>
+    </section>
+
+    <section id="tab-multitarefa" class="tab-pane">
+      <div class="scroll-area">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3>// FILA MULTITAREFA</h3>
+            <button type="button" class="btn-cyan" onclick="carregarMultitarefa()">↻</button>
+          </div>
+          <p id="resumo-fila" class="meta">Aguardando dados...</p>
+        </div>
+        <div id="lista-tarefas"></div>
+      </div>
+    </section>
+
+    <section id="tab-patches" class="tab-pane">
+      <div class="scroll-area">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3>// PATCHES & SUGESTÕES</h3>
+            <button type="button" class="btn-cyan" onclick="carregarPatches()">↻</button>
+          </div>
+        </div>
+        <div id="lista-patches"></div>
+      </div>
+    </section>
+
+    <section id="tab-database" class="tab-pane">
+      <div class="scroll-area">
+        <div class="card">
+          <h3>// DATABASE SQLITE (SINCRONIZADO COM O PC)</h3>
+          <div class="row">
+            <input type="text" id="db-busca" placeholder="Buscar..." />
+            <button type="button" class="btn-cyan" onclick="carregarDatabase()">🔍</button>
+          </div>
+          <div class="row" style="margin-top:8px;">
+            <input type="text" id="db-novo-titulo" placeholder="Título..." />
+            <input type="text" id="db-nova-cat" placeholder="Categoria..." />
+          </div>
+          <textarea id="db-novo-conteudo" rows="2" style="width:100%; margin-top:6px;" placeholder="Conteúdo..."></textarea>
+          <button type="button" class="btn-green" style="width:100%; margin-top:6px;" onclick="salvarRegistroDB()">💾 SALVAR NO SQLITE</button>
+        </div>
+        <div id="lista-database"></div>
+      </div>
+    </section>
+
+    <section id="tab-memoria" class="tab-pane">
+      <div class="scroll-area">
+        <div class="card">
+          <h3>// ANOTAÇÕES (PC ↔ CELULAR)</h3>
+          <div class="row">
+            <input type="text" id="nota-titulo" placeholder="Título..." />
+            <input type="text" id="nota-cat" placeholder="Categoria..." />
+          </div>
+          <textarea id="nota-conteudo" rows="2" style="width:100%; margin-top:6px;" placeholder="Escreva uma nota..."></textarea>
+          <button type="button" class="btn-primary" style="width:100%; margin-top:6px;" onclick="criarAnotacao()">+ SALVAR NOTA</button>
+        </div>
+        <div id="lista-memoria"></div>
+      </div>
+    </section>
+
+    <section id="tab-logs" class="tab-pane">
+      <div class="scroll-area">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3>// NOTIFICAÇÕES & LOGS</h3>
+            <button type="button" class="btn-cyan" onclick="carregarLogs()">↻</button>
+          </div>
+        </div>
+        <div id="lista-logs"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="modal-config">
+    <div class="modal-box">
+      <h3 style="color:var(--yellow); margin-top:0;">⚙ CONFIGURAR TOKEN</h3>
+      <input type="text" id="cfg-token" style="width:100%; margin-bottom:10px;" />
+      <div class="row">
+        <button type="button" class="btn-primary" onclick="salvarConfig()">SALVAR</button>
+        <button type="button" class="btn-danger" onclick="fecharConfig()">FECHAR</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let TOKEN = localStorage.getItem("alfred_token") || "";
+    let abaAtual = "chat";
+    let ultimoBootId = null;
+    let ultimaAtualizacaoPc = null;
+    let missionTimer = null;
+    let mediaRecorder = null;
+    let voiceChunks = [];
+
+    function esc(v) {
+      return String(v ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+    }
+
+    function headersTokenOnly() {
+      return {"x-token": TOKEN, "x-alfred-token": TOKEN};
+    }
+
+    function formatarRestante(iso) {
+      const alvo = new Date(iso);
+      const seg = Math.max(0, Math.floor((alvo.getTime() - Date.now()) / 1000));
+      const h = Math.floor(seg / 3600);
+      const m = Math.floor((seg % 3600) / 60);
+      const s = seg % 60;
+      return (h ? h + "h " : "") + String(m).padStart(2,"0") + "m " + String(s).padStart(2,"0") + "s";
+    }
+
+    function headersAuth() {
+      return {
+        "Content-Type": "application/json",
+        "x-token": TOKEN,
+        "x-alfred-token": TOKEN
+      };
+    }
+
+    function abrirConfig() {
+      document.getElementById("cfg-token").value = TOKEN;
+      document.getElementById("modal-config").style.display = "flex";
+    }
+    function fecharConfig() {
+      document.getElementById("modal-config").style.display = "none";
+    }
+    function salvarConfig() {
+      TOKEN = document.getElementById("cfg-token").value.trim();
+      localStorage.setItem("alfred_token", TOKEN);
+      fecharConfig();
+      syncEstadoVivo();
+    }
+
+    function trocarAba(nome, btn) {
+      abaAtual = nome;
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const alvo = document.getElementById("tab-" + nome);
+      if (alvo) alvo.classList.add("active");
+      atualizarDadosAbaAtual();
+    }
+
+    function atualizarDadosAbaAtual() {
+      if (abaAtual === "prazos") carregarPrazos();
+      if (abaAtual === "multitarefa") carregarMultitarefa();
+      if (abaAtual === "patches") carregarPatches();
+      if (abaAtual === "database") carregarDatabase();
+      if (abaAtual === "memoria") carregarMemoria();
+      if (abaAtual === "logs") carregarLogs();
+    }
+
+    async function syncEstadoVivo() {
+      const badge = document.getElementById("status-badge");
+      const txt = document.getElementById("status-text");
+      const bar = document.getElementById("sync-bar");
+      const info = document.getElementById("sync-info");
+      const clock = document.getElementById("sync-clock");
+
+      try {
+        const res = await fetch("/api/estado-vivo", {
+          headers: headersAuth(),
+          cache: "no-store"
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+
+        badge.classList.remove("offline");
+        txt.textContent = "ONLINE";
+        bar.classList.remove("warn");
+        clock.textContent = data.hora_host || "";
+
+        const ev = data.evento_pc || {};
+        const evTxt = ev.acao ? ("Último: [" + (ev.origem || "PC") + "] " + ev.acao + " (" + (ev.hora || "") + ")") : "Sincronizado com o PC";
+        const c = data.contagens || {};
+        info.textContent = evTxt + " • DB:" + (c.database || 0) + " Prazos:" + (c.prazos || 0) + " Notas:" + (c.anotacoes || 0);
+
+        const mudouBoot = ultimoBootId !== null && data.boot_id && data.boot_id !== ultimoBootId;
+        const mudouArquivo = ultimaAtualizacaoPc !== null && data.ultima_atualizacao_pc && data.ultima_atualizacao_pc !== ultimaAtualizacaoPc;
+
+        ultimoBootId = data.boot_id || ultimoBootId;
+        ultimaAtualizacaoPc = data.ultima_atualizacao_pc || ultimaAtualizacaoPc;
+
+        if (mudouBoot && data.arquivo_alterado && data.arquivo_alterado.endsWith(".html")) {
+          window.location.reload();
+          return;
+        }
+        if (mudouBoot || mudouArquivo) {
+          atualizarDadosAbaAtual();
+        }
+      } catch (e) {
+        badge.classList.add("offline");
+        txt.textContent = "OFFLINE";
+        bar.classList.add("warn");
+        info.textContent = "Sem conexão com o host (" + e.message + ").";
+      }
+    }
+
+    syncEstadoVivo();
+    setInterval(syncEstadoVivo, 2500);
+
+    function addChat(texto, classe) {
+      const log = document.getElementById("chat-log");
+      const div = document.createElement("div");
+      div.className = "msg " + classe;
+      div.textContent = texto;
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    async function enviarChat() {
+      const inp = document.getElementById("prompt");
+      const msg = inp.value.trim();
+      if (!msg) return;
+      addChat("VOCÊ > " + msg, "user");
+      inp.value = "";
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: headersAuth(),
+          body: JSON.stringify({ mensagem: msg })
+        });
+        const data = await res.json();
+        addChat("A.L.F.R.E.D. > " + (data.resposta || data.detail || "Sem resposta."), "alfred");
+        syncEstadoVivo();
+      } catch (e) {
+        addChat("ERRO > " + e.message, "alfred");
+      }
+    }
+
+    async function atalho(acao) {
+      addChat("ATALHO > [" + acao.toUpperCase() + "]", "user");
+      try {
+        const res = await fetch("/api/atalho/" + acao, {
+          method: "POST",
+          headers: headersAuth()
+        });
+        const data = await res.json();
+        addChat(data.resposta || data.detail || "Executado.", "alfred");
+        syncEstadoVivo();
+      } catch (e) {
+        addChat("ERRO > " + e.message, "alfred");
+      }
+    }
+
+    async function gerarCodigoRemoto(salvarNoPc) {
+      const lang = document.getElementById("code-lang").value;
+      const arq = document.getElementById("code-arquivo").value.trim();
+      const desc = document.getElementById("code-prompt").value.trim();
+      const saida = document.getElementById("code-saida");
+      if (!desc) return;
+      saida.textContent = "Executando no PC...";
+      let pedido = "Gere código completo em " + lang + " para: " + desc;
+      if (salvarNoPc) {
+        pedido += ". Salve no PC usando criar_arquivo com caminho '" + (arq || "script_remoto.py") + "'.";
+      }
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: headersAuth(),
+          body: JSON.stringify({ mensagem: pedido, timeout: 120 })
+        });
+        const data = await res.json();
+        saida.textContent = data.resposta || data.detail || "Concluído.";
+      } catch (e) {
+        saida.textContent = "Erro: " + e.message;
+      }
+    }
+
+    async function carregarPrazos() {
+      const box = document.getElementById("lista-prazos");
+      try {
+        const res = await fetch("/api/prazos", { headers: headersAuth(), cache: "no-store" });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "HTTP " + res.status);
+        if (!data.prazos || !data.prazos.length) {
+          box.innerHTML = "<div class='card'><p>Nenhuma missão registrada.</p></div>";
+          return;
+        }
+        box.innerHTML = data.prazos.map(p => {
+          const finalizada = ["concluido","cancelado","expirado"].includes(p.status);
+          const resultado = p.resultado_final || p.resultado_parcial || "";
+          const countdown = finalizada ? (p.status || "") : formatarRestante(p.prazo_alvo);
+          return "<div class='card mission-card' data-deadline='" + esc(p.prazo_alvo) + "' data-status='" + esc(p.status) + "'>" +
+            "<div class='meta'>#" + esc(p.id) + " • " + esc((p.status || "").toUpperCase()) + " • " + esc(p.tipo || "missão") + "</div>" +
+            "<h3>" + esc(p.titulo) + "</h3>" +
+            "<p>" + esc(p.observacao || "") + "</p>" +
+            "<p>Progresso: <b>" + esc(p.progresso_pct || 0) + "%</b> • Limite: " + esc(p.prazo_formatado || "") + "</p>" +
+            "<p class='mission-countdown' data-countdown='1'>" + esc(countdown) + "</p>" +
+            (p.erro ? "<p class='mission-expired'>Último erro: " + esc(p.erro) + "</p>" : "") +
+            (resultado ? "<pre>" + esc(resultado.slice(-5000)) + "</pre>" : "") +
+            (!finalizada ? "<div class='row'><button class='btn-green' onclick='acaoMissao(" + Number(p.id) + "," + JSON.stringify("concluir") + ")'>✓ CONCLUIR</button><button class='btn-danger' onclick='acaoMissao(" + Number(p.id) + "," + JSON.stringify("cancelar") + ")'>✕ CANCELAR</button></div>" : "") +
+            "</div>";
+        }).join("");
+        if (!missionTimer) missionTimer = setInterval(atualizarContadoresMissoes, 1000);
+      } catch (e) {
+        box.innerHTML = "<div class='card'><p>Erro: " + esc(e.message) + "</p></div>";
+      }
+    }
+
+    function atualizarContadoresMissoes() {
+      document.querySelectorAll('.mission-card').forEach(card => {
+        const status = card.dataset.status || "";
+        const alvo = card.dataset.deadline;
+        const el = card.querySelector('[data-countdown]');
+        if (!el || !alvo || ["concluido","cancelado","expirado"].includes(status)) return;
+        const restante = formatarRestante(alvo);
+        el.textContent = restante;
+        if (restante === "00m 00s") el.classList.add("mission-expired");
+      });
+    }
+
+    async function acaoMissao(id, acao) {
+      const res = await fetch("/api/prazos/" + id + "/" + acao, {method:"POST", headers: headersAuth()});
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "HTTP " + res.status);
+      await carregarPrazos();
+      syncEstadoVivo();
+    }
+
+    async function criarPrazo() {
+      const titulo = document.getElementById("prazo-titulo").value.trim();
+      const observacao = document.getElementById("prazo-obs").value.trim();
+      const minutos = parseInt(document.getElementById("prazo-min").value, 10);
+      const prioridade = document.getElementById("prazo-prio").value;
+      if (!titulo && !observacao) return;
+      const prompt = observacao || titulo;
+      const res = await fetch("/api/prazos", {
+        method: "POST",
+        headers: headersAuth(),
+        body: JSON.stringify({ titulo: titulo || prompt.slice(0,120), observacao: prompt, prompt, minutos, prioridade, tipo: "estudo" })
+      });
+      const data = await res.json();
+      if (!res.ok) { alert(data.detail || "Não foi possível criar a missão."); return; }
+      document.getElementById("prazo-titulo").value = "";
+      document.getElementById("prazo-obs").value = "";
+      await carregarPrazos();
+      syncEstadoVivo();
+    }
+
+    async function iniciarVoz() {
+      try {
+        if (mediaRecorder && mediaRecorder.state === "recording") { mediaRecorder.stop(); return; }
+        if (!navigator.mediaDevices || !window.MediaRecorder) throw new Error("Este navegador não oferece gravação de áudio compatível.");
+        const stream = await navigator.mediaDevices.getUserMedia({audio: {channelCount:1, echoCancellation:true, noiseSuppression:true, autoGainControl:true}});
+        voiceChunks = [];
+        mediaRecorder = new MediaRecorder(stream, {mimeType: "audio/webm"});
+        mediaRecorder.ondataavailable = e => { if (e.data.size) voiceChunks.push(e.data); };
+        mediaRecorder.onstop = async () => {
+          stream.getTracks().forEach(t => t.stop());
+          const blob = new Blob(voiceChunks, {type: "audio/webm"});
+          addChat("🎙 Processando voz...", "user");
+          const form = new FormData(); form.append("audio", blob, "alfred.webm");
+          const res = await fetch("/api/voice/chat", {method:"POST", headers: headersTokenOnly(), body: form});
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || "HTTP " + res.status);
+          if (data.texto) addChat("VOCÊ > " + data.texto, "user");
+          addChat(data.resposta || "Sem resposta.", "alfred");
+          if (data.audio_base64) {
+            const audio = new Audio("data:audio/wav;base64," + data.audio_base64);
+            await audio.play();
+          }
+        };
+        mediaRecorder.start();
+        addChat("🎙 Estou ouvindo... clique em VOZ novamente para enviar.", "alfred");
+        setTimeout(() => { if (mediaRecorder && mediaRecorder.state === "recording") mediaRecorder.stop(); }, 15000);
+      } catch (e) { addChat("VOZ > " + e.message, "alfred"); }
+    }
+
+    async function carregarMultitarefa() {
+      const box = document.getElementById("lista-tarefas");
+      const resumo = document.getElementById("resumo-fila");
+      try {
+        const res = await fetch("/api/multitarefa", { headers: headersAuth() });
+        const data = await res.json();
+        const c = data.contadores || {};
+        resumo.textContent = "ATIVAS: " + (c.total || 0) + " | CHAT: " + (c.chat_rapido || 0) + " | CODE: " + (c.programacao || 0) + " | WEB: " + (c.pesquisa || 0);
+        if (!data.tarefas || !data.tarefas.length) {
+          box.innerHTML = "<div class='card'><p>Nenhuma tarefa ativa no momento.</p></div>";
+          return;
+        }
+        box.innerHTML = data.tarefas.map(t => (
+          "<div class='card'>" +
+          "<div class='meta'>[" + esc(t.categoria || "") + "] " + esc((t.status || "").toUpperCase()) + "</div>" +
+          "<h3>" + esc(t.titulo || "") + "</h3>" +
+          "<p>" + esc(t.progresso || "") + "</p>" +
+          "</div>"
+        )).join("");
+      } catch (e) {
+        resumo.textContent = "Erro: " + e.message;
+      }
+    }
+
+    async function carregarPatches() {
+      const box = document.getElementById("lista-patches");
+      try {
+        const res = await fetch("/api/patches", { headers: headersAuth() });
+        const data = await res.json();
+        if (!data.patches || !data.patches.length) {
+          box.innerHTML = "<div class='card'><p>Nenhum patch registrado.</p></div>";
+          return;
+        }
+        box.innerHTML = data.patches.map(p => (
+          "<div class='card'>" +
+          "<div class='meta'>#" + p.id + " • " + (p.arquivo_alvo || "") + " • " + (p.status || "").toUpperCase() + "</div>" +
+          "<h3>" + esc(p.titulo || "") + "</h3>" +
+          "<p>" + esc(p.motivo || "") + "</p>" +
+          "<pre>" + esc((p.codigo_sugerido || "").slice(0, 450)) + "</pre>" +
+          (p.status === "pendente" ? (
+            "<div class='row'>" +
+            "<button type='button' class='btn-green' onclick='acaoPatch(" + p.id + ", \"aplicar\")'>✅ APLICAR</button>" +
+            "<button type='button' class='btn-danger' onclick='acaoPatch(" + p.id + ", \"rejeitar\")'>✖ REJEITAR</button>" +
+            "</div>"
+          ) : "") +
+          "</div>"
+        )).join("");
+      } catch (e) {
+        box.innerHTML = "<div class='card'><p>Erro: " + e.message + "</p></div>";
+      }
+    }
+
+    async function acaoPatch(id, acao) {
+      const res = await fetch("/api/patches/" + id + "/" + acao, {
+        method: "POST",
+        headers: headersAuth()
+      });
+      const data = await res.json();
+      alert(data.mensagem || "Concluído.");
+      carregarPatches();
+    }
+
+    async function carregarDatabase() {
+      const busca = document.getElementById("db-busca").value.trim();
+      const box = document.getElementById("lista-database");
+      try {
+        const res = await fetch("/api/database?busca=" + encodeURIComponent(busca), { headers: headersAuth() });
+        const data = await res.json();
+        if (!data.itens || !data.itens.length) {
+          box.innerHTML = "<div class='card'><p>Nenhum registro no SQLite.</p></div>";
+          return;
+        }
+        box.innerHTML = data.itens.map(it => (
+          "<div class='card'>" +
+          "<div class='meta'>#" + it.id + " • [" + (it.categoria_ia || "") + "] • " + (it.origem || "") + "</div>" +
+          "<h3>" + esc(it.titulo || "") + "</h3>" +
+          "<p>" + esc(it.resumo_ia || "") + "</p>" +
+          "</div>"
+        )).join("");
+      } catch (e) {
+        box.innerHTML = "<div class='card'><p>Erro: " + e.message + "</p></div>";
+      }
+    }
+
+    async function salvarRegistroDB() {
+      const titulo = document.getElementById("db-novo-titulo").value.trim();
+      const categoria = document.getElementById("db-nova-cat").value.trim() || "Geral";
+      const conteudo = document.getElementById("db-novo-conteudo").value.trim();
+      if (!titulo || !conteudo) return;
+      await fetch("/api/database", {
+        method: "POST",
+        headers: headersAuth(),
+        body: JSON.stringify({ titulo, categoria, conteudo })
+      });
+      document.getElementById("db-novo-titulo").value = "";
+      document.getElementById("db-novo-conteudo").value = "";
+      carregarDatabase();
+      syncEstadoVivo();
+    }
+
+    async function carregarMemoria() {
+      const box = document.getElementById("lista-memoria");
+      try {
+        const res = await fetch("/api/memoria", { headers: headersAuth() });
+        const data = await res.json();
+        let html = "";
+        (data.anotacoes || []).slice(0, 15).forEach(a => {
+          html += "<div class='card'><div class='meta'>[NOTA • " + (a.categoria || "Geral") + "] " + (a.data || "") + "</div><h3>" + (a.titulo || "") + "</h3><p>" + (a.conteudo || "") + "</p></div>";
+        });
+        (data.pensamentos || []).slice(0, 10).forEach(p => {
+          html += "<div class='card'><div class='meta'>[ESTUDO] " + (p.data || "") + "</div><h3>" + (p.titulo || "") + "</h3><p>" + (p.detalhes || "") + "</p></div>";
+        });
+        box.innerHTML = html || "<div class='card'><p>Sem anotações.</p></div>";
+      } catch (e) {
+        box.innerHTML = "<div class='card'><p>Erro: " + e.message + "</p></div>";
+      }
+    }
+
+    async function criarAnotacao() {
+      const titulo = document.getElementById("nota-titulo").value.trim();
+      const categoria = document.getElementById("nota-cat").value.trim() || "Sync";
+      const conteudo = document.getElementById("nota-conteudo").value.trim();
+      if (!titulo || !conteudo) return;
+      await fetch("/api/anotacoes", {
+        method: "POST",
+        headers: headersAuth(),
+        body: JSON.stringify({ titulo, categoria, conteudo })
+      });
+      document.getElementById("nota-titulo").value = "";
+      document.getElementById("nota-conteudo").value = "";
+      carregarMemoria();
+      syncEstadoVivo();
+    }
+
+    async function carregarLogs() {
+      const box = document.getElementById("lista-logs");
+      try {
+        const [res, obsRes] = await Promise.all([
+          fetch("/api/notificacoes", { headers: headersAuth(), cache: "no-store" }),
+          fetch("/api/observabilidade", { headers: headersAuth(), cache: "no-store" })
+        ]);
+        const data = await res.json();
+        const obs = await obsRes.json();
+        let html = "";
+        const runtime = obs.runtime || {};
+        const sandbox = obs.sandbox || {};
+        html += "<div class='card'><h3>// RUNTIME</h3>" +
+          "<p>Estado: <b>" + esc(runtime.state || "desconhecido") + "</b> • PID: " + esc(runtime.pid || "-") + "</p>" +
+          "<p>Uptime: " + esc((runtime.observabilidade || {}).uptime_segundos || 0) + "s • Sandbox: " + esc(sandbox.backend_padrao || "-") +
+          " • Rede isolada: " + esc(sandbox.network_isolation ? "disponível" : "degradada") + "</p></div>";
+        (data.notificacoes || []).forEach(n => {
+          html += "<div class='card'><div class='meta'>" + esc(n.data_hora || "") + "</div><h3>" + esc(n.titulo || "") + "</h3><p>" + esc(n.mensagem || "") + "</p></div>";
+        });
+        if (data.logs && data.logs.length) {
+          html += "<div class='card'><h3>// LOGS DO SISTEMA</h3><pre>" + esc(data.logs.join("\n")) + "</pre></div>";
+        }
+        box.innerHTML = html || "<div class='card'><p>Sem logs.</p></div>";
+      } catch (e) {
+        box.innerHTML = "<div class='card'><p>Erro: " + esc(e.message) + "</p></div>";
+      }
+    }
+  </script>
+</body>
+</html>

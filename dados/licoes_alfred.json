@@ -1,0 +1,50 @@
+[
+  {
+    "id": 1,
+    "data": "15/12/2026 03:02:03",
+    "origem": "auto_evolucao",
+    "categoria": "CONTRATO_DE_IMPORTS",
+    "arquivo": "nucleo/ferramentas_alfred.py",
+    "sugestao_id": "23",
+    "titulo_sugestao": "Melhoria para a função de pre-processamento de imagens",
+    "erro_detectado": "Remoção de símbolos existentes bloqueada (carregar_anotacoes, salvar_anotacao, carregar_pensamentos, registrar_pensamento_pesquisa, obter_skill_ecc, montar_prompt_sistema).",
+    "regra_aprendida": "Ao modificar 'nucleo/ferramentas_alfred.py', NUNCA remova ou renomeie funções, classes ou constantes já existentes no arquivo original. Mantenha 100% das assinaturas públicas intactas.",
+    "detalhes": ""
+  },
+  {
+    "id": 2,
+    "data": "15/12/2026 04:24:09",
+    "origem": "auto_evolucao",
+    "categoria": "SINTAXE_E_INDENTACAO",
+    "arquivo": "nucleo/ferramentas_alfred.py",
+    "sugestao_id": "23",
+    "titulo_sugestao": "Melhoria para a função de pre-processamento de imagens",
+    "erro_detectado": "Erro de sintaxe na linha 137: '(' was never closed",
+    "regra_aprendida": "Ao editar 'nucleo/ferramentas_alfred.py', garanta fechamento completo de blocos try/except/finally, parênteses e indentação de 4 espaços, sem truncar o final do arquivo.",
+    "detalhes": ""
+  },
+  {
+    "id": 3,
+    "data": "15/12/2026 05:25:41",
+    "origem": "auto_evolucao",
+    "categoria": "SINTAXE_E_INDENTACAO",
+    "arquivo": "nucleo/ferramentas_alfred.py",
+    "sugestao_id": "23",
+    "titulo_sugestao": "Melhoria para a função de pre-processamento de imagens",
+    "erro_detectado": "Erro de sintaxe na linha 96: unterminated f-string literal (detected at line 96)",
+    "regra_aprendida": "Ao editar 'nucleo/ferramentas_alfred.py', garanta fechamento completo de blocos try/except/finally, parênteses e indentação de 4 espaços, sem truncar o final do arquivo.",
+    "detalhes": ""
+  },
+  {
+    "id": 4,
+    "data": "15/12/2026 06:07:13",
+    "origem": "auto_evolucao",
+    "categoria": "SINTAXE_E_INDENTACAO",
+    "arquivo": "nucleo/ferramentas_alfred.py",
+    "sugestao_id": "23",
+    "titulo_sugestao": "Melhoria para a função de pre-processamento de imagens",
+    "erro_detectado": "Erro de sintaxe na linha 113: unterminated f-string literal (detected at line 113)",
+    "regra_aprendida": "Ao editar 'nucleo/ferramentas_alfred.py', garanta fechamento completo de blocos try/except/finally, parênteses e indentação de 4 espaços, sem truncar o final do arquivo.",
+    "detalhes": ""
+  }
+]

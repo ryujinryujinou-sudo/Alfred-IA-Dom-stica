@@ -1,0 +1,41 @@
+# A.L.F.R.E.D. — Sistema de voz v5
+
+## Pipeline
+
+`microfone → WebRTC VAD → faster-whisper → ALFRED/Ollama → Piper TTS → alto-falante`
+
+A configuração padrão prioriza baixa latência: `faster-whisper` com modelo `tiny`, CPU/int8. Para maior precisão, use `ALFRED_STT_MODEL=base` ou `small`.
+
+## Instalação
+
+No ambiente virtual do projeto:
+
+```bash
+python scripts/instalar_voz.py
+```
+
+O instalador instala:
+
+- `faster-whisper` — reconhecimento de fala local;
+- `webrtcvad-wheels` — detecção rápida de fala/silêncio;
+- `sounddevice` — captura do microfone;
+- `piper-tts` — síntese de voz local;
+- `numpy` — buffers de áudio;
+- voz brasileira Piper `pt_BR-faber-medium`.
+
+O modelo Whisper é baixado automaticamente no primeiro uso.
+
+## FFmpeg
+
+O `faster-whisper` usa PyAV e não exige FFmpeg do sistema para a decodificação básica. O FFmpeg continua recomendado para outras tarefas multimídia do NETRUNNER OS.
+
+## PWA
+
+A aba Terminal possui o botão `🎙 VOZ`. O navegador solicita acesso ao microfone, envia um pequeno áudio ao `/api/voice/chat`, o ALFRED transcreve, responde e devolve o áudio sintetizado.
+
+## Segurança
+
+- o endpoint de voz exige o mesmo token da API;
+- uploads são limitados a 8 MB;
+- comandos administrativos continuam sujeitos à política de ferramentas;
+- a elevação usa UAC/pkexec/sudo, nunca bypass de credenciais.

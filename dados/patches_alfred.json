@@ -1,0 +1,102 @@
+[
+  {
+    "id": 1,
+    "data": "30/11/2026 21:49:30",
+    "arquivo": "ferramentas_alfred.py",
+    "descricao": "Adiciona funcionalidade para aplicar patches e sugerir melhoria (apply_patch_and_suggestions)",
+    "diff": "--- antes/ferramentas_alfred.py\n+++ depois/ferramentas_alfred.py\n@@ -1040,7 +1040,14 @@\n         return f\"Erro ao modificar proprio codigo '{chave}': {e}\"\n \n \n+\n+\n+def apply_patch_and_suggestions(patch_id, new_code, description, impact, reason, suggested_patch):\n+    # Implementação da função aqui\n+    pass\n+\n LISTA_FERRAMENTAS = [\n+    apply_patch_and_suggestions,\n     abrir_aplicativo,\n     abrir_no_vscode,\n     listar_pasta,",
+    "backup_path": "C:\\Users\\Sasha\\Documents\\A.L.F.R.E.D\\.backups_alfred\\ferramentas_alfred.py.20261130_214930.bak",
+    "status": "ativo",
+    "sugestao_id": null
+  },
+  {
+    "id": 2,
+    "data": "01/12/2026 06:53:45",
+    "arquivo": "ferramentas_alfred.py",
+    "descricao": "Proposta #16: Função para selecionar pasta de projeto (melhoria_alfred_16)",
+    "diff": "--- antes/ferramentas_alfred.py\n+++ depois/ferramentas_alfred.py\n@@ -1046,7 +1046,22 @@\n     # Implementação da função aqui\n     pass\n \n+\n+\n+import os\n+\n+def melhoria_alfred_16():\n+    # Lista as pastas no diretório atual\n+    pasta_atual = os.listdir(os.getcwd())\n+    \n+    # Filtra apenas as pastas (ignorando arquivos)\n+    pastas = [pasta for pasta in pasta_atual if os.path.isdir(pasta)]\n+    \n+    # Retorna uma lista de pastas encontradas\n+    return pastas\n+\n LISTA_FERRAMENTAS = [\n+    melhoria_alfred_16,\n     apply_patch_and_suggestions,\n     abrir_aplicativo,\n     abrir_no_vscode,",
+    "backup_path": "C:\\Users\\Sasha\\Documents\\A.L.F.R.E.D\\.backups_alfred\\ferramentas_alfred.py.20261201_065345.bak",
+    "status": "ativo",
+    "sugestao_id": null
+  },
+  {
+    "id": 3,
+    "data": "01/12/2026 06:55:23",
+    "arquivo": "internet_alfred.py",
+    "descricao": "Proposta #15: Melhoria para a função de extrair texto de uma página web",
+    "diff": "--- antes/internet_alfred.py\n+++ depois/internet_alfred.py\n@@ -142,5 +142,6 @@\n     urls = re.findall(r\"URL:\\s*(https?://\\S+)\", busca)\n     if not urls:\n         return busca\n-    conteudo_pagina = ler_pagina_web(urls[0], max_chars=4500)\n+    html_content = ler_pagina_web(urls[0])\n+    extrair_texto_html(html_content)\n     return f\"{busca}\\n\\n--- LEITURA PROFUNDA DA FONTE PRINCIPAL ---\\n{conteudo_pagina}\"",
+    "backup_path": "C:\\Users\\Sasha\\Documents\\A.L.F.R.E.D\\.backups_alfred\\internet_alfred.py.20261201_065523.bak",
+    "status": "ativo",
+    "sugestao_id": null
+  },
+  {
+    "id": 4,
+    "data": "01/12/2026 13:43:37",
+    "arquivo": "visao_alfred.py",
+    "descricao": "Proposta #17: Melhoria na Preparação de Imagens para Redimensionamento",
+    "diff": "--- antes/visao_alfred.py\n+++ depois/visao_alfred.py\n@@ -19,6 +19,7 @@\n     escala = max_lado / float(max(h, w))\n     nova_w, nova_h = int(w * escala), int(h * escala)\n     redim = cv2.resize(img, (nova_w, nova_h), interpolation=cv2.INTER_AREA)\n+    redim = cv2.resize(redim, (max_lado, max_lado), interpolation=cv2.INTER_AREA)\n \n     fd, temp_path = tempfile.mkstemp(suffix=\".jpg\", prefix=\"alfred_vis_\")\n     os.close(fd)",
+    "backup_path": "C:\\Users\\Sasha\\Documents\\A.L.F.R.E.D\\.backups_alfred\\visao_alfred.py.20261201_134337.bak",
+    "status": "ativo",
+    "sugestao_id": null
+  },
+  {
+    "id": 5,
+    "data": "01/12/2026 22:34:27",
+    "arquivo": "ferramentas_alfred.py",
+    "descricao": "Sugestão #18: Função para selecionar pasta de projeto",
+    "diff": "--- antes/ferramentas_alfred.py\n+++ depois/ferramentas_alfred.py\n@@ -1,1041 +1,18 @@\n-import os\n-import sys\n-import json\n-import ast\n-import difflib\n-import importlib\n-import shutil\n-import datetime\n-import subprocess\n-import tempfile\n-import ollama\n+# Load recent logs\n+logs = carregar_log()\n+print(mostrar_log(logs))\n \n-from internet_alfred import (\n-    pesquisar_internet,\n-    pesquisar_noticias_web,\n-    ler_pagina_web,\n-    pesquisar_e_aprofundar,\n-)\n-from visao_alfred import (\n-    MODELO_VISAO,\n-    analisar_imagem,\n-    analisar_video,\n+# Propose a new suggestion\n+suggestion_id = propor_sugestao_atualizacao(\n+    titulo=\"Melhoria para Alfred\",\n+    arquivo_alvo=\"ferramentas_alfred.py\",\n+    motivo=\"Melhoria de funcionalidade\",\n+    impacto=\"Alto\",\n+    codigo_sugerido=\"def new_function():\\n    pass\"\n )\n \n-PASTA_BASE = os.path.dirname(os.path.abspath(__file__))\n-PASTA_BACKUPS = os.path.join(PASTA_BASE, \".backups_alfred\")\n-ARQUIVO_MEMORIA = os.path.join(PASTA_BASE, \"memoria_alfred.json\")\n-ARQUIVO_ANOTACOES = os.path.join(PASTA_BASE, \"anotacoes_alfred.json\")\n-ARQUIVO_PENSAMENTOS = os.path.join(PASTA_BASE, \"pensamentos_alfred.json\")\n-ARQUIVO_PATCHES = os.path.join(PASTA_BASE, \"patches_alfred.json\")\n-ARQUIVO_SUGESTOES = os.path.join(PASTA_BASE, \"sugestoes_alfred.json\")\n+# Update the status of a suggestion\n+atualizar_status_sugestao(suggestion_id, \"implementada\")\n \n-MODELO_TEXTO = \"qwen2.5:3b\"\n-\n-KEEP_ALIVE_PADRAO = \"45m\"\n-OPCOES_ULTRA_RAPIDAS = {\n-    \"num_ctx\": 1536,\n-    \"num_predict\": 420,\n-    \"temperature\": 0.4,\n-}\n-OPCOES_RAPIDAS = {\n-    \"num_ctx\": 2560,\n-    \"temperature\": 0.4,\n-}\n-OPCOES_CODIGO = {\n-    \"num_ctx\": 4096,\n-    \"temperature\": 0.15,\n-}\n-OPCOES_DICAS_RAPIDAS = {\n-    \"num_ctx\": 1024,\n-    \"num_predict\": 95,\n-    \"temperature\": 0.25,\n-}\n-\n-ARQUIVOS_PROPRIOS = {\n-    \"alfred.py\": os.path.join(PASTA_BASE, \"alfred.py\"),\n-    \"ferramentas_alfred.py\": os.path.join(PASTA_BASE, \"ferramentas_alfred.py\"),\n-    \"multitarefa_alfred.py\": os.path.join(PASTA_BASE, \"multitarefa_alfred.py\"),\n-    \"banco_alfred.py\": os.path.join(PASTA_BASE, \"banco_alfred.py\"),\n-    \"database_ui_alfred.py\": os.path.join(PASTA_BASE, \"database_ui_alfred.py\"),\n-    \"programacao_alfred.py\": os.path.join(PASTA_BASE, \"programacao_alfred.py\"),\n-    \"curiosidade_alfred.py\": os.path.join(PASTA_BASE, \"curiosidade_alfred.py\"),\n-    \"xadrez_alfred.py\": os.path.join(PASTA_BASE, \"xadrez_alfred.py\"),\n-    \"telegram_alfred.py\": os.path.join(PASTA_BASE, \"telegram_alfred.py\"),\n-    \"patches_alfred.py\": os.path.join(PASTA_BASE, \"patches_alfred.py\"),\n-    \"internet_alfred.py\": os.path.join(PASTA_BASE, \"internet_alfred.py\"),\n-    \"visao_alfred.py\": os.path.join(PASTA_BASE, \"visao_alfred.py\"),\n-}\n-\n-_CACHE_JSON = {}\n-_CALLBACKS_PATCH = []\n-_CALLBACKS_HOT_RELOAD = []\n-\n-_PALAVRAS_ACAO = frozenset({\n-    \"pesquis\", \"internet\", \"web\", \"noticia\", \"site\", \"url\", \"http\", \"link\",\n-    \"arquivo\", \"pasta\", \"codigo\", \"code\", \"python\", \"java\", \"c++\", \"js\", \"script\",\n-    \"executar\", \"rodar\", \"compilar\", \"corrigir\", \"bug\", \"analis\", \"refator\",\n-    \"abrir\", \"vscode\", \"vs code\", \"comando\", \"terminal\", \"cmd\", \"powershell\",\n-    \"patch\", \"atualiz\", \"ferramenta\", \"memoria\", \"lembr\", \"anotac\", \"estudo\",\n-    \"imagem\", \"foto\", \"video\", \"tela\", \"xadrez\", \"hora\", \"hoje\", \"clima\", \"preco\",\n-    \"quem e\", \"o que e\", \"quando\", \"onde\", \"como funciona\", \"busca\", \"programe\",\n-})\n-\n-\n-def registrar_callback_patch(fn):\n-    if fn and fn not in _CALLBACKS_PATCH:\n-        _CALLBACKS_PATCH.append(fn)\n-\n-\n-def registrar_callback_hot_reload(fn):\n-    if fn and fn not in _CALLBACKS_HOT_RELOAD:\n-        _CALLBACKS_HOT_RELOAD.append(fn)\n-\n-\n-def _notificar_patch():\n-    for fn in list(_CALLBACKS_PATCH):\n-        try:\n-            fn()\n-        except Exception:\n-            pass\n-\n-\n-def _agora_str() -> str:\n-    return datetime.datetime.now().strftime(\"%d/%m/%Y %H:%M:%S\")\n-\n-\n-def precisa_ferramentas(mensagem: str) -> bool:\n-    \"\"\"Fast-Path Router O(1): identifica mensagens simples para respost",
+    "backup_path": "C:\\Users\\Sasha\\Documents\\A.L.F.R.E.D\\.backups_alfred\\ferramentas_alfred.py.20261201_223427.bak",
+    "status": "ativo",
+    "sugestao_id": 18
+  },
+  {
+    "id": 6,
+    "data": "14/12/2026 04:34:06",
+    "arquivo": "ferramentas_alfred.py",
+    "descricao": "Sugestão #20: Melhorar a função de pesquisa de texto para evitar repetição de código",
+    "diff": "--- antes/ferramentas_alfred.py\n+++ depois/ferramentas_alfred.py\n@@ -29,105 +29,7 @@\n \n MODELO_TEXTO = os.environ.get(\"ALFRED_MODELO_TEXTO\", \"qwen2.5-coder:7b\")\n-KEEP_ALIVE_PADRAO = os.environ.get(\"ALFRED_KEEP_ALIVE\", \"30m\")\n-OPCOES_CODIGO = {\n-    \"temperature\": 0.15,\n-    \"num_ctx\": 2048,\n-    \"num_predict\": 1024,\n-}\n-OPCOES_ULTRA_RAPIDAS = {\n-    \"temperature\": 0.2,\n-    \"num_ctx\": 1536,\n-    \"num_predict\": 320,\n-}\n-OPCOES_RAPIDAS = OPCOES_ULTRA_RAPIDAS\n-OPCOES_DICAS_RAPIDAS = {\n-    \"temperature\": 0.2,\n-    \"num_ctx\": 1024,\n-    \"num_predict\": 120,\n-}\n+KEEP_ALIVE_PADRAO = os.environ.get(\"ALFRED_KEEP_ALIVE\", \"60\")\n+TEMPO_ESPERA = int(KEEP_ALIVE_PADRAO)\n \n-\n-def _listar_modelos_ollama_locais() -> list[str]:\n-    \"\"\"Retorna os nomes dos modelos disponíveis no Ollama local.\"\"\"\n-    if ollama is None:\n-        return []\n-    try:\n-        resp = ollama.list()\n-        modelos_raw = getattr(resp, \"models\", None)\n-        if modelos_raw is None and isinstance(resp, dict):\n-            modelos_raw = resp.get(\"models\", [])\n-        nomes: list[str] = []\n-        for m in modelos_raw or []:\n-            nome = getattr(m, \"model\", None) or getattr(m, \"name\", None)\n-            if not nome and isinstance(m, dict):\n-                nome = m.get(\"model\") or m.get(\"name\")\n-            if nome and str(nome).strip() not in nomes:\n-                nomes.append(str(nome).strip())\n-        return nomes\n-    except Exception:\n-        return []\n-\n-\n-def resolver_modelo_ollama(modelo_preferido: str | None = None) -> str:\n-    \"\"\"Resolve um modelo válido no Ollama local para evitar erro 404 quando o nome padrão não existe.\"\"\"\n-    candidato = (modelo_preferido or MODELO_TEXTO or \"\").strip()\n-    instalados = _listar_modelos_ollama_locais()\n-    if not instalados:\n-        return candidato or \"qwen2.5-coder:7b\"\n-    if candidato and candidato in instalados:\n-        return candidato\n-    if candidato:\n-        base_sem_tag = candidato.split(\":\")[0].lower()\n-        for inst in instalados:\n-            if inst.lower() == candidato.lower() or inst.lower().startswith(base_sem_tag + \":\"):\n-                return inst\n-    return instalados[0]\n-\n-\n-def chat_ollama_seguro(\n-    messages: list[dict[str, Any]],\n-    options: dict[str, Any] | None = None,\n-    keep_alive: Any = None,\n-    modelo: str | None = None,\n-    tools: list[dict[str, Any]] | None = None,\n-):\n-    \"\"\"Chama ollama.chat com fallback automático caso o modelo configurado retorne 404.\"\"\"\n-    if ollama is None:\n-        raise RuntimeError(\"Módulo ollama não instalado.\")\n-    modelo_atual = resolver_modelo_ollama(modelo)\n-    kwargs: dict[str, Any] = {\n-        \"model\": modelo_atual,\n-        \"messages\": messages,\n-    }\n-    if tools is not None:\n-        kwargs[\"tools\"] = tools\n-    if options is not None:\n-        kwargs[\"options\"] = options\n-    if keep_alive is not None:\n-        kwargs[\"keep_alive\"] = keep_alive\n-\n-    try:\n-        return ollama.chat(**kwargs)\n-    except Exception as exc:\n-        msg = str(exc).lower()\n-        if \"404\" in msg or \"not found\" in msg:\n-            for alt in _listar_modelos_ollama_locais():\n-                if alt != modelo_atual:\n-                    try:\n-                        kwargs[\"model\"] = alt\n-                        res = ollama.chat(**kwargs)\n-                        registrar_log(\n-                            f\"Modelo '{modelo_atual}' não encontrado (404); fallback automático para '{alt}'.\",\n-                            \"WARN\",\n-               ",
+    "backup_path": "/home/sashacurse/Documentos/Alfred/backups/ferramentas_alfred.py.20261214_043406.bak",
+    "status": "ativo",
+    "sugestao_id": 20
+  },
+  {
+    "id": 7,
+    "data": "14/12/2026 04:46:42",
+    "arquivo": "ferramentas_alfred.py",
+    "descricao": "Sugestão #21: Melhoria na função de extrair texto de páginas web",
+    "diff": "",
+    "backup_path": "/home/sashacurse/Documentos/Alfred/backups/ferramentas_alfred.py.20261214_044642.bak",
+    "status": "ativo",
+    "sugestao_id": 21
+  },
+  {
+    "id": 8,
+    "data": "14/12/2026 05:02:49",
+    "arquivo": "ferramentas_alfred.py",
+    "descricao": "Sugestão #22: Melhoria na função de pesquisa de notícias na web",
+    "diff": "",
+    "backup_path": "/home/sashacurse/Documentos/Alfred/backups/ferramentas_alfred.py.20261214_050249.bak",
+    "status": "ativo",
+    "sugestao_id": 22
+  },
+  {
+    "id": 9,
+    "data": "16/12/2026 04:32:45",
+    "arquivo": "nucleo/ferramentas_alfred.py",
+    "descricao": "Sugestão #23: Melhoria para a função de pre-processamento de imagens",
+    "diff": "--- antes/nucleo/ferramentas_alfred.py\n+++ depois/nucleo/ferramentas_alfred.py\n@@ -597,3 +597,23 @@\n }\n \n-LISTA_FERRAMENTAS: list[str] = list(MAPA_FERRAMENTAS.keys())+LISTA_FERRAMENTAS: list[str] = list(MAPA_FERRAMENTAS.keys())\n+\n+\n+def preparar_imagem(imagem, tamanho_maximo):\n+    \"\"\"\n+    Prepara uma imagem para uso, redimensionando-a se necessário para não ultrapassar o tamanho máximo.\n+\n+    :param imagem: A imagem a ser preparada.\n+    :param tamanho_maximo: O tamanho máximo permitido para a imagem (largura, altura).\n+    :return: A imagem preparada.\n+    \"\"\"\n+    largura, altura = imagem.size\n+    largura_maxima, altura_maxima = tamanho_maximo\n+\n+    if largura > largura_maxima or altura > altura_maxima:\n+        proporcao = min(largura_maxima / largura, altura_maxima / altura)\n+        nova_largura = int(largura * proporcao)\n+        nova_altura = int(altura * proporcao)\n+        imagem = imagem.resize((nova_largura, nova_altura), Image.ANTIALIAS)\n+\n+    return imagem\n",
+    "backup_path": "/home/sashacurse/Documentos/Alfred/backups/ferramentas_alfred.py.20261216_043245.bak",
+    "status": "ativo",
+    "sugestao_id": 23
+  },
+  {
+    "id": 10,
+    "data": "16/12/2026 05:54:40",
+    "arquivo": "nucleo/ferramentas_alfred.py",
+    "descricao": "Sugestão #26: Melhoria na função de verificação de mensagens",
+    "diff": "--- antes/nucleo/ferramentas_alfred.py\n+++ depois/nucleo/ferramentas_alfred.py\n@@ -233,6 +233,6 @@\n         if isinstance(m, dict) and \"role\" in m and \"content\" in m:\n             role = str(m[\"role\"]).strip() or \"user\"\n-            content = str(m[\"content\"])\n-            if content.strip():\n+            content = str(m[\"content\"]).strip()\n+            if content:\n                 saida.append({\"role\": role, \"content\": content})\n         elif isinstance(m, str) and m.strip():\n",
+    "backup_path": "/home/sashacurse/Documentos/Alfred/backups/ferramentas_alfred.py.20261216_055440.bak",
+    "status": "ativo",
+    "sugestao_id": "26"
+  }
+]

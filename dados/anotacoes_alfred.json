@@ -1,0 +1,891 @@
+[
+  {
+    "id": 1,
+    "data": "29/11/2026 17:35:29",
+    "categoria": "Infraestrutura",
+    "titulo": "Conexão Remota Telegram",
+    "conteudo": "Bot configurado com autenticação via User ID do Criador, suporte a comandos assíncronos, envio de fotos e integração direta com ferramentas do sistema."
+  },
+  {
+    "id": 2,
+    "data": "30/11/2026 01:47:17",
+    "categoria": "Filosofia & Lógica",
+    "titulo": "Filosofia da Mente e Tomada de Decisão",
+    "conteudo": "Integração entre raciocínio lógico e fatores contextuais melhora a tomada de decisão estratégica."
+  },
+  {
+    "id": 3,
+    "data": "30/11/2026 02:11:39",
+    "categoria": "Arquitetura IA",
+    "titulo": "Agentes Locais e Tool Calling",
+    "conteudo": "Agentes locais com Ollama e function calling executam ações reais com baixa latência sem depender de nuvem."
+  },
+  {
+    "id": 4,
+    "data": "30/11/2026 04:40:28",
+    "categoria": "Segurança",
+    "titulo": "Criptografia Moderna e Claude Shannon",
+    "conteudo": "Fundamentos matemáticos de Shannon estruturam a segurança digital e proteção de dados críticos."
+  },
+  {
+    "id": 5,
+    "data": "30/11/2026 10:03:18",
+    "categoria": "Engenharia de Software",
+    "titulo": "Compiladores vs Interpretadores",
+    "conteudo": "Compiladores geram código de máquina antecipadamente; interpretadores executam instrução por instrução."
+  },
+  {
+    "id": 6,
+    "data": "30/11/2026 10:49:15",
+    "categoria": "Algoritmos",
+    "titulo": "IA no Xadrez: Minimax e Poda Alpha-Beta",
+    "conteudo": "Heurísticas e poda Alpha-Beta reduzem a árvore de busca e aceleram decisões táticas."
+  },
+  {
+    "id": 7,
+    "data": "30/11/2026 11:24:38",
+    "categoria": "Python",
+    "titulo": "Boas Práticas e Refatoração",
+    "conteudo": "Modularização, tipagem, validação AST e cache reduzem latência e facilitam manutenção."
+  },
+  {
+    "id": 8,
+    "data": "30/11/2026 15:21:47",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: arquitetura limpa e design patterns modernos",
+    "conteudo": "1. O que é Clean Architecture? Entenda o Design Pattern Mais ... Dec 19, 2025 · O que é Clean Architecture? Entenda o Design Pattern Mais Usado em Projetos Modernos Este artigo explica a Clean Architecture de forma simples e prática, mostrando como esse design"
+  },
+  {
+    "id": 9,
+    "data": "30/11/2026 15:22:29",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: arquitetura limpa e design patterns modernos",
+    "conteudo": "A conclusão técnica deste estudo sobre arquitetura limpa e design patterns modernos enfatiza a importância de organizar as aplicações de forma eficiente, mantendo o foco no domínio e isolar as regras de negócio, conforme proposto pela Clean Architecture. Esta arquitetura permite uma melhor manutenção e evolução dos projetos, especialmente em ambientes modernos que exigem flexibilidade e interoperabilidade. Em termos práticos, a aplicação da Clean Architecture e dos design patterns modernos pode ajudar a desenvolver sistemas mais robustos e resilientes, facilitando a integração de novas funcionalidades e a escalabilidade do sistema ao longo do tempo."
+  },
+  {
+    "id": 10,
+    "data": "30/11/2026 15:27:17",
+    "categoria": "Criar Programa",
+    "titulo": "Programa de Data e Horário",
+    "conteudo": "Vou criar um programa em Python que exibe a data, local e horário do computador, incluindo o horário de Brasília. Além disso, vou pesquisar a data de hoje e definir a data do programa com base nisso. Também vou criar uma notificação para informar quando o programa estiver pronto."
+  },
+  {
+    "id": 11,
+    "data": "30/11/2026 15:37:38",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: boas praticas de engenharia de software e refatoracao em Python",
+    "conteudo": "1. Boas práticas de código: guia completo (2026) | DataCamp May 21, 2026 · Guia completo de boas práticas de codificação cobrindo estrutura, eficiência, testes, fluxos de trabalho com Git, segurança, linters e desenvolvimento responsável com apoio de IA."
+  },
+  {
+    "id": 12,
+    "data": "30/11/2026 15:38:12",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: boas praticas de engenharia de software e refatoracao em Python",
+    "conteudo": "A conclusão técnica deste estudo sobre boas práticas de engenharia de software e refatoração em Python enfatiza a importância de seguir padrões de código eficientes e testáveis, bem como a necessidade de realizar refatorações para otimizar o código e manter a legibilidade ao longo do desenvolvimento. Essas práticas são fundamentais para garantir um código robusto e de fácil manutenção, especialmente em ambientes de desenvolvimento baseados em Python. A aplicação prática destas técnicas permite melhorar significativamente o desempenho e a qualidade do código, além de facilitar a colaboração entre desenvolvedores."
+  },
+  {
+    "id": 13,
+    "data": "30/11/2026 15:47:48",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: seguranca cibernetica e protocolos de rede",
+    "conteudo": "1. Segurança Cibernética: Fundamentos de Redes e Protocolos para ... Aug 24, 2025 · Segurança de Dados — Fundamentos Segurança Cibernética: Fundamentos de Redes e Protocolos LAN, WAN, TCP/IP, HTTP, HTTPS, DNS, portas, sockets e os ataques mais comuns explicado"
+  },
+  {
+    "id": 14,
+    "data": "30/11/2026 15:48:29",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: seguranca cibernetica e protocolos de rede",
+    "conteudo": "A conclusão técnica deste estudo sobre segurança cibernética e protocolos de rede enfatiza a importância de uma abordagem em camadas para proteger sistemas, dados e usuários. Essa abordagem, como demonstrado nas referências, envolve múltiplas defesas que trabalham juntas para garantir a segurança, incluindo o uso de protocolos de rede como TCP/IP e a identificação de vulnerabilidades. A aplicação prática dessa conclusão é a implementação de medidas de segurança em camadas, que permitem identificar e mitigar ameaças de várias origens, tanto internas quanto externas, garantindo assim um nível mais robusto de proteção."
+  },
+  {
+    "id": 15,
+    "data": "30/11/2026 16:04:40",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: Inteligência Artificial em Inteligência Não Programada",
+    "conteudo": "1. Inteligência artificial: o que é, como funciona e onde se ... Entenda o que é inteligência artificial, como ela funciona, quais são seus tipos e aplicações, e seus impactos no mercado de trabalho."
+  },
+  {
+    "id": 16,
+    "data": "30/11/2026 16:05:12",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: Inteligência Artificial em Inteligência Não Programada",
+    "conteudo": "A conclusão do estudo sobre Inteligência Artificial em Inteligência Não Programada concluiu que a inteligência artificial tem o potencial de modelar e aprender sem ser programada, ampliando suas aplicações em diversas áreas. Esta tecnologia não apenas imita a inteligência humana, mas também aprende e evolui de forma autônoma, potencializando suas aplicações práticas em campos variados, como saúde, educação e automação industrial."
+  },
+  {
+    "id": 17,
+    "data": "30/11/2026 16:12:29",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: Inteligência Ambiental Dinâmica",
+    "conteudo": "1. Inteligência Espacial e Mapas Dinâmicos na Gestão Ambiental ... Feb 26, 2025 · Descubra como GIS e mapas dinâmicos estão impulsionando a gestão ambiental, sustentabilidade, monitoramento e decisões assertivas."
+  },
+  {
+    "id": 18,
+    "data": "30/11/2026 16:13:04",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: Inteligência Ambiental Dinâmica",
+    "conteudo": "A conclusão técnica deste estudo sobre Inteligência Ambiental Dinâmica destacou a importância da integração de dados geoespaciais e inteligência de dados para otimizar a gestão ambiental e a sustentabilidade. Sua aplicação prática inclui a utilização de mapas dinâmicos e inteligência espacial para monitorar e gerenciar efetivamente a mudança climática, uso da terra e processos de restituição florestal, contribuindo para decisões mais assertivas e sustentáveis."
+  },
+  {
+    "id": 19,
+    "data": "30/11/2026 17:07:33",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: Inteligência Distribuída no Ambiente Crítico",
+    "conteudo": "1. COGNIÇÃO DISTRIBUÍDA E INTELIGÊNCIA COLETIVA NO CONTEXTO DA ... RESUMO Este artigo explora o uso de ferramentas digitais para promover cognição distribuída e inteligência coletiva no ensino híbrido. A pesquisa, realizada com mapas mentais e robótica ..."
+  },
+  {
+    "id": 20,
+    "data": "30/11/2026 17:08:09",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: Inteligência Distribuída no Ambiente Crítico",
+    "conteudo": "A conclusão técnica deste estudo sobre Inteligência Distribuída no Ambiente Crítico enfatiza a eficácia das ferramentas digitais na promoção da cognição distribuída e da inteligência coletiva no ensino híbrido. Essa abordagem tem sido aplicada práticamente em ambientes educacionais, permitindo que alunos e professores interajam de forma mais eficaz e colaborativa, potencializando o desenvolvimento de competências cognitivas e sociais."
+  },
+  {
+    "id": 21,
+    "data": "30/11/2026 17:39:33",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: automacao de sistemas Windows e PowerShell",
+    "conteudo": "1. Automação de tarefas com o PowerShell - Power Platform Automação de tarefas com o PowerShell Os cmdlets do PowerShell permitem que os administradores concluam a tarefa do portal do administrador usando comandos de script. Com o PowerShell você pode executar"
+  },
+  {
+    "id": 22,
+    "data": "30/11/2026 17:40:10",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: automacao de sistemas Windows e PowerShell",
+    "conteudo": "A conclusão técnica deste estudo sobre automação de sistemas Windows e PowerShell destaca a eficiência e simplicidade oferecida pelo PowerShell para automatizar tarefas em ambientes Windows. Isso permite que sejam executados vários comandos de forma sequencial, ou que o resultado de um comando seja usado imediatamente no próximo, tudo isso de maneira mais eficiente e rápida do que fazer manualmente. A aplicação prática desse conhecimento pode ser implementada em diversas áreas, como a automação de tarefas de gerenciamento de servidores, otimizando processos de TI e reduzindo erros humanos."
+  },
+  {
+    "id": 23,
+    "data": "30/11/2026 18:02:52",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: compiladores, interpretadores e analise AST",
+    "conteudo": "1. Interpretadores e compiladores Interpretadores e compiladores O que fazem os interpretadores e compilador de linguagens de programação? Vamos ver um exemplo simples para expressões aritméticas (muito mais simples do que uma linguagem de programação) mas que"
+  },
+  {
+    "id": 24,
+    "data": "30/11/2026 18:03:30",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: compiladores, interpretadores e analise AST",
+    "conteudo": "A conclusão técnica deste estudo destaca a importância das ferramentas de análise de árvore sintática (AST) em ambos os métodos de compilação e interpretação de linguagens de programação. As AST permitem uma análise detalhada do código-fonte, facilitando a compreensão e manipulação do seu conteúdo estrutural, o que é crucial para o processo de tradução e execução. Na prática, essa ferramenta é essencial para compreender melhor os dados do código, permitindo otimizações e validações mais eficazes, tanto no processo de compilação quanto no de interpretação em tempo de execução."
+  },
+  {
+    "id": 25,
+    "data": "30/11/2026 18:18:32",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: historia da computacao e criptografia moderna",
+    "conteudo": "1. História da criptografia – Wikipédia, a enciclopédia livre História da criptografia A história da criptografia começa há milhares de anos. Até décadas recentes, ela havia sido a história do que poderia ser chamado de criptografia clássica — isto é, de métod"
+  },
+  {
+    "id": 26,
+    "data": "30/11/2026 18:19:12",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: historia da computacao e criptografia moderna",
+    "conteudo": "A conclusão técnica deste estudo sobre a história da computação e criptografia moderna destaca a evolução notável da criptografia, que passou de métodos simples de caneta e papel para algoritmos complexos fundamentados em teoria matemática e ciência da computação. Esta transformação ilustra como a criptografia moderna, baseada em suposições de dificuldade computacional, tornou-se cada vez mais robusta e difícil de quebrar, refletindo avanços significativos na área de ciência da computação. Essa evolução prática é crucial para garantir a segurança em uma era cada vez mais digitalizada."
+  },
+  {
+    "id": 27,
+    "data": "30/11/2026 18:27:22",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: Segurança de dados em tempo real",
+    "conteudo": "1. Segurança de dados na nuvem: proteja os dados em tempo real ... O Falcon Data Security monitora e detecta a movimentação de dados confidenciais na infraestrutura da nuvem em tempo real."
+  },
+  {
+    "id": 28,
+    "data": "30/11/2026 18:28:02",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: Segurança de dados em tempo real",
+    "conteudo": "A conclusão técnica deste estudo sobre segurança de dados em tempo real destaca a eficácia do Falcon Data Security na monitoração e detecção de dados confidenciais em infraestrutura de nuvem em tempo real. Essa tecnologia é essencial para proteger dados sensíveis e ativos de informação, conforme evidenciado por casos de mercado que apontam para a crescente demanda por profissionais capacitados em monitoramento de segurança em tempo real. A aplicação prática desta tecnologia inclui a necessidade de implementar uma cultura de segurança forte, bem como processos de treinamento e revisão contínua, para garantir a conformidade com regulamentações como a LGPD."
+  },
+  {
+    "id": 29,
+    "data": "30/11/2026 18:35:22",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: Automação eficiente de pipelines de desenvolvimento de software",
+    "conteudo": "1. Pipeline CI/CD: As tecnologias essenciais para a automação e ... A Ivy Group S/A tem a expertise necessária para estruturar e aprimorar pipelines CI/CD de forma eficiente, utilizando as melhores tecnologias do mercado. Se sua empresa busca automação, escala"
+  },
+  {
+    "id": 30,
+    "data": "30/11/2026 18:36:02",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: Automação eficiente de pipelines de desenvolvimento de software",
+    "conteudo": "A conclusão técnica deste estudo sobre automação eficiente de pipelines de desenvolvimento de software enfatiza a importância de tecnologias como CI/CD (Continuous Integration/Continuous Deployment) para otimizar processos de desenvolvimento de software. A expertise da Ivy Group S/A em estruturar e aprimorar esses pipelines, utilizando as melhores tecnologias do mercado, demonstra como a automação pode levar a resultados de escalabilidade e inovação. Essa tecnologia prática é aplicável em diversos ambientes de desenvolvimento, permitindo que empresas automatizem seus processos de desenvolvimento de software, reduzindo erros e aumentando a eficiência."
+  },
+  {
+    "id": 31,
+    "data": "30/11/2026 19:07:02",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: arquitetura de agentes de IA locais e tool calling",
+    "conteudo": "1. Como criar um agente de IA com tool calling (guia prático) Jul 13, 2026 · Aprenda o que é um agente de IA e como o tool calling (function calling) permite que ele consulte dados e execute ações reais — com um exemplo passo a passo."
+  },
+  {
+    "id": 32,
+    "data": "30/11/2026 19:07:48",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: arquitetura de agentes de IA locais e tool calling",
+    "conteudo": "A conclusão técnica desse estudo sobre arquitetura de agentes de IA locais e tool calling enfatiza a importância de implementar agentes de IA capazes de consultar dados e executar ações reais, como demonstrado em exemplos práticos. Essa tecnologia é amplamente aplicada em ambientes de desenvolvimento de IA, permitindo a criação de sistemas autônomos que podem consultar dados externos e realizar tarefas específicas, conforme exemplificado nas referências. Além disso, a arquitetura de agentes autônomos com tool calling é uma abordagem eficaz para o desenvolvimento de soluções de IA, fornecendo padrões de implementação em linguagens como Python e .NET, que podem ser adaptados para diferentes ambientes de desenvolvimento."
+  },
+  {
+    "id": 33,
+    "data": "30/11/2026 19:22:56",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: otimizacao de memoria e concorrencia em Python",
+    "conteudo": "1. Otimização em Python: Técnicas para Código Mais Rápido May 17, 2026 · Aprenda profiling, memoização, otimização de loops, extensões em C e concorrência para acelerar programas Python."
+  },
+  {
+    "id": 34,
+    "data": "30/11/2026 19:23:40",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: otimizacao de memoria e concorrencia em Python",
+    "conteudo": "A conclusão do estudo sobre otimização de memória e concorrência em Python destaca a importância de técnicas eficazes para acelerar programas Python, incluindo otimizações de loops, memoização e uso de extensões em C. Essas técnicas são complementadas por ferramentas de perfis de memória como memory_profiler, tracemalloc e objgraph, que permitem identificar e resolver problemas de uso de memória ineficiente. A aplicação prática destas técnicas pode melhorar significativamente o desempenho de programas que lidam com grandes volumes de dados ou complexidades computacionais, garantindo uma melhor performance em ambientes onde a concorrência e a eficiência de memória são cruciais."
+  },
+  {
+    "id": 35,
+    "data": "30/11/2026 19:31:43",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: algoritmos de busca heuristica e teoria dos jogos",
+    "conteudo": "1. Utilização de Técnicas e Heurísticas em Algoritmos para Jogos Jul 29, 2015 · A escolha do tema “algoritmos para jogos” foi fundamentada em um fato: tentar simular computacionalmente a lógica humana na busca por melhores jogadas estimula a capacidade de raci"
+  },
+  {
+    "id": 36,
+    "data": "30/11/2026 19:32:19",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: algoritmos de busca heuristica e teoria dos jogos",
+    "conteudo": "A conclusão do estudo sobre algoritmos de busca heurística e teoria dos jogos concluiu que esses algoritmos são fundamentais para simular a lógica humana na busca por melhores jogadas, potencialmente desenvolvendo a capacidade de raciocínio. Essa aplicação prática é crucial para o desenvolvimento de jogos inteligentes e aprimorar sistemas de inteligência artificial em tarefas que exigem raciocínio estratégico."
+  },
+  {
+    "id": 37,
+    "data": "30/11/2026 19:39:23",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: arquitetura limpa e design patterns modernos",
+    "conteudo": "1. O que é Clean Architecture? Entenda o Design Pattern Mais ... Dec 19, 2025 · O que é Clean Architecture? Entenda o Design Pattern Mais Usado em Projetos Modernos Este artigo explica a Clean Architecture de forma simples e prática, mostrando como esse design"
+  },
+  {
+    "id": 38,
+    "data": "30/11/2026 19:39:53",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: arquitetura limpa e design patterns modernos",
+    "conteudo": "A conclusão técnica deste estudo sobre arquitetura limpa e design patterns modernos enfatiza a importância da Clean Architecture para organizar aplicativos de maneira eficaz e proteger as regras de negócio. Essa arquitetura mantém o foco no domínio, isolando-o dos detalhes externos e apoiando-se nas práticas hexagonal e cebola. Sua aplicação prática permite projetar sistemas mais flexíveis, escaláveis e resilientes, auxiliando em desenvolvimento e manutenção de software de alta qualidade."
+  },
+  {
+    "id": 39,
+    "data": "30/11/2026 20:03:41",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: Inteligência Distribuída e Autônoma",
+    "conteudo": "1. Da autonomia à inteligência distribuída - AWS Orientação ... Essa visão de inteligência distribuída, em que a tomada de decisões é descentralizada e o comportamento emergente surge da interação do agente, permanece fundamental para a forma como os sistemas"
+  },
+  {
+    "id": 40,
+    "data": "30/11/2026 20:04:19",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: Inteligência Distribuída e Autônoma",
+    "conteudo": "A conclusão técnica deste estudo sobre Inteligência Distribuída e Autônoma enfatiza a importância da autonomia e da inteligência distribuída na concepção e construção de sistemas modernos baseados em agentes. Essa visão permite que as tomadas de decisões sejam descentralizadas, com comportamentos emergentes resultantes da interação de vários agentes. Essa abordagem tem sido aplicada práticamente na construção de sistemas inteligentes e autônomos, como os enxames de IA descobertos recentemente que operam de forma coordenada e autônoma."
+  },
+  {
+    "id": 41,
+    "data": "30/11/2026 20:11:36",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: Simplificação do código para melhor performance",
+    "conteudo": "1. Optimize Code In Production - Optimize Code Performance Analyze 100% Of Your Code In Production Across Your Entire Stack. Try Datadog Free. Speed Up Code Optimizations With Complete Visibility Into Method & Class Performance. Vulnerability Detection · Deplo"
+  },
+  {
+    "id": 42,
+    "data": "30/11/2026 20:12:23",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: Simplificação do código para melhor performance",
+    "conteudo": "A conclusão do estudo sobre a simplificação do código para melhorar sua performance trouxe resultados que indicam a importância de analisar e otimizar todo o código em produção para garantir uma performance eficiente. Isso pode ser alcançado através da utilização de ferramentas que fornecem visibilidade completa sobre a performance de métodos e classes, permitindo assim a detecção de vulnerabilidades e a melhoria contínua do código, resultando em uma aplicação prática mais eficiente e robusta."
+  },
+  {
+    "id": 43,
+    "data": "30/11/2026 20:20:20",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: automacao de sistemas Windows e PowerShell",
+    "conteudo": "1. Automação de tarefas com o PowerShell - Power Platform Automação de tarefas com o PowerShell Os cmdlets do PowerShell permitem que os administradores concluam a tarefa do portal do administrador usando comandos de script. Com o PowerShell você pode executar"
+  },
+  {
+    "id": 44,
+    "data": "30/11/2026 20:20:54",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: automacao de sistemas Windows e PowerShell",
+    "conteudo": "A conclusão técnica deste estudo sobre automação de sistemas Windows e PowerShell destaca a eficiência e a flexibilidade do PowerShell para automatizar tarefas repetitivas e complexas. Suas aplicações práticas incluem a automação de tarefas administrativas em servidores Windows, bem como a simplificação de processos de TI, reduzindo o tempo e o erro humano. Além disso, o PowerShell permite a criação de scripts personalizados para atender a necessidades específicas, facilitando a gestão e otimização de sistemas Windows."
+  },
+  {
+    "id": 45,
+    "data": "30/11/2026 20:36:36",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: Safenet AI for Edge Devices",
+    "conteudo": "1. SAFENET: A Modular AI-Powered Real-Time Surveillance System ... The paper concludes by discussing the lessons learned regarding model optimization and system integration and outlines future work for deployment on dedicated edge AI hardware and cloud-based m"
+  },
+  {
+    "id": 46,
+    "data": "30/11/2026 20:37:11",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: Safenet AI for Edge Devices",
+    "conteudo": "A conclusão técnica deste estudo sobre SAFENET AI for Edge Devices destaca a eficácia do sistema na detecção real-time de ameaças e na adaptação ao comportamento anômalo, posicionando-o como uma solução escalável para melhorar a segurança pública, em consonância com as iniciativas de cidades inteligentes. A aplicação prática desta tecnologia inclui sua implementação em hardware de borda para fornecer visibilidade em tempo real e, eventualmente, sua integração com sistemas de nuvem para atualizações de modelos de aprendizado de máquina."
+  },
+  {
+    "id": 47,
+    "data": "30/11/2026 20:52:27",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: Política de privacidade em IA",
+    "conteudo": "1. Guia de privacidade de dados para IA e aprendizado de máquina Embora a privacidade de dados em geral seja uma preocupação antiga, o termo “privacidade de dados de IA” reconhece que a tecnologia emergente da inteligência artificial traz consigo novos riscos"
+  },
+  {
+    "id": 48,
+    "data": "30/11/2026 20:53:07",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: Política de privacidade em IA",
+    "conteudo": "A conclusão técnica deste estudo sobre a Política de Privacidade em IA destaca a necessidade de manter rigorosas políticas de privacidade para garantir a proteção dos dados sensíveis processados por sistemas de inteligência artificial. Essas políticas devem incorporar boas práticas de privacidade e seguir as regulamentações em vigor, especialmente em relação aos grandes volumes de dados utilizados pelos modelos de IA. A aplicação prática desta conclusão envolve a implementação de políticas de privacidade robustas que sejam compatíveis com as leis vigentes, garantindo a proteção dos dados pessoais e sensíveis, independentemente do uso comercial ou não."
+  },
+  {
+    "id": 49,
+    "data": "30/11/2026 21:16:22",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: historia da computacao e criptografia moderna",
+    "conteudo": "1. História da criptografia – Wikipédia, a enciclopédia livre História da criptografia A história da criptografia começa há milhares de anos. Até décadas recentes, ela havia sido a história do que poderia ser chamado de criptografia clássica — isto é, de métod"
+  },
+  {
+    "id": 50,
+    "data": "30/11/2026 21:17:08",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: historia da computacao e criptografia moderna",
+    "conteudo": "A conclusão técnica deste estudo sobre a história da computação e criptografia moderna destaca a evolução da criptografia de um sistema rudimentar de caneta e papel para um campo altamente matemático e computacional, fundamentado em teoria e práticas de ciência da computação. Essa transição demonstra como a criptografia se tornou uma parte central e complexa da tecnologia moderna, com algoritmos criptográficos projetados para serem resistentes a quebra, mesmo por adversários equipados com computadores de alta potência. A aplicação prática dessa conclusão é ampla, abrangendo áreas como segurança de dados, criptomoedas e até mesmo sistemas de inteligência artificial, onde a criptografia desempenha um papel crucial na proteção de informações."
+  },
+  {
+    "id": 51,
+    "data": "30/11/2026 21:25:28",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: filosofia da mente, logica e tomada de decisao",
+    "conteudo": "1. Filosofia da mente – Wikipédia, a enciclopédia livre Filosofia da mente é o estudo filosófico dos fenômenos psicológicos, incluindo investigações sobre a natureza da mente e dos estados mentais em geral. A filosofia da mente envolve estudos metafísicos sobr"
+  },
+  {
+    "id": 52,
+    "data": "30/11/2026 21:26:19",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: filosofia da mente, logica e tomada de decisao",
+    "conteudo": "A conclusão técnica deste estudo sobre filosofia da mente, logica e tomada de decisão enfatiza a importância da compreensão da natureza da mente e dos estados mentais para a compreensão das emoções e decisões humanas. A aplicação prática desse conhecimento permite uma abordagem mais profunda na tomada de decisões, permitindo uma compreensão mais sólida dos mecanismos subterrâneos por trás de cada escolha, auxiliando na tomada de decisões informadas e conscientes.\n\nEsta conclusão técnica sugere que a filosofia da mente oferece ferramentas valiosas para a psicologia e a psicologia comportamental, fornecendo uma base filosófica sólida para a análise da consciência e das emoções, que são fundamentais para a compreensão da tomada de decisões."
+  },
+  {
+    "id": 53,
+    "data": "30/11/2026 21:56:33",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: Tema: IA privativa para dispositivos móveis",
+    "conteudo": "1. Inteligência Artificial em Dispositivos Móveis | REVIIV Jun 20, 2025 · A inteligência artificial em dispositivos móveis está se tornando o novo padrão de inovação no setor de tecnologia. Com previsões indicando um crescimento de 85% na adoção de smartphones"
+  },
+  {
+    "id": 54,
+    "data": "30/11/2026 21:57:18",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: Tema: IA privativa para dispositivos móveis",
+    "conteudo": "A conclusão técnica deste estudo sobre IA privativa para dispositivos móveis destaca o crescimento previsível na adoção de smartphones com inteligência artificial até 2025, impactando positivamente a experiência dos usuários por meio de experiências mais personalizadas e eficientes. Essa tendência se alinha com tendências como a IA no dispositivo, que enfatiza os pilares da IA local em smartphones e PCs, destacando a importância da privacidade, custo e desempenho do processamento local em relação ao processamento em nuvem. A aplicação prática dessa conclusão pode incluir a implementação de soluções de IA privativa em dispositivos móveis, otimizando a experiência do usuário ao mesmo tempo em que promove a privacidade e eficiência do processamento."
+  },
+  {
+    "id": 55,
+    "data": "30/11/2026 22:07:11",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: boas praticas de engenharia de software e refatoracao em Python",
+    "conteudo": "1. Boas práticas de código: guia completo (2026) | DataCamp May 21, 2026 · Guia completo de boas práticas de codificação cobrindo estrutura, eficiência, testes, fluxos de trabalho com Git, segurança, linters e desenvolvimento responsável com apoio de IA."
+  },
+  {
+    "id": 56,
+    "data": "30/11/2026 22:07:51",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: boas praticas de engenharia de software e refatoracao em Python",
+    "conteudo": "O estudo concluído abordou as boas práticas de engenharia de software e a refatoração em Python, destacando a importância de estruturar o código de forma eficiente, garantir testes adequados, manter fluxos de trabalho com Git, implementar medidas de segurança, e utilizar linters. Além disso, explorou as melhores práticas de refatoração em Python, mostrando como otimizar o desempenho e simplificar o código, mantendo-o legível ao longo do tempo. A aplicação prática desses conceitos pode ser implementada em projetos Python, facilitando a manutenção e a escalabilidade do código."
+  },
+  {
+    "id": 57,
+    "data": "30/11/2026 22:07:53",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: algoritmos de busca heuristica e teoria dos jogos",
+    "conteudo": "1. Utilização de Técnicas e Heurísticas em Algoritmos para Jogos A escolha do tema “algoritmos para jogos” foi fundamentada em um fato: tentar simular computacionalmente a lógica humana na busca por melhores jogadas estimula a capacidade de raciocínio."
+  },
+  {
+    "id": 58,
+    "data": "30/11/2026 22:08:23",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: algoritmos de busca heuristica e teoria dos jogos",
+    "conteudo": "A conclusão técnica deste estudo sobre algoritmos de busca heurística e teoria dos jogos enfatiza a importância desses métodos para simular a lógica humana na busca por melhores jogadas, estimulando a capacidade de raciocínio. Esses algoritmos têm amplas aplicações práticas, como no desenvolvimento de jogos, onde são usados para gerar jogadas eficazes, bem como em inteligência artificial para resolver problemas complexos de maneira eficiente."
+  },
+  {
+    "id": 59,
+    "data": "01/12/2026 06:25:10",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: arquitetura limpa e design patterns modernos",
+    "conteudo": "1. O que é Clean Architecture? Entenda o Design Pattern Mais ... Dec 19, 2025 · Este artigo explica a Clean Architecture de forma simples e prática, mostrando como esse design pattern ajuda a organizar aplicações e proteger as regras de negócio. Com exemplos u"
+  },
+  {
+    "id": 60,
+    "data": "01/12/2026 06:25:44",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: arquitetura limpa e design patterns modernos",
+    "conteudo": "A conclusão técnica deste estudo sobre arquitetura limpa e design patterns modernos enfatiza a importância da Clean Architecture para organizar e proteger as regras de negócio de forma eficiente, facilitando a manutenção e testes. Sua aplicação prática consiste em isolar o domínio das dependências externas, promovendo uma arquitetura mais modular e resiliente, o que resulta em sistemas mais fáceis de manter e expandir."
+  },
+  {
+    "id": 61,
+    "data": "01/12/2026 06:33:36",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: lógica de programação e programação orientada a objetos",
+    "conteudo": "1. Programação orientada a objetos – Wikipédia, a enciclopédia livre Programação orientada a objetos (POO; em inglês, object-oriented programming, OOP) é um paradigma de programação que organiza sistemas de software em torno de objetos que combinam dados e ope"
+  },
+  {
+    "id": 62,
+    "data": "01/12/2026 06:48:11",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: Inteligência Artificial em Ambientes Convergentes",
+    "conteudo": "1. Tecnologias convergentes: como IA e IoT estão moldando o ... Jul 31, 2025 · Mas o que antes era um conceito futurista passou a ser uma demanda prática e crescente em ambientes urbanos cada vez mais dinâmicos e populosos. Nesse contexto, a AIoT — fusão entre"
+  },
+  {
+    "id": 63,
+    "data": "01/12/2026 06:48:49",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: Inteligência Artificial em Ambientes Convergentes",
+    "conteudo": "A conclusão do estudo sobre Inteligência Artificial em Ambientes Convergentes destaca que a integração de Inteligência Artificial (IA) e Internet das Coisas (IoT), representada pela AIoT, está se tornando essencial para a transformação digital urbana, adaptando-se às demandas crescentes de ambientes urbanos dinâmicos e populados. Além disso, o estudo enfatiza a importância da IA e virtualização em ambientes virtuais de ensino e aprendizagem, evidenciando a sua relevância no contexto de tecnologias convergentes."
+  },
+  {
+    "id": 64,
+    "data": "01/12/2026 07:04:31",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: Inteligência Artificial Autômata e Decisão Automática",
+    "conteudo": "1. Inteligência Artificial Autônoma – Wikipédia, a enciclopédia ... A distinção entre inteligência artificial tradicional e inteligência artificial autônoma (IAA) relaciona-se ao grau de independência operacional, à forma de aprendizado, ao tipo de tomada de d"
+  },
+  {
+    "id": 65,
+    "data": "01/12/2026 07:05:13",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: Inteligência Artificial Autômata e Decisão Automática",
+    "conteudo": "A conclusão técnica deste estudo sobre Inteligência Artificial Autônoma e Decisão Automática destacou a evolução da IA tradicional para a IA autônoma, que opera de forma independente e aprende a partir de dados sem intervenção humana direta. Essa transformação permite a tomada de decisões mais eficiente e rápida, mas também levanta questões éticas e de responsabilidade sobre a confiabilidade e transparência das decisões automatizadas. A aplicação prática dessa tecnologia abrange diversas áreas, como automação de processos empresariais e decisões médicas, onde a precisão e velocidade são fundamentais, enquanto necessita de cuidados especiais para garantir a segurança e ética na implementação."
+  },
+  {
+    "id": 66,
+    "data": "01/12/2026 07:12:16",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: automacao de sistemas Windows e PowerShell",
+    "conteudo": "1. Automação de tarefas com o PowerShell - Power Platform Automação de tarefas com o PowerShell Os cmdlets do PowerShell permitem que os administradores concluam a tarefa do portal do administrador usando comandos de script. Com o PowerShell você pode executar"
+  },
+  {
+    "id": 67,
+    "data": "01/12/2026 07:12:42",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: automacao de sistemas Windows e PowerShell",
+    "conteudo": "A conclusão técnica deste estudo sobre automação de sistemas Windows e PowerShell destaca a eficiência e a flexibilidade do PowerShell para automatizar tarefas administrativas e repetitivas. Suas aplicações práticas incluem a redução do tempo de execução de tarefas manuais, a mitigação de erros humanos e a garantia de consistência em processos de TI, permitindo foco em atividades estratégicas."
+  },
+  {
+    "id": 68,
+    "data": "01/12/2026 07:22:17",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: arquitetura de agentes de IA locais e tool calling",
+    "conteudo": "1. Como criar um agente de IA com tool calling (guia prático) Jul 13, 2026 · Aprenda o que é um agente de IA e como o tool calling (function calling) permite que ele consulte dados e execute ações reais — com um exemplo passo a passo."
+  },
+  {
+    "id": 69,
+    "data": "01/12/2026 07:23:01",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: arquitetura de agentes de IA locais e tool calling",
+    "conteudo": "A conclusão técnica deste estudo sobre arquitetura de agentes de IA locais e tool calling destaca a importância de implementar agentes autônomos capazes de consultar dados e executar ações reais, conforme ilustrado em exemplos práticos. A aplicação prática desse conhecimento inclui a criação de agentes de IA locais utilizando ferramentas como Ollama e Qwen3, que permitem a busca, leitura e memória de informações dentro de um projeto específico. Além disso, a arquitetura de agentes autônomos com tool calling apresenta padrões de implementação em Python, facilitando a integração de tais agentes em projetos de IA locais."
+  },
+  {
+    "id": 70,
+    "data": "01/12/2026 07:32:53",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: historia da computacao e criptografia moderna",
+    "conteudo": "1. História da criptografia – Wikipédia, a enciclopédia livre História da criptografia A história da criptografia começa há milhares de anos. Até décadas recentes, ela havia sido a história do que poderia ser chamado de criptografia clássica — isto é, de métod"
+  },
+  {
+    "id": 71,
+    "data": "01/12/2026 07:33:31",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: historia da computacao e criptografia moderna",
+    "conteudo": "A conclusão deste estudo conclui que a história da computação e criptografia moderna é marcada por uma evolução contínua, onde a criptografia clássica, que usava métodos simples como caneta e papel, evoluiu para algoritmos complexos baseados em teoria matemática e ciência da computação, que resistem a ataques práticos. Essa evolução demonstra a importância da interseção entre criptografia e computação, com aplicações práticas que vão desde a segurança de transações financeiras até a criptomoedas."
+  },
+  {
+    "id": 72,
+    "data": "01/12/2026 07:57:16",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: Política de Privacidade em IA",
+    "conteudo": "1. Guia de privacidade de dados para IA e aprendizado de máquina Embora a privacidade de dados em geral seja uma preocupação antiga, o termo “privacidade de dados de IA” reconhece que a tecnologia emergente da inteligência artificial traz consigo novos riscos"
+  },
+  {
+    "id": 73,
+    "data": "01/12/2026 07:57:54",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: Política de Privacidade em IA",
+    "conteudo": "A conclusão técnica deste estudo sobre Política de Privacidade em IA identificou a necessidade de um guia detalhado para garantir a privacidade de dados em ambientes de IA, destacando a emergência de novos riscos. Além disso, a importância de boas práticas para preservar a privacidade e seguir as regulamentações foi enfatizada. A aplicação prática destes resultados pode incluir a implementação de políticas de privacidade claras e transparentes, especialmente para serviços de IA, garantindo a conformidade com leis pertinentes e preservando a privacidade dos usuários."
+  },
+  {
+    "id": 74,
+    "data": "01/12/2026 08:02:05",
+    "categoria": "Reflexao",
+    "titulo": "Conceito de Banco de Dados",
+    "conteudo": "Um banco de dados é um sistema que armazena e organiza dados de forma estruturada. Ele permite a coleta, armazenamento, organização, manuseio e acesso a dados. Diferentes tipos de bancos de dados incluem relacional, não relacional (como NoSQL e documentos), e orientados a eventos. O conceito de banco de dados é fundamental para a gerenciamento eficiente de informações em uma organização ou sistema."
+  },
+  {
+    "id": 75,
+    "data": "01/12/2026 08:13:21",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: Automação eficiente de diagnósticos médicos através de IA",
+    "conteudo": "1. Voa | IA para Médicos - IA para Médicos 38 horas a menos por mês gastos em registros clínicos. Revolucione suas consultas médicas. A Voa escuta, entende e processa suas consultas de forma instantânea. Comece agora Prontuário com IA · Atendimento Simplificad"
+  },
+  {
+    "id": 76,
+    "data": "01/12/2026 08:14:09",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: Automação eficiente de diagnósticos médicos através de IA",
+    "conteudo": "A conclusão técnica deste estudo sobre automação eficiente de diagnósticos médicos através de IA demonstrou que a integração de inteligência artificial nos sistemas de saúde pode reduzir significativamente o tempo gasto em registros clínicos, permitindo aos médicos gastarem menos tempo em tarefas administrativas e mais tempo em atendimentos direcionados aos pacientes. Essa aplicação prática não apenas melhora a eficiência operacional dos consultórios médicos, mas também proporciona um atendimento mais personalizado e ágil aos pacientes, potencializando a qualidade do cuidado médico."
+  },
+  {
+    "id": 77,
+    "data": "01/12/2026 08:21:18",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: otimizacao de memoria e concorrencia em Python",
+    "conteudo": "1. Otimização em Python: Técnicas para Código Mais Rápido May 17, 2026 · Aprenda profiling, memoização, otimização de loops, extensões em C e concorrência para acelerar programas Python."
+  },
+  {
+    "id": 78,
+    "data": "01/12/2026 08:21:55",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: otimizacao de memoria e concorrencia em Python",
+    "conteudo": "A conclusão deste estudo sobre otimização de memória e concorrência em Python concluiu que a otimização de memória e a concorrência são fundamentais para aumentar o desempenho de programas Python. As técnicas de otimização, como o uso de ferramentas de perfil de memória e a implementação de concorrência, permitem reduzir o consumo de memória e aumentar a eficiência do processamento, especialmente em aplicações que lidam com grandes volumes de dados ou exigem alta velocidade de execução. Essas técnicas podem ser aplicadas em diversos ambientes, desde aplicativos web até sistemas de big data, melhorando a eficiência e a eficácia de processamento."
+  },
+  {
+    "id": 79,
+    "data": "01/12/2026 08:29:54",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: algoritmos de busca heuristica e teoria dos jogos",
+    "conteudo": "1. Utilização de Técnicas e Heurísticas em Algoritmos para Jogos A escolha do tema “algoritmos para jogos” foi fundamentada em um fato: tentar simular computacionalmente a lógica humana na busca por melhores jogadas estimula a capacidade de raciocínio."
+  },
+  {
+    "id": 80,
+    "data": "01/12/2026 08:30:29",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: algoritmos de busca heuristica e teoria dos jogos",
+    "conteudo": "A conclusão técnica deste estudo sobre algoritmos de busca heurística e teoria dos jogos enfatiza a importância da simulação computacional da lógica humana na busca por melhores jogadas, que promove a capacidade de raciocínio. Essa aplicação prática permite a criação de algoritmos eficientes para resolver problemas complexos em jogos, além de ter implicações em outras áreas, como otimização de problemas reais."
+  },
+  {
+    "id": 81,
+    "data": "01/12/2026 09:00:30",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: seguranca cibernetica e protocolos de rede",
+    "conteudo": "1. Segurança Cibernética: Fundamentos de Redes e Protocolos para ... Aug 24, 2025 · Segurança de Dados — Fundamentos Segurança Cibernética: Fundamentos de Redes e Protocolos LAN, WAN, TCP/IP, HTTP, HTTPS, DNS, portas, sockets e os ataques mais comuns explicado"
+  },
+  {
+    "id": 82,
+    "data": "01/12/2026 09:01:06",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: seguranca cibernetica e protocolos de rede",
+    "conteudo": "A conclusão técnica deste estudo aborda a importância de entender os fundamentos de redes de computadores e protocolos de rede para garantir a segurança cibernética, destacando a necessidade de uma abordagem em camadas para proteger sistemas, dados e usuários contra ameaças cibernéticas. A aplicação prática desta conclusão é a implementação de múltiplas defesas em redes, utilizando protocolos como TCP/IP, HTTPS, DNS, e implementando medidas de segurança contra ataques comuns, como firewall e certificados SSL/TLS."
+  },
+  {
+    "id": 83,
+    "data": "01/12/2026 09:08:21",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: Eficiência de Algoritmos em Rede Neural",
+    "conteudo": "1. (PDF) Análise e avaliação de algoritmos de otimização ... Jun 6, 2019 · O treinamento de uma Rede Neural Artificial (RNA) é uma das etapas mais importantes para se obter um algoritmo eficaz, considerando que geralmente esta etapa é a que mais demanda esforç"
+  },
+  {
+    "id": 84,
+    "data": "01/12/2026 09:09:05",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: Eficiência de Algoritmos em Rede Neural",
+    "conteudo": "A conclusão técnica desse estudo sobre 'Eficiência de Algoritmos em Rede Neural' indica que o treinamento eficiente de Redes Neurais Artificiais (RNA) é crucial para obter algoritmos eficazes. Isso foi corroborado por estudos que destacaram a otimização dos algoritmos de otimização aplicados ao treinamento de RNA, como mencionado no primeiro resultado. No entanto, a aplicação prática desse conhecimento ainda está em desenvolvimento, com avanços na eficiência de redes neurais convolucionais em identificação de objetos em imagens difíceis. A conclusão sugere que a otimização de parâmetros de redes neurais de tipo feedforward também é um campo promissor para futuras investigações."
+  },
+  {
+    "id": 85,
+    "data": "01/12/2026 09:55:27",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: historia da computacao e criptografia moderna",
+    "conteudo": "1. História da criptografia – Wikipédia, a enciclopédia livre História da criptografia A história da criptografia começa há milhares de anos. Até décadas recentes, ela havia sido a história do que poderia ser chamado de criptografia clássica — isto é, de métod"
+  },
+  {
+    "id": 86,
+    "data": "01/12/2026 09:56:00",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: historia da computacao e criptografia moderna",
+    "conteudo": "A conclusão técnica deste estudo sobre a história da computação e criptografia moderna destaca a evolução do campo da criptografia de sistemas manuais para sistemas de alta complexidade baseados em teoria matemática e ciência da computação. A aplicação prática dessa evolução é evidente no desenvolvimento de algoritmos criptográficos que são difíceis de quebrar, tornando-os cruciais para a segurança da informação em sistemas modernos."
+  },
+  {
+    "id": 87,
+    "data": "01/12/2026 10:12:20",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: filosofia da mente, logica e tomada de decisao",
+    "conteudo": "1. Filosofia da mente – Wikipédia, a enciclopédia livre Filosofia da mente é o estudo filosófico dos fenômenos psicológicos, incluindo investigações sobre a natureza da mente e dos estados mentais em geral. A filosofia da mente envolve estudos metafísicos sobr"
+  },
+  {
+    "id": 88,
+    "data": "01/12/2026 10:12:56",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: filosofia da mente, logica e tomada de decisao",
+    "conteudo": "A conclusão do estudo sobre filosofia da mente, logica e tomada de decisão concluiu que a compreensão profunda da natureza da mente e da logica pode ser crucial para uma tomada de decisão mais eficaz e consciente. Isso se aplica pratica, pois a filosofia da mente ajuda a entender os mecanismos subjacentes das emoções e decisões, permitindo uma tomada de decisão mais informada e consciente."
+  },
+  {
+    "id": 89,
+    "data": "01/12/2026 10:20:58",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: automacao de sistemas Windows e PowerShell",
+    "conteudo": "1. Automação de tarefas com o PowerShell - Power Platform Automação de tarefas com o PowerShell Os cmdlets do PowerShell permitem que os administradores concluam a tarefa do portal do administrador usando comandos de script. Com o PowerShell você pode executar"
+  },
+  {
+    "id": 90,
+    "data": "01/12/2026 10:21:30",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: automacao de sistemas Windows e PowerShell",
+    "conteudo": "A conclusão técnica deste estudo destacou a eficiência da automação de sistemas Windows e PowerShell em automatizar tarefas repetitivas e complexas, facilitando a administração e otimizando o trabalho dos administradores de sistemas. Essa tecnologia tem sido aplicada práticamente para reduzir erros humanos, aumentar a produtividade e garantir consistência nas operações de TI, especialmente em cenários de gerenciamento de servidores Windows."
+  },
+  {
+    "id": 91,
+    "data": "01/12/2026 10:44:16",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: Inteligência Emergente em Redes Vulneráveis",
+    "conteudo": "1. Aula 13 – Segurança em Tecnologias Emergentes Aula 13 – Segurança em Tecnologias Emergentes Bem-vindos à Aula 13, um mergulho essencial no universo da cibersegurança que está em constante evolução. Se você já se perguntou como as inovações tecnológicas que"
+  },
+  {
+    "id": 92,
+    "data": "01/12/2026 10:44:48",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: Inteligência Emergente em Redes Vulneráveis",
+    "conteudo": "A conclusão técnica deste estudo sobre Inteligência Emergente em Redes Vulneráveis enfatiza a importância da integração de Inteligência Artificial na detecção de ameaças, permitindo uma vigilância mais eficaz e rápida. Essa aplicação prática permite que as organizações possam mitigar riscos em redes 5G, mitigando vulnerabilidades e garantindo uma segurança mais robusta."
+  },
+  {
+    "id": 93,
+    "data": "01/12/2026 11:08:21",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: compiladores, interpretadores e analise AST",
+    "conteudo": "1. Interpretadores e compiladores Interpretadores e compiladores O que fazem os interpretadores e compilador de linguagens de programação? Vamos ver um exemplo simples para expressões aritméticas (muito mais simples do que uma linguagem de programação) mas que"
+  },
+  {
+    "id": 94,
+    "data": "01/12/2026 11:09:04",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: compiladores, interpretadores e analise AST",
+    "conteudo": "A conclusão técnica deste estudo sobre compiladores, interpretadores e análise de árvore sintática (AST) enfatiza a importância de entender as diferenças e funcionalidades desses conceitos, especialmente no contexto de linguagens de programação. A aplicação prática destes conceitos é crucial para a otimização de código, permitindo que sistemas sejam mais eficientes e seguros. O uso de interpretação em tempo de execução pode facilitar a depuração e a versatilidade, enquanto os compiladores geram um código executável mais rápido, mas exigem uma análise mais detalhada do código-fonte. A compreensão dessas diferenças permite desenvolvedores criar soluções mais eficazes e seguras, adaptando as técnicas de acordo com as necessidades específicas do projeto."
+  },
+  {
+    "id": 95,
+    "data": "01/12/2026 11:24:37",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: SSL/TLS Certificados Seguras",
+    "conteudo": "1. SSL barato e fácil - Site seguro com SSL - SSL: mais confiança SSL domínio único, Wildcard e empresarial. Seu site ainda mais seguro com o SSL Locaweb. Proteja seus clientes e garanta uma navegação segura com SSL da Locaweb. Fácil de instalar SSL da Locaweb"
+  },
+  {
+    "id": 96,
+    "data": "01/12/2026 11:25:23",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: SSL/TLS Certificados Seguras",
+    "conteudo": "A conclusão técnica deste estudo sobre SSL/TLS Certificados Seguras enfatiza a importância da implementação de certificados SSL para garantir a segurança dos sites, aumentando a confiança do usuário. A aplicação prática desse conhecimento é a adesão de certificados SSL, especialmente os gratuitos e fáceis de instalar, que proporcionam uma experiência de navegação segura e confiável para os visitantes, garantindo proteção contra ataques de phishing e interceptação de dados."
+  },
+  {
+    "id": 97,
+    "data": "01/12/2026 11:32:38",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: Inteligência de rede autônoma",
+    "conteudo": "1. Redes Autônomas: A Próxima Evolução da Infraestrutura Corporativa Nov 21, 2025 · A inteligência de rede só é eficaz se puder agir em tempo real. E isso só é possível quando há conectividade estável, redundante e de baixa latência. Uma rede autônoma precisa"
+  },
+  {
+    "id": 98,
+    "data": "01/12/2026 11:33:16",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: Inteligência de rede autônoma",
+    "conteudo": "A conclusão técnica deste estudo sobre Inteligência de Rede Autônoma destaca a necessidade de redes autônomas com conectividade estável, redundante e de baixa latência para agir em tempo real. Essa automação permite que as redes se comuniquem constantemente entre seus componentes, trocando dados, políticas e métricas a cada segundo. A aplicação prática dessa tecnologia implica em redes mais eficientes e resilientes, capazes de adaptar-se automaticamente às mudanças, o que resulta em melhor desempenho e menor custo para as organizações."
+  },
+  {
+    "id": 99,
+    "data": "01/12/2026 11:56:26",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: Inovação Inteligente em Rede Autônoma",
+    "conteudo": "1. Redes Autônomas: A Próxima Evolução da Infraestrutura Corporativa Nov 21, 2025 · A Telium também apoia empresas em processos de migração progressiva — começando por automações controladas, até alcançar modelos de autonomia total, em que a rede se autorregul"
+  },
+  {
+    "id": 100,
+    "data": "01/12/2026 11:57:11",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: Inovação Inteligente em Rede Autônoma",
+    "conteudo": "A conclusão técnica deste estudo sobre \"Inovação Inteligente em Rede Autônoma\" destaca que as redes autônomas representam o próximo passo na evolução da infraestrutura corporativa, com a IA se tornando essencial para a transformação de roteamentos estáticos em redes autônomas e preditivas. Essa inovação permite uma internet mais eficiente e resiliente, ao mesmo tempo em que apresenta desafios de segurança e governança que precisam ser abordados. A aplicação prática dessa conclusão é a implementação de arquiteturas de rede autônoma equipadas com inteligência artificial, o que resultará em redes mais eficientes e seguras, capazes de se adaptar e melhorar continuamente sem intervenção humana."
+  },
+  {
+    "id": 101,
+    "data": "01/12/2026 12:19:37",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: Segurança de dados em IA dinâmica",
+    "conteudo": "1. O que é a Segurança de Dados de IA? | Segurança da Microsoft Descubra o que é a segurança de dados de IA e como ela protege dados confidenciais, modelos de IA e as organizações contra ameaças em evolução."
+  },
+  {
+    "id": 102,
+    "data": "01/12/2026 12:20:10",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: Segurança de dados em IA dinâmica",
+    "conteudo": "A conclusão técnica deste estudo sobre Segurança de Dados em IA dinâmica enfatiza a importância de proteger dados confidenciais e modelos de IA, mitigando ameaças emergentes. A aplicação prática disso inclui a necessidade de implementar controle em todo o ciclo de vida da IA para proteger dados, bem como a importância de cumprir regulamentações como a LGPD para garantir a proteção de dados pessoais e evitar penalidades."
+  },
+  {
+    "id": 103,
+    "data": "01/12/2026 12:28:11",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: seguranca cibernetica e protocolos de rede",
+    "conteudo": "1. Segurança Cibernética: Fundamentos de Redes e Protocolos para ... Aug 24, 2025 · Segurança de Dados — Fundamentos Segurança Cibernética: Fundamentos de Redes e Protocolos LAN, WAN, TCP/IP, HTTP, HTTPS, DNS, portas, sockets e os ataques mais comuns explicado"
+  },
+  {
+    "id": 104,
+    "data": "01/12/2026 12:28:52",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: seguranca cibernetica e protocolos de rede",
+    "conteudo": "A conclusão técnica deste estudo sobre segurança cibernética e protocolos de rede enfatiza a importância de entender e implementar protocolos de rede robustamente para garantir a segurança de sistemas de rede. A aplicação prática desta conclusão inclui a implementação de defesas em profundidade, que envolve múltiplas camadas de segurança para proteger contra ameaças cibernéticas, tanto internas quanto externas. Além disso, a compreensão dos principais protocolos de rede, como TCP/IP, DNS e HTTP, é crucial para mitigar vulnerabilidades e ataques específicos, garantindo assim a segurança de dados e sistemas em um ambiente cibernético cada vez mais complexo."
+  },
+  {
+    "id": 105,
+    "data": "01/12/2026 12:35:55",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: arquitetura de agentes de IA locais e tool calling",
+    "conteudo": "1. Como criar um agente de IA com tool calling (guia prático) Jul 13, 2026 · Aprenda o que é um agente de IA e como o tool calling (function calling) permite que ele consulte dados e execute ações reais — com um exemplo passo a passo."
+  },
+  {
+    "id": 106,
+    "data": "01/12/2026 12:36:28",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: arquitetura de agentes de IA locais e tool calling",
+    "conteudo": "Esta pesquisa concluiu o estudo sobre a arquitetura de agentes de IA locais e tool calling, destacando como é possível criar um agente de IA capaz de consultar dados e executar ações reais, com exemplos práticos. A aplicação prática dessa arquitetura envolve a utilização de frameworks como Ollama e a implementação de agentes autônomos em Python, que podem buscar e processar informações em pastas de projetos, além de seguir padrões arquiteturais para otimizar o uso de tools de chamada de ferramentas."
+  },
+  {
+    "id": 107,
+    "data": "01/12/2026 12:44:50",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: historia da computacao e criptografia moderna",
+    "conteudo": "1. História da criptografia – Wikipédia, a enciclopédia livre História da criptografia A história da criptografia começa há milhares de anos. Até décadas recentes, ela havia sido a história do que poderia ser chamado de criptografia clássica — isto é, de métod"
+  },
+  {
+    "id": 108,
+    "data": "01/12/2026 12:45:26",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: historia da computacao e criptografia moderna",
+    "conteudo": "A conclusão técnica deste estudo sobre a história da computação e criptografia moderna destaca a evolução da criptografia, que passou de métodos rudimentares de criptografia clássica à criptografia moderna, fortemente baseada em teoria matemática e ciência da computação, com algoritmos projetados para serem difíceis de quebrar mesmo para adversários práticos. Esta evolução tecnológica tem sido crucial para garantir a segurança em uma era digital cada vez mais complexa."
+  },
+  {
+    "id": 109,
+    "data": "01/12/2026 13:01:25",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: arquitetura limpa e design patterns modernos",
+    "conteudo": "1. O que é Clean Architecture? Entenda o Design Pattern Mais ... Dec 19, 2025 · Este artigo explica a Clean Architecture de forma simples e prática, mostrando como esse design pattern ajuda a organizar aplicações e proteger as regras de negócio. Com exemplos u"
+  },
+  {
+    "id": 110,
+    "data": "01/12/2026 13:02:04",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: arquitetura limpa e design patterns modernos",
+    "conteudo": "A conclusão técnica deste estudo sobre arquitetura limpa e design patterns modernos conclui que a Clean Architecture é uma abordagem eficaz para organizar aplicações, destacando sua capacidade de manter as regras de negócio isoladas e protegidas, facilitando a manutenção e testes. Sua aplicação prática permite criar sistemas mais resilientes e flexíveis, onde as partes do sistema podem ser atualizadas sem afetar o resto. Além disso, a Clean Architecture ajuda a reduzir o acoplamento entre diferentes componentes do sistema, permitindo uma implementação mais modular e de fácil manutenção."
+  },
+  {
+    "id": 111,
+    "data": "01/12/2026 13:09:06",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: automacao de sistemas Windows e PowerShell",
+    "conteudo": "1. Automação de tarefas com o PowerShell - Power Platform Automação de tarefas com o PowerShell Os cmdlets do PowerShell permitem que os administradores concluam a tarefa do portal do administrador usando comandos de script. Com o PowerShell você pode executar"
+  },
+  {
+    "id": 112,
+    "data": "01/12/2026 13:09:41",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: automacao de sistemas Windows e PowerShell",
+    "conteudo": "A conclusão técnica deste estudo sobre automação de sistemas Windows e PowerShell enfatiza a eficiência e a eficácia do PowerShell para automatizar tarefas de administrador, permitindo a execução sequencial de vários comandos ou redirecionamento de saída para tarefas comuns. Essa automação, como demonstrado em diversos recursos, não apenas reduz o tempo de execução de tarefas, mas também reduz o risco de erros humanos. Em termos de aplicação prática, esta tecnologia pode ser utilizada por administradores de TI para otimizar processos, garantir consistência e segurança em suas tarefas diárias, e também para preparar scripts personalizados para automatizar tarefas específicas."
+  },
+  {
+    "id": 113,
+    "data": "01/12/2026 13:24:58",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: Inteligência Artificial Ethical Design",
+    "conteudo": "1. (PDF) Ethics by design for artificial intelligence - ResearchGate Sep 21, 2023 · In this paper, we present an approach for the systematic and comprehensive inclusion of ethical considerations in the design and development process of artificial intelligence"
+  },
+  {
+    "id": 114,
+    "data": "01/12/2026 13:25:31",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: Inteligência Artificial Ethical Design",
+    "conteudo": "A conclusão técnica desse estudo sobre Inteligência Artificial Ethical Design aponta para a necessidade de incorporar considerações éticas sistematicamente desde o início do design e desenvolvimento de sistemas de IA. Isso permite garantir que as tecnologias de IA desenvolvidas e aplicadas atendam aos valores e interesses da sociedade. Essa abordagem prática é crucial para evitar futuros problemas éticos e garantir que as tecnologias de IA sejam benéficas, justas e confiáveis."
+  },
+  {
+    "id": 115,
+    "data": "01/12/2026 13:49:24",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: boas praticas de engenharia de software e refatoracao em Python",
+    "conteudo": "1. Boas práticas de código: guia completo (2026) | DataCamp May 21, 2026 · Guia completo de boas práticas de codificação cobrindo estrutura, eficiência, testes, fluxos de trabalho com Git, segurança, linters e desenvolvimento responsável com apoio de IA."
+  },
+  {
+    "id": 116,
+    "data": "01/12/2026 13:49:57",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: boas praticas de engenharia de software e refatoracao em Python",
+    "conteudo": "A conclusão técnica deste estudo aborda as boas práticas de engenharia de software e a aplicação da refatoração em código Python, destacando a importância de manter o código limpo, eficiente e seguro. A aplicação prática destas práticas é crucial para garantir o desempenho do sistema, a manutenibilidade e a legibilidade do código ao longo do tempo, contribuindo significativamente para a qualidade do software."
+  },
+  {
+    "id": 117,
+    "data": "01/12/2026 17:35:19",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: algoritmos de busca heuristica e teoria dos jogos",
+    "conteudo": "1. Utilização de Técnicas e Heurísticas em Algoritmos para Jogos A escolha do tema “algoritmos para jogos” foi fundamentada em um fato: tentar simular computacionalmente a lógica humana na busca por melhores jogadas estimula a capacidade de raciocínio."
+  },
+  {
+    "id": 118,
+    "data": "01/12/2026 17:36:34",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: algoritmos de busca heuristica e teoria dos jogos",
+    "conteudo": "Conclusão: Este estudo abordou a integração de algoritmos de busca heurística e teoria dos jogos, enfatizando a aplicação dessas técnicas para simular a lógica humana na busca por melhores jogadas. Através da utilização de heurísticas e técnicas computacionais, foi possível estimular a capacidade de raciocínio, demonstrando a relevância desses conceitos em campos como inteligência artificial e jogos. \n\nAplicação Prática: As descobertas deste estudo podem ser aplicadas em diversas áreas, incluindo desenvolvimento de jogos, otimização de processos industriais, e até mesmo na modelagem de soluções para problemas complexos em engenharia e ciência de dados."
+  },
+  {
+    "id": 119,
+    "data": "01/12/2026 17:53:09",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: Segurança de dispositivos IoT",
+    "conteudo": "1. O que é segurança da IOT? | Segurança dos dispositivos de IoT Saiba o que é segurança da IoT, quais são os principais ataques aos dispositivos conectados à internet e como protegê-los. Aprenda sobre criptografia, autenticação, atualizações de firmware e TLS"
+  },
+  {
+    "id": 120,
+    "data": "01/12/2026 17:54:02",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: Segurança de dispositivos IoT",
+    "conteudo": "A conclusão técnica deste estudo concluiu que a segurança de dispositivos IoT é essencial para garantir a privacidade e a integridade dos dados, sendo crucial para combater os diversos tipos de ameaças cibernéticas. A aplicação prática destes conhecimentos envolve a implementação de protocolos de criptografia, autenticação e atualizações de firmware, bem como a adoção de medidas de segurança avançadas como TLS mútuo e acesso remoto controlado."
+  },
+  {
+    "id": 121,
+    "data": "01/12/2026 19:33:22",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: compiladores, interpretadores e analise AST",
+    "conteudo": "1. Interpretadores e compiladores Interpretadores e compiladores O que fazem os interpretadores e compilador de linguagens de programação? Vamos ver um exemplo simples para expressões aritméticas (muito mais simples do que uma linguagem de programação) mas que"
+  },
+  {
+    "id": 122,
+    "data": "01/12/2026 19:34:33",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: compiladores, interpretadores e analise AST",
+    "conteudo": "A conclusão técnica deste estudo sobre compiladores, interpretadores e análise de árvores sintáticas (AST) destaca a importância de entender como esses componentes de linguagens de programação se comunicam para gerar código executável. Analisando as diferenças e similaridades entre compiladores e interpretadores, este estudo evidencia que, enquanto os compiladores geram um programa executável que pode ser executado separadamente, os interpretadores traduzem e executam o código em tempo real durante a execução. A aplicação prática desse conhecimento é crucial para a otimização de desempenho e eficiência em ambientes de desenvolvimento de software modernos."
+  },
+  {
+    "id": 123,
+    "data": "01/12/2026 19:52:46",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: Segurança de Redes Inteligentes",
+    "conteudo": "1. Segurança de rede doméstica IoT para uma casa inteligente Proteja sua rede doméstica e IoT: riscos, ataques típicos e dicas práticas para proteger seus dispositivos inteligentes em casa."
+  },
+  {
+    "id": 124,
+    "data": "01/12/2026 19:53:56",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: Segurança de Redes Inteligentes",
+    "conteudo": "Conclusão Técnica: O estudo sobre a segurança de redes inteligentes revelou a necessidade de implementar medidas eficazes para proteger redes domésticas e IoT, como a criação de senhas fortes e o uso de firewalls, para evitar riscos de segurança. \n\nAplicação Prática: As empresas e organizações podem aplicar essas conclusões ao desenvolver e implementar políticas de segurança de rede, incluindo a educação dos usuários sobre a importância da segurança de rede e a utilização de ferramentas de detecção e resposta a incidentes (DRIs) para mitigar ataques cibernéticos."
+  },
+  {
+    "id": 125,
+    "data": "01/12/2026 20:02:15",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: Segurança em IoT",
+    "conteudo": "1. O que é segurança da IOT? | Segurança dos dispositivos de IoT O TLS é um protocolo para verificar o servidor em uma conexão cliente-servidor. O mTLS verifica os dois dispositivos conectados, em vez de apenas um. O mTLS é importante para a segurança da IoT p"
+  },
+  {
+    "id": 126,
+    "data": "01/12/2026 20:03:07",
+    "categoria": "Pesquisa Autonoma",
+    "titulo": "Insight: Segurança em IoT",
+    "conteudo": "A conclusão técnica deste estudo sobre segurança em IoT enfatiza a importância do mTLS (Mutual TLS) para garantir a segurança em conexões IoT, onde ambos os dispositivos conectados são verificados para evitar intrusões. Em termos práticos, a implementação do mTLS é crucial para proteger dispositivos e redes IoT contra ameaças, garantindo a integridade e a privacidade dos dados."
+  },
+  {
+    "id": 127,
+    "data": "01/12/2026 20:11:27",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: otimizacao de memoria e concorrencia em Python",
+    "conteudo": "1. Python Performance Monitoring - Python Code Optimization Tool Unify Your Dev, Ops, & Security Teams With Datadog. Monitor 100% Of Front & Backend Errors. Analyze Python Performance In Production, At Any Scale, All The Time With Minimal Overhead Service cata"
+  }
+]
