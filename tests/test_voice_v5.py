@@ -22,5 +22,18 @@ def test_instalador_de_voz_existe():
     script = Path(__file__).resolve().parents[1] / "scripts" / "instalar_voz.py"
     assert script.exists()
     texto = script.read_text(encoding="utf-8")
-    for pacote in ("faster-whisper==1.2.1", "piper-tts==1.9.2", "sounddevice==0.5.6"):
+    for pacote in ("av==18.1.1", "faster-whisper==1.2.1", "piper-tts==1.9.2", "sounddevice==0.5.6"):
         assert pacote in texto
+
+
+def test_voice_pina_pyav_compatibilidade():
+    req = Path(__file__).resolve().parents[1] / "requirements.txt"
+    texto = req.read_text(encoding="utf-8")
+    assert "av==18.1.1" in texto
+    assert "faster-whisper==1.2.1" in texto
+
+
+def test_instalador_reinstala_pyav_compativel():
+    script = Path(__file__).resolve().parents[1] / "scripts" / "instalar_voz.py"
+    texto = script.read_text(encoding="utf-8")
+    assert '"av==18.1.1"' in texto

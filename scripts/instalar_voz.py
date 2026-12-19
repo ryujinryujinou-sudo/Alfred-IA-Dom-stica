@@ -32,7 +32,7 @@ def md5(path: Path) -> str:
     return h.hexdigest()
 
 
-pip("numpy", "sounddevice==0.5.6", "webrtcvad-wheels==2.0.14.post1", "faster-whisper==1.2.1", "piper-tts==1.9.2")
+pip("numpy", "sounddevice==0.5.6", "webrtcvad-wheels==2.0.14.post1", "av==18.1.1", "faster-whisper==1.2.1", "piper-tts==1.9.2")
 
 for nome in EXPECTED_MD5:
     destino = VOICE_DIR / nome
@@ -45,4 +45,9 @@ for nome in EXPECTED_MD5:
         raise RuntimeError(f"Checksum MD5 inesperado para {nome}: {digest}")
 
 print("Voz pt-BR instalada e verificada.")
+try:
+    import av
+    print(f"PyAV compatível instalado: {av.__version__}")
+except Exception as exc:
+    raise RuntimeError(f"PyAV não pôde ser importado após a instalação: {exc}") from exc
 print("O modelo faster-whisper será baixado no primeiro uso.")

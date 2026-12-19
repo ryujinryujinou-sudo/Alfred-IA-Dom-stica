@@ -56,3 +56,9 @@
 ## Limitações deliberadas
 
 O executor de código ainda não é um sandbox de segurança. A próxima etapa deve adicionar isolamento de processos, limites de recursos e filesystem/network policy antes de autonomia elevada.
+
+### Correção Voice Call — PyAV / faster-whisper
+- Corrigida a incompatibilidade entre `faster-whisper==1.2.1` e PyAV 19+ (`metadata_errors`).
+- Dependência de voz fixada em `av==18.1.1`.
+- `scripts/instalar_voz.py` passa a reinstalar a versão compatível.
+- Diagnóstico do Voice Call marca STT como indisponível quando PyAV é incompatível.

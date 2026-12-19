@@ -74,3 +74,7 @@ python scripts/instalar_voz.py
 ```
 
 Veja `docs/INSTALACAO_VOZ.md` para configuração de latência e modelos.
+
+
+## Correção do Voice Call
+O pipeline de STT usa `faster-whisper==1.2.1` com `av==18.1.1`, evitando a incompatibilidade `metadata_errors` do PyAV 19.

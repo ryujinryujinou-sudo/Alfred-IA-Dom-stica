@@ -28,6 +28,7 @@ PIPER_MODEL = os.environ.get(
 
 def status_voz() -> dict[str, Any]:
     mods = {}
+    versoes = {}
     for nome, modulo in {
         "sounddevice": "sounddevice",
         "numpy": "numpy",
@@ -36,19 +37,30 @@ def status_voz() -> dict[str, Any]:
         "piper": "piper",
     }.items():
         try:
-            __import__(modulo)
+            mod = __import__(modulo)
             mods[nome] = True
+            versoes[nome] = str(getattr(mod, "__version__", "desconhecida"))
         except Exception:
             mods[nome] = False
+    av_compativel = False
+    av_versao = versoes.get("av", "")
+    if mods.get("av"):
+        try:
+            av_compativel = int(av_versao.split(".", 1)[0]) < 19
+        except (ValueError, AttributeError):
+            av_compativel = False
     return {
         "ok": True,
-        "stt": mods.get("faster_whisper", False),
+        "stt": mods.get("faster_whisper", False) and av_compativel,
         "tts": mods.get("piper", False) and Path(PIPER_MODEL).exists(),
         "vad": mods.get("webrtcvad", False),
         "microfone": mods.get("sounddevice", False),
         "modelo_stt": MODELO_STT,
         "modelo_tts": PIPER_MODEL,
         "dependencias": mods,
+        "versoes": versoes,
+        "av_compativel": av_compativel,
+        "av_versao": av_versao,
     }
 
 
@@ -91,6 +103,17 @@ class AlfredVoice:
             path = tmp.name
         t0 = time.perf_counter()
         try:
+            try:
+                import av
+                major_av = int(str(getattr(av, "__version__", "0")).split(".", 1)[0])
+            except Exception:
+                major_av = 0
+            if major_av >= 19:
+                raise RuntimeError(
+                    f"PyAV {getattr(av, "__version__", "19+")} é incompatível com faster-whisper 1.2.1: "
+                    "essa versão chama av.open(..., metadata_errors=...). Execute scripts/instalar_voz.py "
+                    "ou instale av==18.1.1 no ambiente do ALFRED."
+                )
             model = self._load_stt()
             segments, info = model.transcribe(
                 path,
