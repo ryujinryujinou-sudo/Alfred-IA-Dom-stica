@@ -1,0 +1,9 @@
+{"id": "7577b7780a4c402486ab35b411c68073", "ts": 1797707921.268886, "evento": "BootTest", "origem": "test", "payload": {"ok": true}}
+{"id": "7dd13a0214be41fd9653c5460b16895d", "ts": 1797708065.938636, "evento": "SystemStarted", "origem": "{'pid': 464024}", "payload": {"source": "runtime"}}
+{"id": "9f84ef9092194b1ea79bd0e2aba58455", "ts": 1797708111.371886, "evento": "UserMessageReceived", "origem": "user", "payload": {"mensagem": "Olá, Alfred"}}
+{"id": "d4d9180090a94af49ccbeb15fc9a24b8", "ts": 1797708111.3766432, "evento": "TaskCreated", "origem": "PWA Remoto", "payload": {"task_id": "C7D216", "categoria": "chat_rapido", "titulo": "Olá, Alfred"}}
+{"id": "aa7adc7e499148f2ba10a0cc4a1860c3", "ts": 1797708198.2503178, "evento": "TaskCompleted", "origem": "system", "payload": {"task_id": "C7D216", "categoria": "chat_rapido", "status": "concluida", "resultado": "Olá! Como posso ajudar você hoje?", "duracao": 86.87084416699872}}
+{"id": "3707550611224df0b889f7ed40590d35", "ts": 1797708310.1282969, "evento": "UserMessageReceived", "origem": "user", "payload": {"mensagem": "Olá, Alfred Olá, Alfred"}}
+{"id": "71ffd6e62bc6486fad15549ab5fba3a3", "ts": 1797708310.1344512, "evento": "TaskCreated", "origem": "PWA Remoto", "payload": {"task_id": "4ACD39", "categoria": "chat_rapido", "titulo": "Olá, Alfred Olá, Alfred"}}
+{"id": "20577df8c94442a9955f5677849916f9", "ts": 1797708423.2198458, "evento": "TaskCompleted", "origem": "system", "payload": {"task_id": "4ACD39", "categoria": "chat_rapido", "status": "concluida", "resultado": "Olá! Como posso ajudar você hoje?", "duracao": 113.08325479600171}}
+{"id": "e1f24024fa8a4b5ba165904e64f53c4b", "ts": 1797708627.980576, "evento": "SystemStopped", "origem": "{'reason': 'ui_shutdown'}", "payload": {"source": "runtime"}}

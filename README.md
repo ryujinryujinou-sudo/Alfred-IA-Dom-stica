@@ -1,22 +1,27 @@
-# NETRUNNER OS — Hotfix EventBus / AlfredEvent
+# NETRUNNER OS v7 — EventBus Hotfix v2
 
-## Problema corrigido
-`runtime_alfred.py` importa `AlfredEvent`, mas o `event_bus.py` instalado expunha somente `EventBus`.
+Corrige o segundo conflito de compatibilidade do EventBus:
+
+- `runtime_alfred.py` chama `EventBus(self.logger)`;
+- a implementação anterior tratava o primeiro argumento como `caminho`;
+- isso fazia `Path(Logger)` lançar `TypeError`.
+
+A correção torna o primeiro argumento compatível com o logger legado e mantém a
+compatibilidade com `EventBus(Path)`. Também aceita a forma explícita
+`EventBus(logger, caminho, max_memoria)`.
 
 ## Aplicação
-Substitua manualmente:
+
+Substitua:
 
 `nucleo/event_bus.py`
 
 pelo arquivo deste pacote.
 
-Depois execute, na raiz do projeto:
+Depois execute:
 
-```bash
-python scripts/verificar_eventbus_hotfix.py
-```
+`python scripts/verificar_eventbus_hotfix_v2.py`
 
-Se retornar `OK`, teste o ALFRED normalmente.
+E então:
 
-## Compatibilidade
-O hotfix mantém a API moderna `EventBus` e adiciona `AlfredEvent` como objeto compatível com acesso por atributos e por dicionário. `publish()` aceita tanto `str` quanto `AlfredEvent`/`dict`.
+`python alfred.py`

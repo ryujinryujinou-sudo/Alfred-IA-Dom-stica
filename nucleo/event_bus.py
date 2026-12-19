@@ -99,7 +99,31 @@ class AlfredEvent(dict):
 
 
 class EventBus:
-    def __init__(self, caminho: Path | None = None, max_memoria: int = 500):
+    def __init__(
+        self,
+        logger: Any | str | Path | None = None,
+        caminho: str | Path | None = None,
+        max_memoria: int = 500,
+    ):
+        """Inicializa o barramento com compatibilidade entre gerações.
+
+        Legado: EventBus(logger)
+        Moderno: EventBus(caminho)
+        Explícito: EventBus(logger, caminho, max_memoria)
+        """
+        # Compatibilidade com a API nova que usava o primeiro argumento como
+        # caminho. Se o primeiro argumento é um caminho e não há caminho
+        # explícito, trate-o como tal; caso contrário, considere-o um logger.
+        if caminho is None and isinstance(logger, (str, Path)):
+            caminho = logger
+            logger = None
+
+        # Algumas versões antigas usavam EventBus(logger, max_memoria).
+        if isinstance(caminho, int):
+            max_memoria = int(caminho)
+            caminho = None
+
+        self.logger = logger
         self.caminho = Path(caminho or ARQUIVO_EVENTOS)
         self._listeners: dict[str, list[Listener]] = defaultdict(list)
         self._eventos: deque[AlfredEvent] = deque(maxlen=max_memoria)
