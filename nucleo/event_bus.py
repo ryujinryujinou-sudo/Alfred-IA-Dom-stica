@@ -1,88 +1,79 @@
-"""Event bus leve e thread-safe para desacoplar os subsistemas do ALFRED."""
+"""Event Bus local do NETRUNNER OS.
+
+Eventos são publicados em memória para listeners e também persistidos em JSONL
+para auditoria e diagnóstico sem depender de banco externo.
+"""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from threading import RLock
-from typing import Any, Callable
-import logging
-import traceback
+import json
+import threading
+import time
 import uuid
+from collections import defaultdict, deque
+from pathlib import Path
+from typing import Any, Callable
 
-
-@dataclass(frozen=True)
-class AlfredEvent:
-    """Evento interno do runtime.
-
-    O payload deve conter dados serializáveis sempre que possível. O bus não conhece
-    regras de negócio; ele apenas publica e entrega eventos aos inscritos.
-    """
-
-    name: str
-    payload: dict[str, Any] = field(default_factory=dict)
-    event_id: str = field(default_factory=lambda: uuid.uuid4().hex)
-    created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
-    source: str = "runtime"
-
-
-Handler = Callable[[AlfredEvent], Any]
+PASTA_BASE = Path(__file__).resolve().parent.parent
+ARQUIVO_EVENTOS = PASTA_BASE / "dados" / "eventos_alfred.jsonl"
+Listener = Callable[[dict[str, Any]], None]
 
 
 class EventBus:
-    """Barramento síncrono, thread-safe e tolerante a falhas de handlers."""
+    def __init__(self, caminho: Path | None = None, max_memoria: int = 500):
+        self.caminho = Path(caminho or ARQUIVO_EVENTOS)
+        self._listeners: dict[str, list[Listener]] = defaultdict(list)
+        self._eventos = deque(maxlen=max_memoria)
+        self._lock = threading.RLock()
 
-    def __init__(self, logger: logging.Logger | None = None) -> None:
-        self._handlers: dict[str, list[Handler]] = {}
-        self._lock = RLock()
-        self._logger = logger or logging.getLogger("alfred.event_bus")
-
-    def subscribe(self, event_name: str, handler: Handler) -> Callable[[], None]:
-        name = str(event_name).strip()
-        if not name:
-            raise ValueError("event_name não pode ser vazio")
+    def subscribe(self, evento: str, callback: Listener) -> None:
         with self._lock:
-            self._handlers.setdefault(name, []).append(handler)
+            if callback not in self._listeners[evento]:
+                self._listeners[evento].append(callback)
 
-        def unsubscribe() -> None:
-            with self._lock:
-                handlers = self._handlers.get(name, [])
-                if handler in handlers:
-                    handlers.remove(handler)
-                if not handlers:
-                    self._handlers.pop(name, None)
-
-        return unsubscribe
-
-    def publish(self, event: AlfredEvent | str, **payload: Any) -> AlfredEvent:
-        if isinstance(event, str):
-            event = AlfredEvent(name=event, payload=payload)
-        elif payload:
-            event = AlfredEvent(
-                name=event.name,
-                payload={**event.payload, **payload},
-                event_id=event.event_id,
-                created_at=event.created_at,
-                source=event.source,
-            )
-
+    def unsubscribe(self, evento: str, callback: Listener) -> None:
         with self._lock:
-            handlers = list(self._handlers.get(event.name, ()))
-            handlers += list(self._handlers.get("*", ()))
+            if callback in self._listeners.get(evento, []):
+                self._listeners[evento].remove(callback)
 
-        for handler in handlers:
+    def publish(self, evento: str, origem: str = "system", **payload: Any) -> dict[str, Any]:
+        item = {
+            "id": uuid.uuid4().hex,
+            "ts": time.time(),
+            "evento": str(evento),
+            "origem": str(origem),
+            "payload": payload,
+        }
+        with self._lock:
+            self._eventos.append(item)
+            self.caminho.parent.mkdir(parents=True, exist_ok=True)
+            with self.caminho.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(item, ensure_ascii=False) + "\n")
+            listeners = [*self._listeners.get("*", []), *self._listeners.get(str(evento), [])]
+        for callback in listeners:
             try:
-                handler(event)
+                callback(item)
             except Exception:
-                self._logger.error(
-                    "Falha em handler do evento %s (%s)",
-                    event.name,
-                    getattr(handler, "__name__", repr(handler)),
-                    exc_info=True,
-                )
-        return event
+                pass
+        return item
 
-    def subscribers(self, event_name: str | None = None) -> int:
+    def recent(self, limite: int = 50, evento: str | None = None) -> list[dict[str, Any]]:
         with self._lock:
-            if event_name is None:
-                return sum(len(v) for v in self._handlers.values())
-            return len(self._handlers.get(event_name, ()))
+            itens = list(self._eventos)
+        if evento:
+            itens = [x for x in itens if x.get("evento") == evento]
+        return itens[-max(1, limite):]
+
+    def snapshot(self) -> dict[str, Any]:
+        recentes = self.recent(30)
+        contagem: dict[str, int] = {}
+        for item in recentes:
+            nome = str(item.get("evento", ""))
+            contagem[nome] = contagem.get(nome, 0) + 1
+        return {"eventos_memoria": len(self._eventos), "ultimos": recentes, "por_tipo": contagem}
+
+
+_BUS = EventBus()
+
+
+def get_event_bus() -> EventBus:
+    return _BUS

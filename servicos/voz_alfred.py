@@ -1,7 +1,7 @@
 """Pipeline local de voz do ALFRED: VAD -> STT -> Ollama -> TTS.
 
-Dependências opcionais: sounddevice, numpy, webrtcvad, av, faster-whisper e piper-tts.
-O módulo degrada de forma limpa quando algum componente não está instalado.
+v6: Voice Link resiliente, diagnóstico detalhado, normalização pt-BR,
+saída Piper compatível com wave.Wave_write, síntese por blocos e estado operacional.
 """
 from __future__ import annotations
 
@@ -9,12 +9,12 @@ import base64
 import io
 import os
 import re
-import unicodedata
-from difflib import SequenceMatcher
 import tempfile
 import time
+import unicodedata
 import wave
 from collections import deque
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
 
@@ -23,29 +23,17 @@ import numpy as np
 PASTA_VOZ = Path(__file__).resolve().parent.parent / "dados" / "voz"
 MODELO_STT = os.environ.get("ALFRED_STT_MODEL", "base")
 IDIOMA_STT = os.environ.get("ALFRED_STT_LANGUAGE", "pt")
-PIPER_MODEL = os.environ.get(
-    "ALFRED_PIPER_MODEL",
-    str(PASTA_VOZ / "pt_BR-faber-medium.onnx"),
-)
-
+PIPER_MODEL = os.environ.get("ALFRED_PIPER_MODEL", str(PASTA_VOZ / "pt_BR-faber-medium.onnx"))
 
 _WAKE_VARIANTES = (
-    "o lao ao frio",
-    "ola ao frio",
-    "o lao o frio",
-    "ola o frio",
-    "o lao o fich",
-    "ola o fich",
-    "alo ao frio",
-    "ola alfredo",
-    "alo alfredo",
-    "ola alfre",
-    "alo alfre",
+    "o lao ao frio", "ola ao frio", "o lao o frio", "ola o frio",
+    "o lao o fich", "ola o fich", "alo ao frio", "ola alfredo",
+    "alo alfredo", "ola alfre", "alo alfre", "ola alfred",
+    "alo alfred", "a l f r e d", "a l f r e d o",
 )
 
 
 def _texto_normalizado(texto: str) -> str:
-    """Normaliza somente para comparação; preserva acentuação no texto final."""
     base = unicodedata.normalize("NFKD", texto or "")
     base = "".join(ch for ch in base if not unicodedata.combining(ch))
     base = base.lower()
@@ -53,17 +41,20 @@ def _texto_normalizado(texto: str) -> str:
     return re.sub(r"\s+", " ", base).strip()
 
 
-def normalizar_transcricao(texto: str) -> str:
-    """Corrige repetições/hallucinações comuns do turno de voz.
+def _comprimento_sem_pontuacao(texto: str) -> int:
+    return len(_texto_normalizado(texto).split())
 
-    O objetivo é preservar comandos normais e corrigir apenas padrões muito claros:
-    repetição integral do mesmo bloco e variantes conhecidas do nome "Alfred".
+
+def normalizar_transcricao(texto: str) -> str:
+    """Normaliza somente padrões inequívocos do canal de voz.
+
+    Não tenta corrigir arbitrariamente comandos desconhecidos. As correções são
+    limitadas a repetições integrais e às variantes observadas do wake phrase.
     """
     limpo = re.sub(r"\s+", " ", (texto or "").strip()).strip()
     if not limpo:
         return ""
 
-    # Evita que uma alucinação curta repetida três ou mais vezes vire um comando longo.
     palavras = limpo.split()
     tokens_norm = [_texto_normalizado(p) for p in palavras]
     max_bloco = min(8, len(tokens_norm) // 3)
@@ -72,7 +63,15 @@ def normalizar_transcricao(texto: str) -> str:
         if repeticoes < 3 or len(tokens_norm) % tamanho:
             continue
         bloco = tokens_norm[:tamanho]
-        if bloco and all(tokens_norm[i:i + tamanho] == bloco for i in range(0, len(tokens_norm), tamanho)):
+        bloco_texto = " ".join(bloco).strip()
+        parece_wake = any(
+            SequenceMatcher(None, bloco_texto, variante).ratio() >= 0.78
+            for variante in _WAKE_VARIANTES
+        )
+        if parece_wake and bloco and all(
+            tokens_norm[i:i + tamanho] == bloco
+            for i in range(0, len(tokens_norm), tamanho)
+        ):
             limpo = " ".join(palavras[:tamanho])
             break
 
@@ -80,8 +79,6 @@ def normalizar_transcricao(texto: str) -> str:
     if not normalizado:
         return ""
 
-    # Recupera a frase de chamada quando o Whisper devolve distorções fonéticas muito conhecidas.
-    # O matching só olha para o começo do turno para não alterar o restante do comando.
     prefixo = " ".join(normalizado.split()[:4])
     melhor = (0.0, "")
     for variante in _WAKE_VARIANTES:
@@ -91,76 +88,35 @@ def normalizar_transcricao(texto: str) -> str:
     if melhor[0] >= 0.78:
         qtd = len(melhor[1].split())
         orig = limpo.split()
-        # Para variantes longas, consumimos exatamente o mesmo número de palavras.
         restante = " ".join(orig[qtd:]).strip(" ,.;:!?\t")
         return "Olá, Alfred" + (f" {restante}" if restante else "")
 
-    # Correções exatas de erros recorrentes observados no canal de voz.
     for variante in sorted(_WAKE_VARIANTES, key=len, reverse=True):
         if normalizado == variante or normalizado.startswith(variante + " "):
             qtd = len(variante.split())
             orig = limpo.split()
             restante = " ".join(orig[qtd:]).strip(" ,.;:!?\t")
             return "Olá, Alfred" + (f" {restante}" if restante else "")
-
     return limpo
 
 
-def status_voz() -> dict[str, Any]:
-    mods = {}
-    versoes = {}
-    for nome, modulo in {
-        "sounddevice": "sounddevice",
-        "numpy": "numpy",
-        "webrtcvad": "webrtcvad",
-        "av": "av",
-        "faster_whisper": "faster_whisper",
-        "piper": "piper",
-    }.items():
-        try:
-            mod = __import__(modulo)
-            mods[nome] = True
-            versoes[nome] = str(getattr(mod, "__version__", "desconhecida"))
-        except Exception:
-            mods[nome] = False
+def _parse_major(version: str) -> int:
+    return int(str(version).split(".", 1)[0])
 
-    av_compativel = False
-    av_versao = versoes.get("av", "")
-    av_erro = ""
-    if mods.get("av"):
-        try:
-            av_compativel = int(av_versao.split(".", 1)[0]) < 19
-            if not av_compativel:
-                av_erro = (
-                    f"PyAV {av_versao} é incompatível com faster-whisper 1.2.1; "
-                    "instale av==18.1.1."
-                )
-        except (ValueError, AttributeError):
-            av_erro = f"Versão do PyAV inválida ou desconhecida: {av_versao!r}."
-    else:
-        av_erro = "PyAV (módulo 'av') não está instalado."
 
-    stt_pronto = bool(mods.get("faster_whisper") and av_compativel)
-    stt_erro = av_erro
-    if not mods.get("faster_whisper"):
-        stt_erro = "faster-whisper não está instalado."
-    elif not av_compativel and not stt_erro:
-        stt_erro = "PyAV incompatível com faster-whisper 1.2.1."
-
+def _stt_config() -> dict[str, Any]:
+    device = os.environ.get("ALFRED_STT_DEVICE", "cpu")
+    compute = os.environ.get("ALFRED_STT_COMPUTE", "int8" if device == "cpu" else "float16")
     return {
-        "ok": True,
-        "stt": stt_pronto,
-        "stt_pronto": stt_pronto,
-        "stt_erro": stt_erro,
-        "tts": mods.get("piper", False) and Path(PIPER_MODEL).exists(),
-        "vad": mods.get("webrtcvad", False),
-        "microfone": mods.get("sounddevice", False),
-        "modelo_stt": MODELO_STT,
-        "modelo_tts": PIPER_MODEL,
-        "dependencias": mods,
-        "versoes": versoes,
-        "av_compativel": av_compativel,
-        "av_versao": av_versao,
+        "device": device,
+        "compute": compute,
+        "model": MODELO_STT,
+        "language": IDIOMA_STT,
+        "beam_size": max(1, int(os.environ.get("ALFRED_STT_BEAM_SIZE", "5"))),
+        "vad_silence_ms": max(80, int(os.environ.get("ALFRED_STT_VAD_SILENCE_MS", "160"))),
+        "vad_padding_ms": max(30, int(os.environ.get("ALFRED_STT_VAD_PADDING_MS", "300"))),
+        "initial_prompt": os.environ.get("ALFRED_STT_INITIAL_PROMPT", "Olá, Alfred."),
+        "hotwords": os.environ.get("ALFRED_STT_HOTWORDS", "Alfred, A.L.F.R.E.D."),
     }
 
 
@@ -170,61 +126,151 @@ class AlfredVoice:
         self.language = language
         self._stt = None
         self._tts = None
+        self._stt_error = ""
+        self._tts_error = ""
+        self._last_stt_info: dict[str, Any] = {}
+        self._last_tts_info: dict[str, Any] = {}
 
     def _load_stt(self):
         if self._stt is None:
             try:
                 import av
-                major_av = int(str(getattr(av, "__version__", "0")).split(".", 1)[0])
+                major_av = _parse_major(getattr(av, "__version__", "0"))
             except Exception as exc:
-                raise RuntimeError(
-                    "PyAV não está instalado ou não pôde ser carregado. "
-                    "Execute scripts/instalar_voz.py ou instale av==18.1.1."
-                ) from exc
-
+                self._stt_error = "PyAV não está instalado ou não pôde ser carregado. Instale av==18.1.1."
+                raise RuntimeError(self._stt_error) from exc
             if major_av >= 19:
                 av_versao = str(getattr(av, "__version__", "desconhecida"))
-                raise RuntimeError(
-                    f"PyAV {av_versao} é incompatível com faster-whisper 1.2.1: "
-                    "essa versão chama av.open(..., metadata_errors=...). "
-                    "Execute scripts/instalar_voz.py ou instale av==18.1.1 no ambiente do ALFRED."
+                self._stt_error = (
+                    f"PyAV {av_versao} é incompatível com faster-whisper 1.2.1; "
+                    "instale av==18.1.1."
                 )
-
-            from faster_whisper import WhisperModel
-            device = os.environ.get("ALFRED_STT_DEVICE", "cpu")
-            compute = os.environ.get(
-                "ALFRED_STT_COMPUTE",
-                "int8" if device == "cpu" else "float16",
-            )
-            self._stt = WhisperModel(
-                self.model_name,
-                device=device,
-                compute_type=compute,
-            )
+                raise RuntimeError(self._stt_error)
+            try:
+                from faster_whisper import WhisperModel
+                cfg = _stt_config()
+                self._stt = WhisperModel(self.model_name, device=cfg["device"], compute_type=cfg["compute"])
+                self._stt_error = ""
+            except Exception as exc:
+                self._stt_error = f"Falha ao carregar faster-whisper ({self.model_name}): {exc}"
+                raise RuntimeError(self._stt_error) from exc
         return self._stt
 
     def _load_tts(self):
         if self._tts is None:
-            from piper import PiperVoice
-            model_path = Path(PIPER_MODEL)
-            if not model_path.exists():
-                raise FileNotFoundError(
-                    f"Modelo Piper não encontrado: {model_path}. Execute scripts/instalar_voz.py."
-                )
-            self._tts = PiperVoice.load(str(model_path))
+            try:
+                from piper import PiperVoice
+                model_path = Path(PIPER_MODEL)
+                if not model_path.exists():
+                    raise FileNotFoundError(
+                        f"Modelo Piper não encontrado: {model_path}. Execute scripts/instalar_voz.py."
+                    )
+                self._tts = PiperVoice.load(str(model_path))
+                self._tts_error = ""
+            except Exception as exc:
+                self._tts_error = str(exc)
+                raise
         return self._tts
 
     def precarregar(self) -> None:
-        """Carrega STT/TTS uma vez para reduzir a latência do primeiro turno da chamada."""
         self._load_stt()
         self._load_tts()
+
+    def diagnosticar(self, carregar_modelos: bool = False) -> dict[str, Any]:
+        mods: dict[str, bool] = {}
+        versoes: dict[str, str] = {}
+        for nome, modulo in {
+            "sounddevice": "sounddevice",
+            "numpy": "numpy",
+            "webrtcvad": "webrtcvad",
+            "av": "av",
+            "faster_whisper": "faster_whisper",
+            "piper": "piper",
+            "openwakeword": "openwakeword",
+        }.items():
+            try:
+                mod = __import__(modulo)
+                mods[nome] = True
+                versoes[nome] = str(getattr(mod, "__version__", "desconhecida"))
+            except Exception:
+                mods[nome] = False
+
+        av_compativel = False
+        av_versao = versoes.get("av", "")
+        av_erro = ""
+        if mods.get("av"):
+            try:
+                av_compativel = _parse_major(av_versao) < 19
+                if not av_compativel:
+                    av_erro = f"PyAV {av_versao} incompatível; use av==18.1.1."
+            except Exception:
+                av_erro = f"Versão PyAV inválida: {av_versao!r}."
+        else:
+            av_erro = "PyAV (módulo 'av') não está instalado."
+
+        stt_pronto = bool(mods.get("faster_whisper") and av_compativel)
+        stt_erro = av_erro
+        if not mods.get("faster_whisper"):
+            stt_erro = "faster-whisper não está instalado."
+        elif carregar_modelos and stt_pronto:
+            try:
+                self._load_stt()
+                stt_pronto = True
+            except Exception as exc:
+                stt_pronto = False
+                stt_erro = str(exc)
+
+        tts_pronto = bool(mods.get("piper") and Path(PIPER_MODEL).exists())
+        tts_erro = ""
+        if carregar_modelos and tts_pronto:
+            try:
+                self._load_tts()
+            except Exception as exc:
+                tts_pronto = False
+                tts_erro = str(exc)
+        elif not Path(PIPER_MODEL).exists():
+            tts_erro = f"Modelo Piper não encontrado: {PIPER_MODEL}"
+
+        microfone = False
+        microfone_erro = ""
+        if mods.get("sounddevice"):
+            try:
+                import sounddevice as sd
+                devices = sd.query_devices()
+                microfone = any(float(d.get("max_input_channels", 0)) > 0 for d in devices)
+                if not microfone:
+                    microfone_erro = "Nenhum dispositivo de entrada disponível."
+            except Exception as exc:
+                microfone_erro = str(exc)
+                microfone = False
+        else:
+            microfone_erro = "sounddevice não está instalado."
+
+        return {
+            "ok": True,
+            "stt": stt_pronto,
+            "stt_pronto": stt_pronto,
+            "stt_erro": stt_erro,
+            "tts": tts_pronto,
+            "tts_erro": tts_erro,
+            "vad": mods.get("webrtcvad", False),
+            "microfone": microfone,
+            "microfone_erro": microfone_erro,
+            "modelo_stt": self.model_name,
+            "modelo_tts": PIPER_MODEL,
+            "config_stt": _stt_config(),
+            "dependencias": mods,
+            "versoes": versoes,
+            "av_compativel": av_compativel,
+            "av_versao": av_versao,
+            "wake_required": os.environ.get("ALFRED_VOICE_WAKE_REQUIRED", "0") == "1",
+        }
 
     def transcrever_audio(self, audio_bytes: bytes, suffix: str = ".wav") -> dict[str, Any]:
         if not audio_bytes:
             raise ValueError("Áudio vazio.")
         with tempfile.NamedTemporaryFile(
-            suffix=suffix if suffix.startswith(".") else ".wav",
-            delete=False,
+            suffix=suffix if suffix.startswith(".") else ".wav", delete=False
         ) as tmp:
             tmp.write(audio_bytes)
             path = tmp.name
@@ -232,68 +278,47 @@ class AlfredVoice:
         try:
             try:
                 import av
-                major_av = int(str(getattr(av, "__version__", "0")).split(".", 1)[0])
+                major_av = _parse_major(getattr(av, "__version__", "0"))
             except Exception as exc:
-                raise RuntimeError(
-                    "PyAV não está instalado ou não pôde ser carregado. "
-                    "Execute scripts/instalar_voz.py ou instale av==18.1.1."
-                ) from exc
-
+                raise RuntimeError("PyAV não está instalado ou não pôde ser carregado. Instale av==18.1.1.") from exc
             if major_av >= 19:
                 av_versao = str(getattr(av, "__version__", "desconhecida"))
-                raise RuntimeError(
-                    f"PyAV {av_versao} é incompatível com faster-whisper 1.2.1: "
-                    "essa versão chama av.open(..., metadata_errors=...). "
-                    "Execute scripts/instalar_voz.py ou instale av==18.1.1 no ambiente do ALFRED."
-                )
+                raise RuntimeError(f"PyAV {av_versao} incompatível com faster-whisper 1.2.1; use av==18.1.1.")
 
             model = self._load_stt()
-            device = os.environ.get("ALFRED_STT_DEVICE", "cpu")
-            compute = os.environ.get(
-                "ALFRED_STT_COMPUTE",
-                "int8" if device == "cpu" else "float16",
-            )
-            initial_prompt = os.environ.get(
-                "ALFRED_STT_INITIAL_PROMPT",
-                "Olá, Alfred.",
-            )
-            hotwords = os.environ.get(
-                "ALFRED_STT_HOTWORDS",
-                "Alfred, A.L.F.R.E.D.",
-            )
-            beam_size = max(1, int(os.environ.get("ALFRED_STT_BEAM_SIZE", "5")))
-            vad_silence = max(80, int(os.environ.get("ALFRED_STT_VAD_SILENCE_MS", "160")))
-            vad_padding = max(30, int(os.environ.get("ALFRED_STT_VAD_PADDING_MS", "300")))
-
+            cfg = _stt_config()
             segments, info = model.transcribe(
                 path,
                 language=self.language,
-                beam_size=beam_size,
-                best_of=beam_size,
+                beam_size=cfg["beam_size"],
+                best_of=cfg["beam_size"],
                 temperature=0.0,
                 compression_ratio_threshold=2.4,
                 log_prob_threshold=-1.0,
                 no_speech_threshold=0.55,
                 vad_filter=True,
                 vad_parameters={
-                    "min_silence_duration_ms": vad_silence,
-                    "speech_pad_ms": vad_padding,
+                    "min_silence_duration_ms": cfg["vad_silence_ms"],
+                    "speech_pad_ms": cfg["vad_padding_ms"],
                 },
                 condition_on_previous_text=False,
-                initial_prompt=initial_prompt,
-                hotwords=hotwords,
+                initial_prompt=cfg["initial_prompt"],
+                hotwords=cfg["hotwords"],
             )
             texto_bruto = " ".join(s.text.strip() for s in segments if s.text.strip()).strip()
             texto = normalizar_transcricao(texto_bruto)
+            self._last_stt_info = {
+                "duracao": round(time.perf_counter() - t0, 3),
+                "idioma": getattr(info, "language", self.language),
+                "texto_bruto": texto_bruto,
+                "texto": texto,
+                "modelo": self.model_name,
+            }
             return {
                 "ok": True,
-                "texto": texto,
-                "texto_bruto": texto_bruto,
-                "idioma": getattr(info, "language", self.language),
-                "modelo": self.model_name,
-                "dispositivo": device,
-                "compute": compute,
-                "duracao": round(time.perf_counter() - t0, 3),
+                **self._last_stt_info,
+                "dispositivo": cfg["device"],
+                "compute": cfg["compute"],
             }
         finally:
             try:
@@ -301,23 +326,47 @@ class AlfredVoice:
             except OSError:
                 pass
 
+    @staticmethod
+    def dividir_texto_tts(texto: str, max_chars: int = 260) -> list[str]:
+        partes = [p.strip() for p in re.split(r"(?<=[.!?;:])\s+", (texto or "").strip()) if p.strip()]
+        saida: list[str] = []
+        for parte in partes:
+            if len(parte) <= max_chars:
+                saida.append(parte)
+                continue
+            palavras = parte.split()
+            atual = ""
+            for palavra in palavras:
+                candidato = f"{atual} {palavra}".strip()
+                if atual and len(candidato) > max_chars:
+                    saida.append(atual)
+                    atual = palavra
+                else:
+                    atual = candidato
+            if atual:
+                saida.append(atual)
+        return saida or ([texto.strip()] if texto.strip() else [])
+
     def sintetizar(self, texto: str) -> bytes:
         frase = (texto or "").strip()
         if not frase:
             return b""
+        t0 = time.perf_counter()
         tts = self._load_tts()
         out = io.BytesIO()
-        # Piper 1.9.x espera um wave.Wave_write; BytesIO puro não possui
-        # setframerate()/setsampwidth()/setnchannels().
-        with wave.open(out, "wb") as wav:  # type: ignore[arg-type]
+        # Piper 1.9.x espera um wave.Wave_write; BytesIO puro causa setframerate().
+        with wave.open(out, "wb") as wav:
             tts.synthesize_wav(frase, wav)
+        self._last_tts_info = {"duracao": round(time.perf_counter() - t0, 3), "caracteres": len(frase)}
         return out.getvalue()
 
     def sintetizar_base64(self, texto: str) -> str:
         return base64.b64encode(self.sintetizar(texto)).decode("ascii")
 
+    def sintetizar_em_blocos(self, texto: str) -> list[bytes]:
+        return [self.sintetizar(parte) for parte in self.dividir_texto_tts(texto)]
+
     def reproduzir_audio(self, audio_wav: bytes, bloquear: bool = True) -> None:
-        """Reproduz WAV pelo dispositivo de saída usando o mesmo stack local de áudio."""
         if not audio_wav:
             return
         import sounddevice as sd
@@ -348,31 +397,21 @@ class AlfredVoice:
         max_segundos: float = 15.0,
         inicio_silencio_ms: int = 700,
         sample_rate: int = 16000,
-        pre_roll_ms: int = 220,
-        min_fala_ms: int = 160,
+        pre_roll_ms: int = 240,
+        min_fala_ms: int = 180,
     ) -> bytes:
-        """Grava um turno de fala e finaliza quando detecta silêncio.
-        O WebRTC VAD usa frames de 20 ms. Um pequeno pre-roll evita cortar o
-        começo das palavras quando a detecção de voz dispara algumas dezenas de
-        milissegundos depois do início real da fala.
-        """
         import sounddevice as sd
         import webrtcvad
         vad = webrtcvad.Vad(int(os.environ.get("ALFRED_VAD_AGRESSIVIDADE", "2")))
         frame_ms = 20
         frame_samples = sample_rate * frame_ms // 1000
         pre_roll = deque(maxlen=max(1, pre_roll_ms // frame_ms))
-        frames = []
+        frames: list[bytes] = []
         falando = False
         silencio = 0
         fala_ms = 0
         inicio = time.monotonic()
-        with sd.RawInputStream(
-            samplerate=sample_rate,
-            blocksize=frame_samples,
-            channels=1,
-            dtype="int16",
-        ) as stream:
+        with sd.RawInputStream(samplerate=sample_rate, blocksize=frame_samples, channels=1, dtype="int16") as stream:
             while time.monotonic() - inicio < max_segundos:
                 frame, _ = stream.read(frame_samples)
                 raw = bytes(frame)
@@ -400,3 +439,7 @@ class AlfredVoice:
             wav.setframerate(sample_rate)
             wav.writeframes(pcm)
         return out.getvalue()
+
+
+def status_voz() -> dict[str, Any]:
+    return AlfredVoice().diagnosticar(carregar_modelos=False)

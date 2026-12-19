@@ -1,142 +1,123 @@
-"""Registro formal de ferramentas do ALFRED.
+"""Tool Registry formal com governança por risco.
 
-Mantém compatibilidade com MAPA_FERRAMENTAS, mas fornece descrições e JSON Schema
-no formato esperado por APIs de tool-calling.
+Compatível com o contrato histórico do servidor (ToolRegistry(mapping),
+names() e all_descriptions()) e, ao mesmo tempo, oferece metadados de risco,
+origem e aprovação explícita para ações críticas.
 """
 from __future__ import annotations
 
 import inspect
-import types
-from dataclasses import asdict
-from typing import Any, Callable, Dict, Mapping, Optional, Union, get_args, get_origin
-
-from seguranca_alfred import NivelRisco, RISCO_FERRAMENTAS, ToolPermissionError, ToolSpec, pode_executar
-
-DESCRICOES: dict[str, str] = {
-    "pesquisar_e_aprofundar": "Pesquisa a web e lê as principais fontes públicas encontradas.",
-    "ler_pagina_web": "Lê uma página pública e extrai o conteúdo principal.",
-    "extrair_texto_html": "Extrai texto e metadados de HTML fornecido.",
-    "pesquisar_noticias_web": "Pesquisa notícias públicas recentes sobre um tema.",
-    "realizar_estudo_autonomo": "Executa uma etapa de estudo e pesquisa autônoma sobre um tema.",
-    "criar_arquivo": "Cria um arquivo dentro do projeto ALFRED.",
-    "executar_codigo_universal": "Executa código com a camada de sandbox/govenação do ALFRED.",
-    "executar_acao_administrativa": "Solicita uma ação administrativa usando UAC/pkexec/sudo.",
-    "status_elevacao_sistema": "Retorna o estado de elevação do sistema operacional.",
-    "preparar_voice_call_sessao": "Retorna o estado do pipeline local de voz.",
-    "inspecionar_arquitetura_sistema": "Inspeciona a arquitetura e módulos conhecidos do projeto.",
-}
+from dataclasses import dataclass
+from enum import Enum
+from typing import Any, Callable, Mapping
 
 
-def _schema_para_anotacao(annotation: Any) -> dict[str, Any]:
-    if annotation in (inspect._empty, Any):
-        return {"type": "string"}
-    origin = get_origin(annotation)
-    args = get_args(annotation)
-    if origin in (Union, types.UnionType):
-        nao_none = [a for a in args if a is not type(None)]
-        return _schema_para_anotacao(nao_none[0]) if len(nao_none) == 1 else {"type": "string"}
-    if origin in (list, tuple, set):
-        item = _schema_para_anotacao(args[0] if args else Any)
-        return {"type": "array", "items": item}
-    if origin is dict:
-        return {"type": "object", "additionalProperties": True}
-    if annotation is bool:
-        return {"type": "boolean"}
-    if annotation is int:
-        return {"type": "integer"}
-    if annotation is float:
-        return {"type": "number"}
-    if annotation in (dict,):
-        return {"type": "object", "additionalProperties": True}
-    if annotation in (list, tuple, set):
-        return {"type": "array", "items": {"type": "string"}}
-    return {"type": "string"}
+class RiskLevel(str, Enum):
+    SAFE = "safe"
+    CAUTION = "caution"
+    CRITICAL = "critical"
 
 
-def _json_schema_funcao(nome: str, handler: Callable[..., Any]) -> dict[str, Any]:
-    try:
-        sig = inspect.signature(handler)
-    except (TypeError, ValueError):
-        return {"type": "object", "properties": {}}
-    properties: dict[str, Any] = {}
-    required: list[str] = []
-    for param_name, param in sig.parameters.items():
-        if param.kind in (inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD):
-            continue
-        properties[param_name] = _schema_para_anotacao(param.annotation)
-        if param.default is inspect._empty:
-            required.append(param_name)
-    schema: dict[str, Any] = {"type": "object", "properties": properties, "additionalProperties": False}
-    if required:
-        schema["required"] = required
-    return schema
+@dataclass(frozen=True)
+class ToolSpec:
+    name: str
+    handler: Callable[..., Any]
+    risk: RiskLevel = RiskLevel.SAFE
+    description: str = ""
+    source: str = "core"
 
 
 class ToolRegistry:
-    def __init__(self, tools: Mapping[str, Callable[..., Any]]):
-        self._tools: Dict[str, ToolSpec] = {
-            str(name): ToolSpec(
-                name=str(name),
-                handler=handler,
-                risk=RISCO_FERRAMENTAS.get(str(name), NivelRisco.MEDIO),
-                description=DESCRICOES.get(str(name), inspect.getdoc(handler) or "Ferramenta do ALFRED."),
-            )
-            for name, handler in tools.items()
-        }
-        self._schemas: Dict[str, dict[str, Any]] = {
-            name: _json_schema_funcao(name, spec.handler) for name, spec in self._tools.items()
-        }
+    def __init__(self, mapping: Mapping[str, Callable[..., Any]] | None = None) -> None:
+        self._tools: dict[str, ToolSpec] = {}
+        if mapping:
+            self.register_map(mapping)
 
-    def names(self) -> list[str]:
-        return sorted(self._tools)
+    def register(
+        self,
+        name: str,
+        handler: Callable[..., Any],
+        risk: RiskLevel = RiskLevel.SAFE,
+        description: str = "",
+        source: str = "core",
+    ) -> ToolSpec:
+        if not name or not callable(handler):
+            raise ValueError("Ferramenta inválida: nome e handler são obrigatórios.")
+        doc = inspect.getdoc(handler) or ""
+        first_line = doc.splitlines()[0][:220] if doc.splitlines() else ""
+        spec = ToolSpec(
+            name=str(name),
+            handler=handler,
+            risk=RiskLevel(risk),
+            description=description or first_line,
+            source=source,
+        )
+        self._tools[spec.name] = spec
+        return spec
+
+    def register_map(
+        self,
+        mapping: Mapping[str, Callable[..., Any]],
+        source: str = "legacy",
+    ) -> None:
+        critical = {
+            "executar_acao_administrativa",
+            "executar_codigo_universal",
+            "executar_comando_sistema",
+            "executar_servico_domotica",
+        }
+        caution = {
+            "criar_arquivo",
+            "corrigir_codigo_com_ia",
+            "escrever_arquivo",
+            "excluir_arquivo",
+        }
+        for name, fn in mapping.items():
+            risk = (
+                RiskLevel.CRITICAL if name in critical
+                else RiskLevel.CAUTION if name in caution
+                else RiskLevel.SAFE
+            )
+            self.register(name, fn, risk=risk, source=source)
 
     def get(self, name: str) -> ToolSpec:
         if name not in self._tools:
-            raise KeyError(f"Ferramenta não encontrada: {name}")
+            raise KeyError(f"Ferramenta não registrada: {name}")
         return self._tools[name]
 
-    def describe(self, name: str) -> dict[str, Any]:
-        spec = self.get(name)
-        return {
-            "name": spec.name,
-            "description": spec.description,
-            "risk": int(spec.risk),
-            "risk_name": spec.risk.name,
-            "autonomous": spec.autonomous,
-            "parameters": self._schemas[name],
-        }
+    def names(self) -> list[str]:
+        """Contrato legado usado por /api/tools."""
+        return sorted(self._tools)
 
     def all_descriptions(self) -> list[dict[str, Any]]:
-        return [self.describe(name) for name in self.names()]
+        """Contrato legado usado por /api/tools, agora enriquecido com risco."""
+        return self.list_specs()
 
-    def ollama_tools(self) -> list[dict[str, Any]]:
-        """Retorna o catálogo no formato de function tools usado pelo Ollama."""
+    def list_specs(self) -> list[dict[str, Any]]:
         return [
             {
-                "type": "function",
-                "function": {
-                    "name": spec.name,
-                    "description": spec.description,
-                    "parameters": self._schemas[spec.name],
-                },
+                "name": s.name,
+                "risk": s.risk.value,
+                "description": s.description,
+                "source": s.source,
             }
-            for spec in (self._tools[n] for n in self.names())
+            for s in sorted(self._tools.values(), key=lambda item: item.name)
         ]
 
     def call(
         self,
         name: str,
-        argumentos: Optional[dict[str, Any]] = None,
-        *,
-        autonomia: int | None = None,
-        aprovado: bool = False,
+        params: dict[str, Any] | None = None,
+        approved: bool = False,
     ) -> Any:
         spec = self.get(name)
-        permitido, motivo = pode_executar(spec.name, autonomia=autonomia, aprovado=aprovado)
-        if not permitido:
-            raise ToolPermissionError(motivo)
-        args = argumentos if isinstance(argumentos, dict) else {}
-        return spec.handler(**args)
+        if spec.risk == RiskLevel.CRITICAL and not approved:
+            raise PermissionError(f"Ação crítica bloqueada sem aprovação: {name}")
+        return spec.handler(**(params or {}))
 
-    def risk_map(self) -> dict[str, int]:
-        return {name: int(spec.risk) for name, spec in self._tools.items()}
+
+_REGISTRY = ToolRegistry()
+
+
+def get_tool_registry() -> ToolRegistry:
+    return _REGISTRY
