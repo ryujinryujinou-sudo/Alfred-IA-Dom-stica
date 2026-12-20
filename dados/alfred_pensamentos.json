@@ -548,5 +548,35 @@
     "data": "19/12/2026 16:21:32",
     "titulo": "Estudo Neural: otimizacao de memoria e concorrencia em Python",
     "detalhes": "Investigando otimizacao de memoria e concorrencia em Python para o NETRUNNER OS."
+  },
+  {
+    "id": 82,
+    "data": "20/12/2026 00:02:44",
+    "titulo": "Estudo Neural: otimizacao de memoria e concorrencia em Python",
+    "detalhes": "Investigando otimizacao de memoria e concorrencia em Python para o NETRUNNER OS."
+  },
+  {
+    "id": 83,
+    "data": "20/12/2026 00:17:50",
+    "titulo": "Estudo Neural: historia da computacao e criptografia moderna",
+    "detalhes": "Investigando historia da computacao e criptografia moderna para o NETRUNNER OS."
+  },
+  {
+    "id": 84,
+    "data": "20/12/2026 00:32:53",
+    "titulo": "Estudo Neural: seguranca cibernetica e protocolos de rede",
+    "detalhes": "Investigando seguranca cibernetica e protocolos de rede para o NETRUNNER OS."
+  },
+  {
+    "id": 85,
+    "data": "20/12/2026 00:33:24",
+    "titulo": "Estudo Neural: historia da computacao e criptografia moderna",
+    "detalhes": "Investigando historia da computacao e criptografia moderna para o NETRUNNER OS."
+  },
+  {
+    "id": 86,
+    "data": "20/12/2026 00:47:59",
+    "titulo": "Estudo Neural: boas praticas de engenharia de software e refatoracao em Python",
+    "detalhes": "Investigando boas praticas de engenharia de software e refatoracao em Python para o NETRUNNER OS."
   }
 ]

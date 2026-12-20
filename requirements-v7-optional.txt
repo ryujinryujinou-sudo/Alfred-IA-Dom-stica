@@ -1,3 +1,0 @@
-# Opcional: habilita wake-word acústico local via openWakeWord.
-# O projeto continua funcional sem esta dependência usando o fallback semântico.
-openwakeword==0.6.0

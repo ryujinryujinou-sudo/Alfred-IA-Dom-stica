@@ -1,6 +1,0 @@
-NETRUNNER OS v7.0
-Codename: Conversational Agent Runtime
-Base: NETRUNNER OS v6 Agent Runtime Foundation
-New capability tools added: yes
-Mandatory new dependencies: none
-Optional wake-word dependency: openwakeword==0.6.0

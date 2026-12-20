@@ -40,9 +40,14 @@ class AlfredAgentRuntime:
             self.tools.register_map(MAPA_FERRAMENTAS_V7, source="v7")
         except Exception:
             pass
+        try:
+            from v8_tools import MAPA_FERRAMENTAS_V8
+            self.tools.register_map(MAPA_FERRAMENTAS_V8, source="v8")
+        except Exception:
+            pass
         self.automation.start()
         self._bootstrapped = True
-        self.events.publish("AgentRuntimeReady", origem="agent_runtime", version="7.0", tools=len(self.tools.list_specs()))
+        self.events.publish("AgentRuntimeReady", origem="agent_runtime", version="8.0", tools=len(self.tools.list_specs()))
 
     def state(self, estado: str, **details: Any) -> dict[str, Any]:
         return self.events.publish("AgentStateChanged", origem="agent_runtime", estado=estado, **details)
@@ -80,7 +85,7 @@ class AlfredAgentRuntime:
 
     def status(self) -> dict[str, Any]:
         return {
-            "runtime": "ALFRED Agent Runtime v7",
+            "runtime": "ALFRED Agent Runtime v8",
             "tools": self.tools.list_specs(),
             "memoria": self.memory_agent.status(),
             "automacoes": self.automation.status(),

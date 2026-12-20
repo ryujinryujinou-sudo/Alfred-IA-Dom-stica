@@ -1,6 +1,7 @@
-"""Sessão de voz contínua do NETRUNNER OS v7.
+"""Sessão de voz conversacional do NETRUNNER OS.
 
-Inclui captura VAD, wake-word acústico opcional e barge-in durante TTS.
+v8: captura por turno com detecção explícita de início/fim da fala,
+janela máxima configurável, e barge-in durante TTS.
 """
 from __future__ import annotations
 
@@ -38,11 +39,12 @@ class VoiceSession:
         return self.engine.gravar_ate_silencio(sample_rate=self.sample_rate, **kwargs)
 
     def wait_for_wake_or_speech(self, wake_controller=None, require_wake: bool = False,
-                                max_segundos: float = 14.0, inicio_silencio_ms: int = 850) -> bytes:
-        """Modo acústico quando um modelo openWakeWord está configurado.
+                                max_segundos: float = 15.0, inicio_silencio_ms: int = 700) -> bytes:
+        """Aguarda uma fala real e fecha o turno após silêncio sustentado.
 
-        Sem modelo acústico, cai para a captura VAD tradicional; a verificação semântica
-        do wake-word acontece depois do STT, preservando compatibilidade.
+        ``max_segundos`` é o limite TOTAL do turno; não é um atraso após a pessoa
+        terminar de falar. O fim normal ocorre em ~0,7–1,0 s de silêncio e o
+        limite de 15 s evita que ruídos mantenham o canal preso indefinidamente.
         """
         if not (require_wake and wake_controller and wake_controller.acoustic.enabled):
             return self.record_turn(
@@ -71,9 +73,9 @@ class VoiceSession:
         falando = False
         silencio = 0
         fala_ms = 0
+        consecutive_speech = 0
         wake_buffer = bytearray()
         inicio = time.monotonic()
-        wake_detected = False
         with sd.RawInputStream(samplerate=self.sample_rate, blocksize=frame_samples, channels=1, dtype="int16") as stream:
             while time.monotonic() - inicio < max_segundos and not self.stop_event.is_set():
                 frame, _ = stream.read(frame_samples)
@@ -84,19 +86,20 @@ class VoiceSession:
                     janela = bytes(wake_buffer[-wake_frame_samples * 2:])
                     hit, _score = wake_controller.acoustic.predict(janela)
                     if hit:
-                        wake_detected = True
                         frames.extend(pre_roll)
-                        falando = False
+                        falando = True
                         silencio = 0
-                if not wake_detected:
+                if not falando:
                     continue
                 speech = vad.is_speech(raw, self.sample_rate)
                 if speech:
-                    falando = True
+                    consecutive_speech += 1
                     fala_ms += frame_ms
                     silencio = 0
-                    frames.append(raw)
-                elif falando:
+                    if consecutive_speech >= 2:
+                        frames.append(raw)
+                else:
+                    consecutive_speech = 0
                     frames.append(raw)
                     silencio += frame_ms
                     if silencio >= inicio_silencio_ms and fala_ms >= 180:
@@ -153,7 +156,11 @@ class VoiceSession:
             samples = samples.reshape(-1, channels)
         self._interrupt_event.clear()
         self._playing = True
-        self._monitor_thread = threading.Thread(target=self._monitor_barge_in, args=(min_speech_ms, rms_threshold, frame_ms), daemon=True)
+        self._monitor_thread = threading.Thread(
+            target=self._monitor_barge_in,
+            args=(min_speech_ms, rms_threshold, frame_ms),
+            daemon=True,
+        )
         self._monitor_thread.start()
         interrupted = False
         try:
@@ -176,7 +183,10 @@ class VoiceSession:
         return interrupted
 
     def speak_blocks(self, texto: str, on_interrupt: Callable[[], None] | None = None) -> bool:
-        for bloco in self.engine.dividir_texto_tts(texto):
+        # Blocos menores reduzem o tempo até a primeira fala do ALFRED.
+        max_chars = max(120, int(os.environ.get("ALFRED_TTS_MAX_CHARS", "180")))
+        blocos = self.engine.dividir_texto_tts(texto, max_chars=max_chars)
+        for bloco in blocos:
             if self.stop_event.is_set():
                 return False
             audio = self.engine.sintetizar(bloco)

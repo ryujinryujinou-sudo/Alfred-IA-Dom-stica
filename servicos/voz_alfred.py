@@ -130,6 +130,7 @@ class AlfredVoice:
         self._tts_error = ""
         self._last_stt_info: dict[str, Any] = {}
         self._last_tts_info: dict[str, Any] = {}
+        self._last_capture_info: dict[str, Any] = {}
 
     def _load_stt(self):
         if self._stt is None:
@@ -259,6 +260,7 @@ class AlfredVoice:
             "modelo_stt": self.model_name,
             "modelo_tts": PIPER_MODEL,
             "config_stt": _stt_config(),
+            "captura": self._last_capture_info,
             "dependencias": mods,
             "versoes": versoes,
             "av_compativel": av_compativel,
@@ -399,38 +401,89 @@ class AlfredVoice:
         sample_rate: int = 16000,
         pre_roll_ms: int = 240,
         min_fala_ms: int = 180,
+        calibracao_ms: int = 240,
+        onset_frames: int = 2,
     ) -> bytes:
+        """Detecta começo/fim da fala com janela curta e limite absoluto de turno.
+
+        O padrão não fica 15 s aguardando depois do usuário terminar. O turno
+        termina assim que há silêncio sustentado; 15 s é apenas o teto de segurança.
+        """
         import sounddevice as sd
         import webrtcvad
-        vad = webrtcvad.Vad(int(os.environ.get("ALFRED_VAD_AGRESSIVIDADE", "2")))
+
+        agressividade = int(os.environ.get("ALFRED_VAD_AGRESSIVIDADE", "2"))
+        vad = webrtcvad.Vad(max(0, min(3, agressividade)))
         frame_ms = 20
         frame_samples = sample_rate * frame_ms // 1000
         pre_roll = deque(maxlen=max(1, pre_roll_ms // frame_ms))
         frames: list[bytes] = []
         falando = False
-        silencio = 0
+        silencio_ms = 0
         fala_ms = 0
+        fala_consecutiva = 0
         inicio = time.monotonic()
-        with sd.RawInputStream(samplerate=sample_rate, blocksize=frame_samples, channels=1, dtype="int16") as stream:
-            while time.monotonic() - inicio < max_segundos:
+        calibracao_frames = max(1, calibracao_ms // frame_ms)
+        rms_samples: list[float] = []
+
+        env_rms = float(os.environ.get("ALFRED_VAD_RMS_THRESHOLD", "0"))
+        ganho_ruido = float(os.environ.get("ALFRED_VAD_RUIDO_FATOR", "2.2"))
+
+        with sd.RawInputStream(
+            samplerate=sample_rate,
+            blocksize=frame_samples,
+            channels=1,
+            dtype="int16",
+        ) as stream:
+            while time.monotonic() - inicio < max(1.0, float(max_segundos)):
                 frame, _ = stream.read(frame_samples)
                 raw = bytes(frame)
-                speech = vad.is_speech(raw, sample_rate)
-                if speech:
-                    if not falando:
-                        frames.extend(pre_roll)
-                    falando = True
-                    fala_ms += frame_ms
-                    silencio = 0
-                    frames.append(raw)
-                elif falando:
-                    frames.append(raw)
-                    silencio += frame_ms
-                    if silencio >= inicio_silencio_ms and fala_ms >= min_fala_ms:
-                        break
                 pre_roll.append(raw)
+
+                samples = np.frombuffer(raw, dtype=np.int16).astype(np.float32)
+                rms = float(np.sqrt(np.mean(np.square(samples))) if samples.size else 0.0)
+                if len(rms_samples) < calibracao_frames and not falando:
+                    rms_samples.append(rms)
+                    continue
+
+                if env_rms > 0:
+                    rms_threshold = env_rms
+                else:
+                    baseline = float(np.median(rms_samples)) if rms_samples else 0.0
+                    rms_threshold = max(250.0, baseline * ganho_ruido)
+
+                vad_speech = vad.is_speech(raw, sample_rate)
+                speech = bool(vad_speech and rms >= rms_threshold)
+
+                if speech:
+                    fala_consecutiva += 1
+                    silencio_ms = 0
+                    if not falando and fala_consecutiva >= max(1, onset_frames):
+                        falando = True
+                        frames.extend(pre_roll)
+                    if falando:
+                        fala_ms += frame_ms
+                        frames.append(raw)
+                elif falando:
+                    fala_consecutiva = 0
+                    frames.append(raw)
+                    silencio_ms += frame_ms
+                    if silencio_ms >= max(320, int(inicio_silencio_ms)) and fala_ms >= min_fala_ms:
+                        break
+                else:
+                    fala_consecutiva = 0
+
+        duracao_captura = time.monotonic() - inicio
+        self._last_capture_info = {
+            "duracao_s": round(duracao_captura, 3),
+            "fala_ms": fala_ms,
+            "silencio_fim_ms": int(inicio_silencio_ms),
+            "max_turn_s": float(max_segundos),
+            "amostras_ruido": len(rms_samples),
+        }
         if fala_ms < min_fala_ms:
             return b""
+
         pcm = b"".join(frames)
         out = io.BytesIO()
         with wave.open(out, "wb") as wav:

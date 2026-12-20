@@ -118,5 +118,25 @@
     "canal": "pc",
     "entregue_telegram": false,
     "entregue_pc": true
+  },
+  {
+    "id": 13,
+    "data_hora": "20/12/2026 00:26:05",
+    "categoria": "Resposta Concluida",
+    "titulo": "Resposta finalizada (245.65s)",
+    "mensagem": "Boa noite! Aqui estão algumas sugestões de tópicos para você estudar:  1. Inteligência Artificial e Machine Learning 2. Computação Quântica 3. Blockchain e Criptomoedas 4. Realidad",
+    "canal": "pc",
+    "entregue_telegram": false,
+    "entregue_pc": true
+  },
+  {
+    "id": 14,
+    "data_hora": "20/12/2026 00:31:53",
+    "categoria": "Resposta Concluida",
+    "titulo": "Resposta finalizada (248.15s)",
+    "mensagem": "Peço desculpas pela confusão anterior. Como um assistente de inteligência artificial, eu não tenho a capacidade de navegar na internet ou realizar pesquisas. Minhas respostas são b",
+    "canal": "pc",
+    "entregue_telegram": false,
+    "entregue_pc": true
   }
 ]

@@ -845,5 +845,40 @@
     "categoria": "Autoestudo",
     "titulo": "Estudo: otimizacao de memoria e concorrencia em Python",
     "conteudo": "Resultados da Web:\n1. Otimização em Python: Técnicas para Código Mais Rápido\n   May 17, 2026 · Aprenda profiling, memoização, otimização de loops, extensões em C e concorrência para acelerar programas Python.\n   URL: https://universopython.com/blog/otimizacao-python-tecnicas-codigo-rapido\n2. Monitoring Memory Usage of a Running Python Program\n   Jul 23, 2025 · Monitoring Memory Usage Using Tracemalloc Tracemalloc is a library module that traces every memory block in Python. The tracing starts by"
+  },
+  {
+    "id": 144,
+    "data": "20/12/2026 00:02:50",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: otimizacao de memoria e concorrencia em Python",
+    "conteudo": "Resultados da Web:\n1. Otimização em Python: Técnicas para Código Mais Rápido\n   May 17, 2026 · Aprenda profiling, memoização, otimização de loops, extensões em C e concorrência para acelerar programas Python.\n   URL: https://universopython.com/blog/otimizacao-python-tecnicas-codigo-rapido\n2. Monitoring Memory Usage of a Running Python Program\n   Jul 23, 2025 · Monitoring Memory Usage Using Tracemalloc Tracemalloc is a library module that traces every memory block in Python. The tracing starts by"
+  },
+  {
+    "id": 145,
+    "data": "20/12/2026 00:17:53",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: historia da computacao e criptografia moderna",
+    "conteudo": "Resultados da Web:\n1. História da criptografia – Wikipédia, a enciclopédia livre\n   October 5, 2026 - A era da criptografia moderna começa realmente com Claude Shannon, indiscutivelmente o pai da criptografia matemática, com o trabalho que ele fez durante a Segunda Guerra…\n   URL: /go/v1/Af7wQskPX8t-aydIrAFbFLd_RCjur4Uc3qF5-dbAgHDGpxuqSbKdrob_44QGQEeG9OqYpvcwZMiVD4kDbRy51Pp1dePiYJx7s2KV4OMV5ktZaMZLr3gdioyx5ast5R9sXqYQ_UH3W2Ur1V3spX_bBAWshK6ykY70b5ntO2wikn2R-eetkHVRnLVtPbzj5a9MH9rmOBERduqUFm5OrdW"
+  },
+  {
+    "id": 146,
+    "data": "20/12/2026 00:32:56",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: seguranca cibernetica e protocolos de rede",
+    "conteudo": "Resultados da Web:\n1. 10 protocolos de redes para cibersegurança | Blog IBSEC\n   March 15, 2024 - A seguir estão alguns dos protocolos de redes para cibersegurança mais comuns. TLS/ SSL (Transport Layer Security/ Secure Sockets Layer)\n   URL: /go/v1/AS4rCxKRA1qTaydMMAHVEY238dmbHQo6glevMVOggKre3LuI1Q2rYBdVmhu16S2RfPMWYzvJRlfCoufUPSsOhhm_ZfKU6L0KlEfGqbWfsAODLXeAbiVaWclzMhGa61Ng9kMnLsoNEn4_M19aNwV0kcET5hSfjUh91OIfxZLV2JHKEj_bL-lfMmV-kLPFH3ZWgLhveh9P8wfqn4i9w66kfKhUMiysCpdJKkKtfRuP9m2ijgM\n2. Seguran"
+  },
+  {
+    "id": 147,
+    "data": "20/12/2026 00:33:30",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: historia da computacao e criptografia moderna",
+    "conteudo": "Resultados da Web:\n1. História da criptografia – Wikipédia, a enciclopédia livre\n   A era da criptografia moderna começa realmente com Claude Shannon, indiscutivelmente o pai da criptografia matemática, com o trabalho que ele fez durante a Segunda Guerra Mundial sobre a segurança das comunicações.\n   URL: https://pt.wikipedia.org/wiki/História_da_criptografia\n2. Criptografia – Wikipédia, a enciclopédia livre\n   Desde o desenvolvimento das máquinas de cifrar de rotor na Primeira Guerra Mundial e "
+  },
+  {
+    "id": 148,
+    "data": "20/12/2026 00:48:03",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: boas praticas de engenharia de software e refatoracao em Python",
+    "conteudo": "Resultados da Web:\n1. Refatoração: boas práticas e automação :: Python Brasil 2022 :: pretalx\n   nível da Python, e.g. usar compreensões de lista · nível da biblioteca, e.g. utilizar as funções mais apropriadas da NumPy\n   URL: /go/v1/AcsnBxPm119waydP8AHD6zhpp8y43cjJuvI0aIbbgG-xdSh-_oajfbctov-uF0abzKbvD8Ou8VQG4Lga50T_e2UvA0LPHNr3nl6I1HDyomd7iKWnRwv0enI3wYre0EhdMPzFPUKPh1L9KOCA5yAwH4B1vxeZF3WgYJzhDSHClQvBDQGwAFQ9Hn--vb2sEX6atSgwwYpbkO1fxuXFz7zSOyUyMIqvBg\n2. Refatoração de software: código limpo e"
   }
 ]
