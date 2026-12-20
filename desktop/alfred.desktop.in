@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=ALFRED // NETRUNNER OS
+GenericName=IA Doméstica Autônoma
+Comment=Assistente local com voz, automação e ferramentas
+Exec=@ROOT@/scripts/alfred-ui.sh
+Icon=@ROOT@/desktop/alfred.svg
+Terminal=false
+Categories=Utility;Office;
+StartupNotify=true

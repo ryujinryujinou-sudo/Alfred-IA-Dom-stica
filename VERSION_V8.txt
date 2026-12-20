@@ -1,3 +1,0 @@
-NETRUNNER OS v8.0
-Codename: Voice Core 2.0
-Focus: turn detection, VAD noise gating, low-latency fast path, model keep-alive, latency diagnostics.

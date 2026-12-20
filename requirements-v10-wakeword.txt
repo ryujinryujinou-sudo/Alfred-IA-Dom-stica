@@ -1,0 +1,3 @@
+# Opcional: wake-word acústico em background.
+# Instale somente se você possuir um modelo customizado para "Alfred".
+openwakeword==0.6.0

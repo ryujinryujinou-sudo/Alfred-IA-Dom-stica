@@ -1,0 +1,21 @@
+[Unit]
+Description=ALFRED // NETRUNNER OS background agent
+After=graphical-session.target
+Wants=graphical-session.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Documentos/Alfred
+ExecStart=%h/Documentos/Alfred/.venv/bin/python %h/Documentos/Alfred/app/alfred_daemon.py
+Restart=on-failure
+RestartSec=3
+Nice=10
+CPUWeight=15
+IOWeight=10
+MemoryHigh=768M
+MemoryMax=1536M
+Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=-%h/Documentos/Alfred/.env
+
+[Install]
+WantedBy=default.target

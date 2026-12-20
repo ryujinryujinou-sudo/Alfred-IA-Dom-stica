@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<rect x="4" y="4" width="120" height="120" rx="20" fill="#090A0F" stroke="#00F0FF" stroke-width="4"/>
+<circle cx="64" cy="56" r="30" fill="#11131D" stroke="#FCEE0A" stroke-width="3"/>
+<circle cx="52" cy="52" r="5" fill="#00F0FF"/>
+<circle cx="76" cy="52" r="5" fill="#00F0FF"/>
+<path d="M45 70 Q64 82 83 70" fill="none" stroke="#FF003C" stroke-width="4" stroke-linecap="round"/>
+<text x="64" y="108" text-anchor="middle" font-family="monospace" font-size="15" font-weight="700" fill="#00FF9F">ALFRED</text>
+</svg>
