@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=ALFRED — Configuração inicial
+Comment=Instalar wake-word e configurar o agente residente
+Exec=@ROOT@/scripts/configurar_alfred_v11.sh
+Icon=@ROOT@/desktop/alfred.svg
+Terminal=false
+Categories=Utility;Settings;
+NoDisplay=false

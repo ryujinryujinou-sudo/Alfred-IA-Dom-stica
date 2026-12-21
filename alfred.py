@@ -30,6 +30,7 @@ from personalidade import (
     obter_prompt_personalidade,
 )
 from multitarefa_alfred_2 import OrquestradorMultitarefaAlfred
+from nucleo.roteador_capacidades import executar_capacidade
 from runtime_alfred import AlfredRuntime
 from notificacao_alfred import (
     ARQUIVO_NOTIFICACOES,
@@ -162,6 +163,31 @@ def responder_alfred(mensagem: str, timeout_segundos: float = 90.0) -> str:
     texto = (mensagem or "").strip()
     if not texto:
         return "Comando vazio recebido."
+
+    # # NETRUNNER OS v12.5 :: capability-routing-hotfix :: responder
+    try:
+        capability = executar_capacidade(texto, origem="gui")
+    except Exception:
+        capability = {"handled": False}
+    if capability.get("handled"):
+        resposta_cap = str(capability.get("resposta") or capability.get("erro") or "Operação concluída.").strip()
+        if _INSTANCIA_APP is not None:
+            try:
+                with _INSTANCIA_APP._lock_chat:
+                    if not isinstance(_INSTANCIA_APP.historico, list) or not _INSTANCIA_APP.historico:
+                        _INSTANCIA_APP.historico = [_montar_system_prompt_com_personalidade()]
+                    _INSTANCIA_APP.historico.append({"role": "user", "content": texto})
+                    _INSTANCIA_APP.historico.append({"role": "assistant", "content": resposta_cap})
+                try:
+                    _INSTANCIA_APP.after(0, _INSTANCIA_APP._append_chat, f"ALFRED > {resposta_cap}\n\n")
+                except Exception:
+                    pass
+            except Exception:
+                pass
+        if not capability.get("ok", False):
+            raise RuntimeError(str(capability.get("erro") or resposta_cap))
+        return resposta_cap
+
     registrar_interacao_personalidade(texto)
     # Pedidos de estudo/pesquisa com deadline viram missões autônomas; o prazo é
     # um limite real para concluir o trabalho, não apenas um lembrete.
@@ -1270,10 +1296,20 @@ class AlfredApp(ctk.CTk):
 
             while self._voice_call_stop is not None and not self._voice_call_stop.is_set():
                 self._set_voice_status("OUVINDO...", CP_GREEN)
+                max_turn_s = float(os.environ.get(
+                    "ALFRED_VOICE_MAX_TURN_S",
+                    os.environ.get("ALFRED_VOICE_MAX_TURNO", "15"),
+                ))
+                end_silence_ms = int(os.environ.get(
+                    "ALFRED_VOICE_END_SILENCE_MS",
+                    os.environ.get("ALFRED_VOICE_SILENCIO_MS", "650"),
+                ))
+                min_speech_ms = int(os.environ.get("ALFRED_VOICE_MIN_SPEECH_MS", "180"))
                 audio_in = engine.gravar_ate_silencio(
-                    max_segundos=float(os.environ.get("ALFRED_VOICE_MAX_TURNO", "14")),
-                    inicio_silencio_ms=int(os.environ.get("ALFRED_VOICE_SILENCIO_MS", "850")),
+                    max_segundos=max(3.0, min(max_turn_s, 30.0)),
+                    inicio_silencio_ms=max(320, min(end_silence_ms, 2000)),
                     sample_rate=16000,
+                    min_fala_ms=max(80, min(min_speech_ms, 1000)),
                 )
                 if self._voice_call_stop.is_set():
                     break
@@ -1283,6 +1319,12 @@ class AlfredApp(ctk.CTk):
                 self._set_voice_status("TRANSCRIBINDO...", CP_CYAN)
                 stt = engine.transcrever_audio(audio_in, suffix=".wav")
                 texto = str(stt.get("texto") or "").strip()
+                if texto:
+                    try:
+                        from idioma_alfred import normalizar_comando_ptbr
+                        texto = normalizar_comando_ptbr(texto, remover_wake=True)
+                    except Exception:
+                        pass
                 if not texto:
                     self._set_voice_status("NÃO ENTENDI // TENTE NOVAMENTE", CP_YELLOW)
                     continue
@@ -1291,7 +1333,8 @@ class AlfredApp(ctk.CTk):
                 if self._voice_call_stop.is_set():
                     break
                 self._set_voice_status("ALFRED PROCESSANDO...", CP_YELLOW)
-                resposta = responder_alfred(texto, timeout_segundos=90.0)
+                timeout_resposta = float(os.environ.get("ALFRED_VOICE_CHAT_TIMEOUT_S", "60"))
+                resposta = responder_alfred(texto, timeout_segundos=max(10.0, min(timeout_resposta, 180.0)))
                 resposta = str(resposta or "").strip()
                 if not resposta:
                     resposta = "Não encontrei uma resposta para esse comando."
@@ -1330,6 +1373,11 @@ class AlfredApp(ctk.CTk):
         if janela is not None:
             try:
                 janela.destroy()
+            except Exception:
+                pass
+        if os.environ.get("ALFRED_VOICE_ONLY") == "1":
+            try:
+                self.after(120, self.destroy)
             except Exception:
                 pass
 
@@ -1416,4 +1464,18 @@ class AlfredApp(ctk.CTk):
 if __name__ == "__main__":
     if _adquirir_trava_instancia_unica():
         app = AlfredApp()
+        # NETRUNNER OS v12.3 :: auto voice UI
+        if os.environ.get("ALFRED_AUTO_VOICE_CALL") == "1":
+            def _auto_voice_call() -> None:
+                try:
+                    app._preparar_voice_call()
+                    if os.environ.get("ALFRED_VOICE_ONLY") == "1":
+                        try:
+                            app.after(100, app.iconify)
+                        except Exception:
+                            pass
+                except Exception as exc:
+                    print(f"[ALFRED] Falha ao abrir Voice Call automático: {exc}")
+            delay_ms = max(100, int(os.environ.get("ALFRED_VOICE_START_DELAY_MS", "450")))
+            app.after(delay_ms, _auto_voice_call)
         app.mainloop()

@@ -880,5 +880,26 @@
     "categoria": "Autoestudo",
     "titulo": "Estudo: boas praticas de engenharia de software e refatoracao em Python",
     "conteudo": "Resultados da Web:\n1. Refatoração: boas práticas e automação :: Python Brasil 2022 :: pretalx\n   nível da Python, e.g. usar compreensões de lista · nível da biblioteca, e.g. utilizar as funções mais apropriadas da NumPy\n   URL: /go/v1/AcsnBxPm119waydP8AHD6zhpp8y43cjJuvI0aIbbgG-xdSh-_oajfbctov-uF0abzKbvD8Ou8VQG4Lga50T_e2UvA0LPHNr3nl6I1HDyomd7iKWnRwv0enI3wYre0EhdMPzFPUKPh1L9KOCA5yAwH4B1vxeZF3WgYJzhDSHClQvBDQGwAFQ9Hn--vb2sEX6atSgwwYpbkO1fxuXFz7zSOyUyMIqvBg\n2. Refatoração de software: código limpo e"
+  },
+  {
+    "id": 149,
+    "data": "20/12/2026 15:05:12",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: otimizacao de memoria e concorrencia em Python",
+    "conteudo": "Resultados da Web:\n1. Otimização em Python: Técnicas para Código Mais Rápido\n   May 17, 2026 · Aprenda profiling, memoização, otimização de loops, extensões em C e concorrência para acelerar programas Python.\n   URL: https://universopython.com/blog/otimizacao-python-tecnicas-codigo-rapido\n2. Monitoring Memory Usage of a Running Python Program\n   Jul 23, 2025 · Monitoring Memory Usage Using Tracemalloc Tracemalloc is a library module that traces every memory block in Python. The tracing starts by"
+  },
+  {
+    "id": 150,
+    "data": "20/12/2026 15:33:45",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: arquitetura de agentes de IA locais e tool calling",
+    "conteudo": "Resultados da Web:\n1. Como criar um agente de IA com tool calling (guia prático)\n   Jul 13, 2026 · Aprenda o que é um agente de IA e como o tool calling (function calling) permite que ele consulte dados e execute ações reais — com um exemplo passo a passo.\n   URL: https://eroncavalcante.com/2026/07/13/agente-de-ia-tool-calling/\n2. Arquitetura de Agentes Autônomos com Tool Calling: Padrões ...\n   Aug 25, 2026 · Guia arquitetural completo sobre agentes autônomos de IA: comparação entre ReAct e Ref"
+  },
+  {
+    "id": 151,
+    "data": "20/12/2026 15:36:24",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: boas praticas de engenharia de software e refatoracao em Python",
+    "conteudo": "Resultados da Web:\n1. Boas Práticas, Testes e Otimização de Código Python para ...\n   Jun 11, 2026 · Refatorar é melhorar o código sem mudar seu comportamento. A principal técnica para loops em Python é a List Comprehension: [numero * 2 for numero in lista if numero > 10] substitui cinco linhas de loop, append e condicional por uma linha clara e eficiente.\n   URL: https://www.dio.me/articles/boas-praticas-testes-e-otimizacao-de-codigo-python-para-projetos-profissionais-6df28ff78bb1\n2. Guia práti"
   }
 ]

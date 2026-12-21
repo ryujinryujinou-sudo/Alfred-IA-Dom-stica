@@ -70,3 +70,7 @@ O token é armazenado localmente em `dados/email/token.json` e não deve ser ver
 
 ## Política de administrador
 O serviço não é root. A ferramenta `executar_acao_administrativa` continua submetida à governança existente. A v10 adiciona apenas um status/roteador seguro; não cria um sudoers amplo.
+
+
+## v11.1 — correção Python 3.12
+O instalador do wake-word não depende mais de `tflite-runtime`; usa `ai-edge-litert` com a árvore upstream atual do openWakeWord e mantém ONNX Runtime disponível.

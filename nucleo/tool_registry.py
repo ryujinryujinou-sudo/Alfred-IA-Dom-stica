@@ -1,15 +1,15 @@
-"""Tool Registry formal com governança por risco.
+"""Registro de ferramentas do ALFRED, com schemas Ollama e governança.
 
-Compatível com o contrato histórico do servidor (ToolRegistry(mapping),
-names() e all_descriptions()) e, ao mesmo tempo, oferece metadados de risco,
-origem e aprovação explícita para ações críticas.
+Mantém a API legada (ToolRegistry(mapping), names(), all_descriptions()) e
+expõe as ferramentas ao modelo Ollama com JSON Schema derivado das assinaturas.
+A execução respeita a política central de seguranca_alfred.
 """
 from __future__ import annotations
 
 import inspect
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Callable, Mapping
+from typing import Any, Callable, Mapping, get_args, get_origin
 
 
 class RiskLevel(str, Enum):
@@ -25,6 +25,35 @@ class ToolSpec:
     risk: RiskLevel = RiskLevel.SAFE
     description: str = ""
     source: str = "core"
+
+
+def _json_type(annotation: Any) -> str:
+    """Converte anotações Python comuns para tipos JSON Schema."""
+    if annotation is inspect.Signature.empty or annotation is Any:
+        return "string"
+    origin = get_origin(annotation)
+    if origin is not None:
+        args = [arg for arg in get_args(annotation) if arg is not type(None)]
+        if origin in (list, tuple, set):
+            return "array"
+        if origin is dict:
+            return "object"
+        if len(args) == 1:
+            return _json_type(args[0])
+        return "string"
+    if annotation is str:
+        return "string"
+    if annotation is bool:
+        return "boolean"
+    if annotation is int:
+        return "integer"
+    if annotation is float:
+        return "number"
+    if annotation in (list, tuple, set):
+        return "array"
+    if annotation is dict:
+        return "object"
+    return "string"
 
 
 class ToolRegistry:
@@ -49,7 +78,7 @@ class ToolRegistry:
             name=str(name),
             handler=handler,
             risk=RiskLevel(risk),
-            description=description or first_line,
+            description=description or first_line or f"Executa a ferramenta {name}.",
             source=source,
         )
         self._tools[spec.name] = spec
@@ -96,24 +125,93 @@ class ToolRegistry:
     def list_specs(self) -> list[dict[str, Any]]:
         return [
             {
-                "name": s.name,
-                "risk": s.risk.value,
-                "description": s.description,
-                "source": s.source,
+                "name": spec.name,
+                "risk": spec.risk.value,
+                "description": spec.description,
+                "source": spec.source,
             }
-            for s in sorted(self._tools.values(), key=lambda item: item.name)
+            for spec in sorted(self._tools.values(), key=lambda item: item.name)
         ]
+
+    def ollama_tools(self) -> list[dict[str, Any]]:
+        """Retorna as funções no formato tools aceito por ollama.chat()."""
+        saida: list[dict[str, Any]] = []
+        for spec in sorted(self._tools.values(), key=lambda item: item.name):
+            try:
+                assinatura = inspect.signature(spec.handler)
+            except (TypeError, ValueError):
+                assinatura = None
+
+            properties: dict[str, Any] = {}
+            required: list[str] = []
+            if assinatura is not None:
+                for param in assinatura.parameters.values():
+                    if param.kind in (inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD):
+                        continue
+                    if param.name in {"self", "cls"}:
+                        continue
+                    properties[param.name] = {"type": _json_type(param.annotation)}
+                    if param.default is inspect.Parameter.empty:
+                        required.append(param.name)
+
+            parameters: dict[str, Any] = {
+                "type": "object",
+                "properties": properties,
+            }
+            if required:
+                parameters["required"] = required
+            parameters["additionalProperties"] = False
+            saida.append({
+                "type": "function",
+                "function": {
+                    "name": spec.name,
+                    "description": spec.description,
+                    "parameters": parameters,
+                },
+            })
+        return saida
 
     def call(
         self,
         name: str,
         params: dict[str, Any] | None = None,
-        approved: bool = False,
+        *,
+        autonomia: int | None = None,
+        aprovado: bool | None = None,
+        approved: bool | None = None,
     ) -> Any:
+        """Executa ferramenta com suporte aos dois nomes históricos de aprovação.
+
+        ``aprovado`` é a forma usada pelo orquestrador PT-BR; ``approved`` mantém
+        compatibilidade com integrações mais recentes.
+        """
         spec = self.get(name)
-        if spec.risk == RiskLevel.CRITICAL and not approved:
-            raise PermissionError(f"Ação crítica bloqueada sem aprovação: {name}")
-        return spec.handler(**(params or {}))
+        explicit_approval = bool(aprovado if aprovado is not None else approved)
+
+        try:
+            from seguranca_alfred import NIVEL_AUTONOMIA_PADRAO, ToolPermissionError
+        except Exception:  # pragma: no cover - import fallback
+            NIVEL_AUTONOMIA_PADRAO = 2
+            class ToolPermissionError(PermissionError):
+                pass
+
+        # Uma ferramenta marcada CRITICAL nunca é liberada apenas por autonomia.
+        if spec.risk == RiskLevel.CRITICAL and not explicit_approval:
+            raise ToolPermissionError(f"Ferramenta crítica exige aprovação explícita: {name}")
+
+        nivel_efetivo = NIVEL_AUTONOMIA_PADRAO if autonomia is None else int(autonomia)
+        if spec.risk == RiskLevel.CAUTION and nivel_efetivo < 2 and not explicit_approval:
+            raise ToolPermissionError(f"Ferramenta requer autonomia 2 ou aprovação explícita: {name}")
+
+        # Reutiliza a governança oficial do Alfred (níveis e matriz de riscos).
+        from seguranca_alfred import executar_ferramenta
+        return executar_ferramenta(
+            name,
+            {name: spec.handler},
+            params if isinstance(params, dict) else {},
+            autonomia=autonomia,
+            aprovado=explicit_approval,
+        )
 
 
 _REGISTRY = ToolRegistry()

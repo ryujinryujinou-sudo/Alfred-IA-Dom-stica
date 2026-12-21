@@ -402,6 +402,7 @@ def precisa_ferramentas(texto: str = "", *_args: Any, **_kwargs: Any) -> bool:
         "arquivo", "ficheiro", "pasta", "diretório", "directório", "ler", "escrever",
         "criar", "editar", "apagar", "executar", "rodar", "comando", "terminal",
         "buscar", "pesquisar", "procurar", "analisar", "revisar", "código", "codigo",
+        "internet", "na web", "notícias", "noticias", "novidades", "mais recentes",
         "anotação", "anotacao", "nota", "pensamento", "backup", "vscode", "git",
         "ferramenta", "ferramentas", "sistema", "log", "banco", "sqlite",
     )
@@ -507,7 +508,7 @@ def executar_codigo_universal(codigo: str, linguagem: str = "python", timeout: i
     return f"Linguagem '{linguagem}' validada estaticamente (execução direta não suportada)."
 
 def pesquisar_e_aprofundar(tema: str, max_resultados: int = 5) -> str:
-    """Facade para a camada web segura e otimizada."""
+    """Pesquisa na internet, valida URLs e aprofunda os principais resultados."""
     from internet_alfred import pesquisar_e_aprofundar as _pesquisar
     return _pesquisar(tema)
 
@@ -523,6 +524,7 @@ def extrair_texto_html(html: str, max_chars: int = 12000) -> Dict[str, Any]:
 
 
 def pesquisar_noticias_web(tema: str, max_resultados: int = 6) -> str:
+    """Pesquisa notícias recentes na internet sobre um assunto."""
     from internet_alfred import pesquisar_noticias_web as _noticias
     return _noticias(tema, max_resultados=max_resultados)
 
@@ -699,6 +701,12 @@ def status_elevacao_sistema() -> Dict[str, Any]:
     return status_elevacao()
 
 
+def obter_horario_atual() -> Dict[str, Any]:
+    """Consulta a data, o horário e o dia da semana do sistema local."""
+    from tempo_alfred import obter_data_hora_local
+    return obter_data_hora_local()
+
+
 def preparar_voice_call_sessao(canal: str = "local_audio", idioma: str = "pt-BR") -> Dict[str, Any]:
     """Retorna o estado real do pipeline local de voz."""
     try:
@@ -741,6 +749,7 @@ MAPA_FERRAMENTAS: Dict[str, Callable[..., Any]] = {
     "atualizar_status_sugestao": atualizar_status_sugestao,
     "realizar_estudo_autonomo": realizar_estudo_autonomo,
     "criar_anotacao_pessoal": criar_anotacao_pessoal,
+    "obter_horario_atual": obter_horario_atual,
     "preparar_voice_call_sessao": preparar_voice_call_sessao,
     "executar_acao_administrativa": executar_acao_administrativa,
     "status_elevacao_sistema": status_elevacao_sistema,

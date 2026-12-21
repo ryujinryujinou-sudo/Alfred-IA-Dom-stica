@@ -1,20 +1,32 @@
 [Unit]
-Description=ALFRED // NETRUNNER OS background agent
-After=graphical-session.target
+Description=ALFRED // NETRUNNER OS residente v12 PT-BR
+After=graphical-session.target pipewire.service
 Wants=graphical-session.target
 
 [Service]
 Type=simple
 WorkingDirectory=%h/Documentos/Alfred
 ExecStart=%h/Documentos/Alfred/.venv/bin/python %h/Documentos/Alfred/app/alfred_daemon.py
-Restart=on-failure
+Restart=always
 RestartSec=3
+KillMode=mixed
 Nice=10
 CPUWeight=15
 IOWeight=10
 MemoryHigh=768M
 MemoryMax=1536M
 Environment=PYTHONUNBUFFERED=1
+Environment=ALFRED_LOCALE=pt_BR
+Environment=ALFRED_LANGUAGE=pt-BR
+Environment=LANG=pt_BR.UTF-8
+Environment=LC_ALL=pt_BR.UTF-8
+Environment=ALFRED_STT_LANGUAGE=pt
+Environment=ALFRED_STT_BEAM_SIZE=3
+Environment=ALFRED_STT_HOTWORDS=Alfred,A.L.F.R.E.D.,abrir,pesquisar,estudar,e-mail,aplicativo,sistema,modo jogo
+Environment=ALFRED_PIPER_MODEL=%h/Documentos/Alfred/dados/voz/pt_BR-faber-medium.onnx
+Environment=ALFRED_WAKEWORD_ENABLED=1
+Environment=ALFRED_WAKEWORD_FRAMEWORK=auto
+Environment=ALFRED_VOICE_END_SILENCE_MS=700
 EnvironmentFile=-%h/Documentos/Alfred/.env
 
 [Install]

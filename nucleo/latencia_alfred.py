@@ -125,8 +125,12 @@ def diagnostico_latencia() -> dict[str, Any]:
         "fast_max_words": int(os.environ.get("ALFRED_FAST_MAX_WORDS", "24")),
         "fast_num_ctx": int(os.environ.get("ALFRED_FAST_NUM_CTX", "768")),
         "fast_num_predict": int(os.environ.get("ALFRED_FAST_NUM_PREDICT", "96")),
-        "voice_turn_max_s": float(os.environ.get("ALFRED_VOICE_MAX_TURNO", "15")),
-        "voice_end_silence_ms": int(os.environ.get("ALFRED_VOICE_SILENCIO_MS", "700")),
+        "voice_turn_max_s": float(os.environ.get(
+            "ALFRED_VOICE_MAX_TURN_S", os.environ.get("ALFRED_VOICE_MAX_TURNO", "15")
+        )),
+        "voice_end_silence_ms": int(os.environ.get(
+            "ALFRED_VOICE_END_SILENCE_MS", os.environ.get("ALFRED_VOICE_SILENCIO_MS", "650")
+        )),
         "vad_rms_threshold": float(os.environ.get("ALFRED_VAD_RMS_THRESHOLD", "0")),
         "vad_noise_factor": float(os.environ.get("ALFRED_VAD_RUIDO_FATOR", "2.2")),
     }

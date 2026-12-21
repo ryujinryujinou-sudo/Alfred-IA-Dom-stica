@@ -48,6 +48,7 @@ RISCO_FERRAMENTAS: dict[str, NivelRisco] = {
     "ler_pagina_web": NivelRisco.BAIXO,
     "extrair_texto_html": NivelRisco.SEGURO,
     "pesquisar_noticias_web": NivelRisco.BAIXO,
+    "obter_horario_atual": NivelRisco.SEGURO,
     "realizar_estudo_autonomo": NivelRisco.BAIXO,
     "preparar_imagem": NivelRisco.SEGURO,
     "preparar_voice_call_sessao": NivelRisco.BAIXO,

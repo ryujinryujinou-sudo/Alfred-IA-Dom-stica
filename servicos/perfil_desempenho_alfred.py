@@ -10,8 +10,18 @@ from typing import Any
 
 import psutil
 
-DEFAULT_GAME_PROCESSES = {"gamescope", "reaper", "proton", "wine", "wine64"}
+# Use somente nomes exatos. Uma tarefa do kernel que não seja um jogo nunca deve
+# pausar o listener de voz por coincidência parcial no nome do processo.
+DEFAULT_GAME_PROCESSES = {
+    "gamescope",
+    "wine",
+    "wine64",
+    "proton",
+    "proton-preloader",
+    "wine-preloader",
+}
 DEFAULT_GAME_LAUNCHERS = {"steam", "steamwebhelper", "lutris", "heroic"}
+IGNORED_PROCESS_NAMES = {"oom_reaper", "kworker", "ksoftirqd", "migration", "rcu_sched"}
 
 
 def _env_set(name: str, default: str) -> set[str]:
@@ -37,6 +47,15 @@ class PerformanceManager:
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
 
+    def _is_game_process(self, value: object) -> bool:
+        if not value:
+            return False
+        stem = os.path.basename(str(value).strip()).casefold()
+        if not stem or stem in IGNORED_PROCESS_NAMES:
+            return False
+        # Correspondência exata intencional: sem correspondência parcial.
+        return stem in self.game_processes
+
     def snapshot(self) -> dict[str, Any]:
         return {
             "gaming": self.state.gaming,
@@ -54,30 +73,26 @@ class PerformanceManager:
             launcher_seen = False
             for proc in psutil.process_iter(["name", "exe"]):
                 info = proc.info
-                values = [info.get("name"), info.get("exe")]
-                for value in values:
+                for value in (info.get("name"), info.get("exe")):
                     if not value:
                         continue
                     stem = os.path.basename(str(value)).casefold()
                     if stem in self.game_launchers:
                         launcher_seen = True
-                    if stem in self.game_processes or any(game in stem for game in self.game_processes if len(game) >= 5):
+                    if self._is_game_process(value):
                         direct.append(stem)
             if direct:
                 return direct[0]
-            # Steam/Lutris/Heroic por si sós não ativam o modo jogo: exigimos um runtime de jogo.
+
+            # Um launcher sozinho não significa que há um jogo em execução.
             if launcher_seen:
                 try:
                     for proc in psutil.process_iter(["name", "exe", "cmdline"]):
                         values = [proc.info.get("name"), proc.info.get("exe")]
-                        cmdline = proc.info.get("cmdline") or []
-                        values.extend(cmdline)
+                        values.extend(proc.info.get("cmdline") or [])
                         for value in values:
-                            if not value:
-                                continue
-                            stem = os.path.basename(str(value)).casefold()
-                            if stem in self.game_processes or any(game in stem for game in self.game_processes if len(game) >= 5):
-                                return stem
+                            if self._is_game_process(value):
+                                return os.path.basename(str(value)).casefold()
                 except Exception:
                     pass
         except Exception:
@@ -115,7 +130,10 @@ class PerformanceManager:
                     pass
             except Exception:
                 try:
-                    subprocess.run(["ollama", "stop", model], timeout=5, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    subprocess.run(
+                        ["ollama", "stop", model], timeout=5,
+                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    )
                 except Exception:
                     pass
 
@@ -123,10 +141,7 @@ class PerformanceManager:
         try:
             subprocess.run(
                 ["systemctl", "--user", "set-property", "alfred-agent.service", f"CPUWeight={cpu_weight}", f"IOWeight={io_weight}"],
-                check=False,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                timeout=4,
+                check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=4,
             )
         except Exception:
             pass
@@ -135,7 +150,10 @@ class PerformanceManager:
         self._systemctl(1, 1)
 
     def _restore_service_priority(self) -> None:
-        self._systemctl(int(os.environ.get("ALFRED_CPU_WEIGHT_NORMAL", "15")), int(os.environ.get("ALFRED_IO_WEIGHT_NORMAL", "10")))
+        self._systemctl(
+            int(os.environ.get("ALFRED_CPU_WEIGHT_NORMAL", "15")),
+            int(os.environ.get("ALFRED_IO_WEIGHT_NORMAL", "10")),
+        )
 
     def poll_once(self) -> dict[str, Any]:
         game = self.detect_gaming()

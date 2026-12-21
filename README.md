@@ -1,27 +1,24 @@
-# NETRUNNER OS v7 — EventBus Hotfix v2
+# NETRUNNER OS v11.3 — Wake-word installer hotfix
 
-Corrige o segundo conflito de compatibilidade do EventBus:
+Corrige o instalador v11/v11.1 para instalações em que o overlay foi extraído diretamente na raiz do projeto em vez de `v11_overlay/`.
 
-- `runtime_alfred.py` chama `EventBus(self.logger)`;
-- a implementação anterior tratava o primeiro argumento como `caminho`;
-- isso fazia `Path(Logger)` lançar `TypeError`.
-
-A correção torna o primeiro argumento compatível com o logger legado e mantém a
-compatibilidade com `EventBus(Path)`. Também aceita a forma explícita
-`EventBus(logger, caminho, max_memoria)`.
+Também corrige a busca pelo ambiente virtual (`.venv` ou `venv`) e pelo arquivo de dependências do wake-word.
 
 ## Aplicação
 
-Substitua:
+Extraia este ZIP sobre `/home/sashacurse/Documentos/Alfred`.
 
-`nucleo/event_bus.py`
+Depois:
 
-pelo arquivo deste pacote.
+```bash
+cd /home/sashacurse/Documentos/Alfred
+source venv/bin/activate
+python scripts/instalar_alfred_linux_v11.py --root "/home/sashacurse/Documentos/Alfred" --download-wakeword
+```
 
-Depois execute:
+O instalador agora aceita tanto:
 
-`python scripts/verificar_eventbus_hotfix_v2.py`
+- `root/v11_overlay/...`
+- `root/...`
 
-E então:
-
-`python alfred.py`
+Para Python 3.12, usa `ai-edge-litert` + ONNX Runtime conforme a configuração do v11.1.

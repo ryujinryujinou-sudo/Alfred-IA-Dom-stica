@@ -18,6 +18,10 @@ def main() -> int:
     p_say = sub.add_parser("say")
     p_say.add_argument("text", nargs="+")
     sub.add_parser("listen")
+    sub.add_parser("voice")  # NETRUNNER OS v12.3 :: voice-ui command
+    p_wake = sub.add_parser("wake")
+    p_wake.add_argument("mode", choices=["on", "off", "status"])
+    sub.add_parser("gui")
     p_open = sub.add_parser("open")
     p_open.add_argument("name", nargs="+")
     p_apps = sub.add_parser("apps")
@@ -33,6 +37,17 @@ def main() -> int:
             result = send_request("say", text=" ".join(args.text))
         elif args.cmd == "listen":
             result = send_request("listen")
+        elif args.cmd == "voice":
+            result = send_request("voice_ui")
+        elif args.cmd == "wake":
+            if args.mode == "status":
+                result = send_request("status")
+                result = {"ok": result.get("ok", False), "wakeword": result.get("wakeword", {})}
+            else:
+                result = send_request("wake", enabled=args.mode == "on")
+        elif args.cmd == "gui":
+            from app.alfred_launcher import open_gui
+            return open_gui()
         elif args.cmd == "open":
             result = send_request("open", name=" ".join(args.name))
         elif args.cmd == "apps":

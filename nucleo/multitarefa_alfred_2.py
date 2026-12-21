@@ -2,6 +2,7 @@ import time
 import uuid
 import threading
 import datetime
+import json
 from concurrent.futures import ThreadPoolExecutor
 from typing import Callable, Dict, Any, List, Optional
 import ollama
@@ -9,7 +10,8 @@ import ollama
 from seguranca_alfred import ToolPermissionError, executar_ferramenta
 from runtime_alfred import AlfredRuntime
 
-from tool_registry import ToolRegistry
+from tool_registry import ToolRegistry, RiskLevel
+from roteador_capacidades import resolver_capacidade, executar_capacidade
 
 from ferramentas_alfred import (
     MODELO_TEXTO,
@@ -249,13 +251,53 @@ class OrquestradorMultitarefaAlfred:
         origem: str = "HUD",
     ) -> str:
         msg_limpa = str(mensagem or "").strip()
+        capacidade = resolver_capacidade(msg_limpa)
         usar_tools = precisa_ferramentas(msg_limpa)
-        cat = "ferramentas" if usar_tools else "chat_rapido"
+        cat = "capacidades" if capacidade else ("ferramentas" if usar_tools else "chat_rapido")
         tarefa = self._registrar_tarefa(cat, msg_limpa[:55] or "Chat", origem)
 
         def _exec():
             t0 = time.perf_counter()
             try:
+                if capacidade:
+                    nome_capacidade = str(capacidade.get("capacidade") or "capacidade")
+                    self._atualizar_tarefa(tarefa, progresso=f"Executando capacidade: {nome_capacidade}...")
+                    self.runtime.publish(
+                        "CapabilityRouted",
+                        task_id=tarefa.id,
+                        capacidade=nome_capacidade,
+                        consulta=str(capacidade.get("consulta") or ""),
+                        origem=origem,
+                    )
+                    resultado_capacidade = executar_capacidade(msg_limpa, capacidade)
+                    if resultado_capacidade.get("ok"):
+                        texto_final = str(resultado_capacidade.get("resposta") or "")
+                    else:
+                        texto_final = str(
+                            resultado_capacidade.get("erro")
+                            or "Não consegui concluir a capacidade solicitada."
+                        )
+                    dur = time.perf_counter() - t0
+                    self.runtime.publish(
+                        "CapabilityCompleted",
+                        task_id=tarefa.id,
+                        capacidade=nome_capacidade,
+                        sucesso=bool(resultado_capacidade.get("ok")),
+                        duracao=round(dur, 4),
+                    )
+                    self._atualizar_tarefa(
+                        tarefa,
+                        status="concluida" if resultado_capacidade.get("ok") else "erro",
+                        progresso=f"Capacidade concluída em {dur:.2f}s" if resultado_capacidade.get("ok") else "Falha na capacidade",
+                        duracao=dur,
+                        resultado=texto_final,
+                    )
+                    if on_chunk and texto_final:
+                        on_chunk(texto_final)
+                    if on_done:
+                        on_done(texto_final, dur, bool(resultado_capacidade.get("ok")))
+                    return
+
                 prompt_sys = montar_prompt_sistema(modo_rapido=not usar_tools)
                 msgs = _garantir_mensagens(historico, prompt_sys)
                 msgs.append({"role": "user", "content": msg_limpa})
@@ -263,6 +305,31 @@ class OrquestradorMultitarefaAlfred:
                 opts_tools = _garantir_dict(OPCOES_RAPIDAS)
 
                 if not usar_tools:
+                    # Caminho rápido para conversa curta; cai no streaming principal
+                    # caso o modelo reduzido esteja ausente ou indisponível.
+                    rapido = None
+                    try:
+                        from latencia_alfred import responder_rapido
+                        rapido = responder_rapido(msg_limpa, historico)
+                    except Exception:
+                        rapido = None
+                    if rapido:
+                        texto_rapido, dur_rapido = rapido
+                        texto_final = str(texto_rapido or "").strip()
+                        if texto_final:
+                            self._atualizar_tarefa(
+                                tarefa,
+                                status="concluida",
+                                progresso=f"Resposta rápida em {dur_rapido:.2f}s",
+                                duracao=float(dur_rapido),
+                                resultado=texto_final,
+                            )
+                            if on_chunk:
+                                on_chunk(texto_final)
+                            if on_done:
+                                on_done(texto_final, float(dur_rapido), True)
+                            return
+
                     self._atualizar_tarefa(tarefa, progresso="Gerando resposta em streaming...")
                     acumulado: List[str] = []
                     with self._semaforo_llm:
@@ -327,6 +394,11 @@ class OrquestradorMultitarefaAlfred:
                                 if isinstance(fn_obj, dict)
                                 else getattr(fn_obj, "arguments", {})
                             )
+                            if isinstance(args_raw, str):
+                                try:
+                                    args_raw = json.loads(args_raw)
+                                except (TypeError, ValueError):
+                                    args_raw = {}
                             args = args_raw if isinstance(args_raw, dict) else {}
                             nome_tool = str(nome_fn)
                             self._atualizar_tarefa(tarefa, progresso=f"Executando {nome_tool}...")
@@ -348,11 +420,13 @@ class OrquestradorMultitarefaAlfred:
                                     "eleve", "elevação", "elevado", "uac", "sudo", "executar código", "execute o código",
                                 ))
                                 inicio_tool = time.perf_counter()
+                                spec_tool = self.tool_registry.get(nome_tool)
+                                ferramenta_critica = spec_tool.risk == RiskLevel.CRITICAL
                                 res_tool = self.tool_registry.call(
                                     nome_tool,
                                     args,
                                     autonomia=3 if origem_interativa else None,
-                                    aprovado=aprovacao_critica if nome_tool in {"executar_codigo_universal", "executar_acao_administrativa"} else origem_interativa,
+                                    aprovado=aprovacao_critica if ferramenta_critica else origem_interativa,
                                 )
                                 self.runtime.publish(
                                     "ToolCompleted",

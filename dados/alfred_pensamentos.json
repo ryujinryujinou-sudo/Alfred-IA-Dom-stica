@@ -578,5 +578,23 @@
     "data": "20/12/2026 00:47:59",
     "titulo": "Estudo Neural: boas praticas de engenharia de software e refatoracao em Python",
     "detalhes": "Investigando boas praticas de engenharia de software e refatoracao em Python para o NETRUNNER OS."
+  },
+  {
+    "id": 87,
+    "data": "20/12/2026 15:05:07",
+    "titulo": "Estudo Neural: otimizacao de memoria e concorrencia em Python",
+    "detalhes": "Investigando otimizacao de memoria e concorrencia em Python para o NETRUNNER OS."
+  },
+  {
+    "id": 88,
+    "data": "20/12/2026 15:33:32",
+    "titulo": "Estudo Neural: arquitetura de agentes de IA locais e tool calling",
+    "detalhes": "Investigando arquitetura de agentes de IA locais e tool calling para o NETRUNNER OS."
+  },
+  {
+    "id": 89,
+    "data": "20/12/2026 15:36:19",
+    "titulo": "Estudo Neural: boas praticas de engenharia de software e refatoracao em Python",
+    "detalhes": "Investigando boas praticas de engenharia de software e refatoracao em Python para o NETRUNNER OS."
   }
 ]

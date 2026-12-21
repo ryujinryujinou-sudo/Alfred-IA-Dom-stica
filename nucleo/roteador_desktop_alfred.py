@@ -42,4 +42,9 @@ def interpretar_comando_rapido(texto: str) -> dict[str, Any] | None:
     if any(p in norm for p in ("status do alfred", "status do sistema", "como esta o alfred", "como está o alfred")):
         return {"acao": "status"}
 
+    if norm in {"ativar wake word", "ativar palavra de ativacao", "ativar palavra de ativação"}:
+        return {"acao": "wake", "enabled": True}
+    if norm in {"desativar wake word", "desativar palavra de ativacao", "desativar palavra de ativação"}:
+        return {"acao": "wake", "enabled": False}
+
     return None

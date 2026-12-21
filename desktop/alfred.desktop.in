@@ -2,9 +2,22 @@
 Type=Application
 Name=ALFRED // NETRUNNER OS
 GenericName=IA Doméstica Autônoma
-Comment=Assistente local com voz, automação e ferramentas
-Exec=@ROOT@/scripts/alfred-ui.sh
+Comment=Assistente local residente com voz e automação
+Exec=@ROOT@/desktop/alfred-launch.sh
 Icon=@ROOT@/desktop/alfred.svg
 Terminal=false
 Categories=Utility;Office;
 StartupNotify=true
+Actions=Voice;Status;Gaming;
+
+[Desktop Action Voice]
+Name=Falar com ALFRED
+Exec=@ROOT@/scripts/alfredctl listen
+
+[Desktop Action Status]
+Name=Status do ALFRED
+Exec=@ROOT@/scripts/alfredctl status
+
+[Desktop Action Gaming]
+Name=Ativar modo jogo
+Exec=@ROOT@/scripts/alfredctl gaming on

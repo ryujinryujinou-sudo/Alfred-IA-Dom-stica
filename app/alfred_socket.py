@@ -19,7 +19,7 @@ def send_request(action: str, **payload: Any) -> dict[str, Any]:
         raise RuntimeError("Daemon do ALFRED não está ativo.")
     data = {"action": action, **payload}
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
-        sock.settimeout(float(os.environ.get("ALFRED_SOCKET_TIMEOUT", "20")))
+        sock.settimeout(float(os.environ.get("ALFRED_SOCKET_TIMEOUT", "60")))
         sock.connect(str(path))
         sock.sendall((json.dumps(data, ensure_ascii=False) + "\n").encode("utf-8"))
         buf = bytearray()

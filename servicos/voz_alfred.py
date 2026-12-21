@@ -112,7 +112,7 @@ def _stt_config() -> dict[str, Any]:
         "compute": compute,
         "model": MODELO_STT,
         "language": IDIOMA_STT,
-        "beam_size": max(1, int(os.environ.get("ALFRED_STT_BEAM_SIZE", "5"))),
+        "beam_size": max(1, int(os.environ.get("ALFRED_STT_BEAM_SIZE", "3"))),
         "vad_silence_ms": max(80, int(os.environ.get("ALFRED_STT_VAD_SILENCE_MS", "160"))),
         "vad_padding_ms": max(30, int(os.environ.get("ALFRED_STT_VAD_PADDING_MS", "300"))),
         "initial_prompt": os.environ.get("ALFRED_STT_INITIAL_PROMPT", "Olá, Alfred."),
@@ -397,7 +397,7 @@ class AlfredVoice:
     def gravar_ate_silencio(
         self,
         max_segundos: float = 15.0,
-        inicio_silencio_ms: int = 700,
+        inicio_silencio_ms: int = 650,
         sample_rate: int = 16000,
         pre_roll_ms: int = 240,
         min_fala_ms: int = 180,
@@ -460,8 +460,11 @@ class AlfredVoice:
                     silencio_ms = 0
                     if not falando and fala_consecutiva >= max(1, onset_frames):
                         falando = True
+                        # O pre-roll já contém o frame que confirmou o início da fala.
+                        # Não o adicionamos novamente para evitar duplicação do começo.
                         frames.extend(pre_roll)
-                    if falando:
+                        fala_ms += frame_ms * fala_consecutiva
+                    elif falando:
                         fala_ms += frame_ms
                         frames.append(raw)
                 elif falando:
