@@ -162,6 +162,37 @@
     .msg.user { align-self: flex-end; background: #1B030D; border-right: 3px solid var(--yellow); color: #F3E6A8; }
     .msg.alfred { align-self: flex-start; background: var(--card); border-left: 3px solid var(--aqua); }
 
+    .chat-status {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      color: var(--aqua);
+      font-size: 0.74rem;
+      letter-spacing: 0.5px;
+      flex-shrink: 0;
+    }
+    .chat-status.active { display: flex; }
+    .chat-status.erro { color: #FF9EB5; border-top-color: var(--crimson); }
+    .chat-status.erro .status-dot { background: var(--crimson); }
+    .chat-status .status-dot { flex-shrink: 0; animation: alfred-pulse 0.9s steps(2, end) infinite; }
+    #chat-status-text { white-space: nowrap; }
+    #chat-status-detail {
+      color: var(--muted);
+      font-size: 0.66rem;
+      margin-left: auto;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 48%;
+    }
+    @keyframes alfred-pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
     .input-bar {
       display: flex;
       padding: 8px 10px;
@@ -286,6 +317,11 @@
       </div>
       <div id="chat-log">
         <div class="msg alfred">A.L.F.R.E.D. v12.8 Live Sync ativo. Tudo que você fizer aqui atualiza o PC e vice-versa.</div>
+      </div>
+      <div id="chat-status" class="chat-status" aria-live="polite">
+        <span class="status-dot"></span>
+        <span id="chat-status-text">Alfred está pensando...</span>
+        <span id="chat-status-detail"></span>
       </div>
       <div class="input-bar">
         <input type="text" id="prompt" placeholder="Digite um comando para o A.L.F.R.E.D..." onkeydown="if(event.key==='Enter') enviarChat()" />
@@ -446,6 +482,12 @@
     let missionTimer = null;
     let mediaRecorder = null;
     let voiceChunks = [];
+    let statusAlfredTimer = null;
+    let statusAlfredOcultar = null;
+    let statusAlfredToken = 0;
+    let statusAlfredFrases = ["Alfred está pensando", "Alfred está pesquisando", "Alfred está preparando a resposta"];
+    let statusAlfredInicio = 0;
+    let statusAlfredDetalhe = "";
 
     function esc(v) {
       return String(v ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
@@ -610,12 +652,79 @@
       log.scrollTop = log.scrollHeight;
     }
 
+    function _renderStatusAlfred() {
+      const bar = document.getElementById("chat-status");
+      const txt = document.getElementById("chat-status-text");
+      const detalhe = document.getElementById("chat-status-detail");
+      if (!bar || !txt) return;
+      const decorrido = Math.max(0, Date.now() - statusAlfredInicio);
+      const indice = Math.min(statusAlfredFrases.length - 1, Math.floor(decorrido / 1400));
+      const base = String(statusAlfredFrases[indice] || "Alfred está pensando").trim().replace(/[.…\s]+$/, "");
+      const passo = Math.floor(decorrido / 380);
+      txt.textContent = base + ".".repeat(1 + (passo % 3));
+      if (detalhe) detalhe.textContent = statusAlfredDetalhe || "";
+    }
+
+    function iniciarStatusAlfred(mensagem) {
+      const bar = document.getElementById("chat-status");
+      if (!bar) return;
+      statusAlfredToken += 1;
+      const token = statusAlfredToken;
+      if (statusAlfredTimer) clearInterval(statusAlfredTimer);
+      if (statusAlfredOcultar) clearTimeout(statusAlfredOcultar);
+      statusAlfredFrases = ["Alfred está pensando", "Alfred está pesquisando", "Alfred está preparando a resposta"];
+      statusAlfredDetalhe = "roteador de capacidades // núcleo";
+      statusAlfredInicio = Date.now();
+      bar.classList.add("active");
+      bar.classList.remove("erro");
+      _renderStatusAlfred();
+      statusAlfredTimer = setInterval(() => {
+        if (token !== statusAlfredToken) return;
+        _renderStatusAlfred();
+      }, 380);
+      fetch("/api/atividade", {
+        method: "POST",
+        headers: headersAuth(),
+        body: JSON.stringify({ mensagem: String(mensagem || "") })
+      }).then(res => res.ok ? res.json() : null).then(data => {
+        if (token !== statusAlfredToken || !data) return;
+        if (Array.isArray(data.frases) && data.frases.length) statusAlfredFrases = data.frases;
+        statusAlfredDetalhe = data.detalhe || "";
+        _renderStatusAlfred();
+      }).catch(() => {});
+    }
+
+    function finalizarStatusAlfred(sucesso) {
+      const bar = document.getElementById("chat-status");
+      const txt = document.getElementById("chat-status-text");
+      const detalhe = document.getElementById("chat-status-detail");
+      if (!bar || !txt) return;
+      statusAlfredToken += 1;
+      const token = statusAlfredToken;
+      if (statusAlfredTimer) {
+        clearInterval(statusAlfredTimer);
+        statusAlfredTimer = null;
+      }
+      if (statusAlfredOcultar) clearTimeout(statusAlfredOcultar);
+      bar.classList.add("active");
+      bar.classList.toggle("erro", !sucesso);
+      txt.textContent = sucesso ? "Alfred está pronto" : "Alfred encontrou um problema";
+      if (detalhe) detalhe.textContent = "";
+      statusAlfredOcultar = setTimeout(() => {
+        if (token !== statusAlfredToken) return;
+        bar.classList.remove("active");
+        bar.classList.remove("erro");
+        statusAlfredOcultar = null;
+      }, 1400);
+    }
+
     async function enviarChat() {
       const inp = document.getElementById("prompt");
       const msg = inp.value.trim();
       if (!msg) return;
       addChat("VOCÊ > " + msg, "user");
       inp.value = "";
+      iniciarStatusAlfred(msg);
       try {
         const res = await fetch("/api/chat", {
           method: "POST",
@@ -624,14 +733,17 @@
         });
         const data = await res.json();
         addChat("A.L.F.R.E.D. > " + (data.resposta || data.detail || "Sem resposta."), "alfred");
+        finalizarStatusAlfred(res.ok);
         syncEstadoVivo();
       } catch (e) {
+        finalizarStatusAlfred(false);
         addChat("ERRO > " + e.message, "alfred");
       }
     }
 
     async function atalho(acao) {
       addChat("ATALHO > [" + acao.toUpperCase() + "]", "user");
+      iniciarStatusAlfred(acao);
       try {
         const res = await fetch("/api/atalho/" + acao, {
           method: "POST",
@@ -639,8 +751,10 @@
         });
         const data = await res.json();
         addChat(data.resposta || data.detail || "Executado.", "alfred");
+        finalizarStatusAlfred(res.ok);
         syncEstadoVivo();
       } catch (e) {
+        finalizarStatusAlfred(false);
         addChat("ERRO > " + e.message, "alfred");
       }
     }
@@ -752,15 +866,22 @@
           stream.getTracks().forEach(t => t.stop());
           const blob = new Blob(voiceChunks, {type: "audio/webm"});
           addChat("[VOZ] Processando voz...", "user");
+          iniciarStatusAlfred("Alfred, responda por voz");
           const form = new FormData(); form.append("audio", blob, "alfred.webm");
-          const res = await fetch("/api/voice/chat", {method:"POST", headers: headersTokenOnly(), body: form});
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.detail || "HTTP " + res.status);
-          if (data.texto) addChat("VOCÊ > " + data.texto, "user");
-          addChat(data.resposta || "Sem resposta.", "alfred");
-          if (data.audio_base64) {
-            const audio = new Audio("data:audio/wav;base64," + data.audio_base64);
-            await audio.play();
+          try {
+            const res = await fetch("/api/voice/chat", {method:"POST", headers: headersTokenOnly(), body: form});
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || "HTTP " + res.status);
+            finalizarStatusAlfred(true);
+            if (data.texto) addChat("VOCÊ > " + data.texto, "user");
+            addChat(data.resposta || "Sem resposta.", "alfred");
+            if (data.audio_base64) {
+              const audio = new Audio("data:audio/wav;base64," + data.audio_base64);
+              await audio.play();
+            }
+          } catch (e) {
+            finalizarStatusAlfred(false);
+            addChat("VOZ > " + e.message, "alfred");
           }
         };
         mediaRecorder.start();

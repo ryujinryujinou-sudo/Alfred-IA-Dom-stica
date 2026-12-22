@@ -169,6 +169,10 @@ class ComandoRequest(BaseModel):
     timeout: float = 90.0
 
 
+class AtividadeRequest(BaseModel):
+    mensagem: str = ""
+
+
 class AnotacaoRequest(BaseModel):
     titulo: str
     conteudo: str
@@ -423,6 +427,23 @@ def executar_comando(
         return {"ok": True, "resposta": resposta}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/atividade")
+def atividade_alfred(
+    req: AtividadeRequest,
+    x_token: str | None = Header(default=None),
+    x_alfred_token: str | None = Header(default=None),
+):
+    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token)
+    from nucleo.status_alfred import classificar_solicitacao, detalhe_atividade, sequencia_atividade
+    mensagem = (req.mensagem or "")[:500]
+    return {
+        "ok": True,
+        "categoria": classificar_solicitacao(mensagem),
+        "detalhe": detalhe_atividade(mensagem),
+        "frases": sequencia_atividade(mensagem),
+    }
 
 
 @app.post("/api/atalho/{acao}")
