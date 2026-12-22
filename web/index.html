@@ -3,8 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
-  <title>A.L.F.R.E.D. // LIVE SYNC v5.0</title>
+  <title>A.L.F.R.E.D. // LIVE SYNC v12.8</title>
   <meta name="theme-color" content="#090a0f" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <style>
     :root {
       --bg: #000000;
@@ -244,7 +248,7 @@
   <header>
     <div class="brand">
       <h1>ALFRED // NETRUNNER HUD</h1>
-      <small>LIVE SYNC v5.0 :: PC / MOBILE</small>
+      <small>LIVE SYNC v12.8 :: PC / MOBILE</small>
     </div>
     <div class="header-right">
       <div id="status-badge" class="status-badge offline">
@@ -281,7 +285,7 @@
         <button type="button" onclick="iniciarVoz()">[VOZ]</button>
       </div>
       <div id="chat-log">
-        <div class="msg alfred">A.L.F.R.E.D. v5.0 Live Sync ativo. Tudo que você fizer aqui atualiza o PC e vice-versa.</div>
+        <div class="msg alfred">A.L.F.R.E.D. v12.8 Live Sync ativo. Tudo que você fizer aqui atualiza o PC e vice-versa.</div>
       </div>
       <div class="input-bar">
         <input type="text" id="prompt" placeholder="Digite um comando para o A.L.F.R.E.D..." onkeydown="if(event.key==='Enter') enviarChat()" />
@@ -418,16 +422,24 @@
   <div id="modal-config">
     <div class="modal-box">
       <h3 style="color:var(--yellow); margin-top:0;">// CONFIGURAR TOKEN</h3>
-      <input type="text" id="cfg-token" style="width:100%; margin-bottom:10px;" />
+      <input type="text" id="cfg-token" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ex: aviao-baunilha-macaco" style="width:100%; margin-bottom:8px;" onkeydown="if(event.key==='Enter'){event.preventDefault();validarConfig();}" />
+      <p id="cfg-status" class="meta" style="min-height:16px; margin:0 0 8px 0;"></p>
       <div class="row">
-        <button type="button" class="btn-primary" onclick="salvarConfig()">SALVAR</button>
+        <button type="button" id="btn-validar-token" class="btn-primary" onclick="validarConfig()">VALIDAR</button>
         <button type="button" class="btn-danger" onclick="fecharConfig()">FECHAR</button>
       </div>
     </div>
   </div>
 
   <script>
-    let TOKEN = localStorage.getItem("alfred_token") || "";
+    function normalizarToken(valor) {
+      let txt = String(valor || "");
+      try { txt = txt.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); } catch (e) {}
+      txt = txt.trim().toLowerCase().replace(/^token(?:\s*[:=]\s*|\s+)/, "");
+      return txt.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    }
+
+    let TOKEN = normalizarToken(localStorage.getItem("alfred_token") || "");
     let abaAtual = "chat";
     let ultimoBootId = null;
     let ultimaAtualizacaoPc = null;
@@ -462,16 +474,50 @@
 
     function abrirConfig() {
       document.getElementById("cfg-token").value = TOKEN;
+      const status = document.getElementById("cfg-status");
+      if (status) status.textContent = "";
       document.getElementById("modal-config").style.display = "flex";
     }
     function fecharConfig() {
       document.getElementById("modal-config").style.display = "none";
     }
-    function salvarConfig() {
-      TOKEN = document.getElementById("cfg-token").value.trim();
-      localStorage.setItem("alfred_token", TOKEN);
-      fecharConfig();
-      syncEstadoVivo();
+    async function validarConfig() {
+      const inp = document.getElementById("cfg-token");
+      const status = document.getElementById("cfg-status");
+      const btn = document.getElementById("btn-validar-token");
+      const candidato = normalizarToken(inp.value);
+      if (!candidato) {
+        status.style.color = "#FF9EB5";
+        status.textContent = "Informe o token exibido no Manager do Servidor.";
+        return;
+      }
+      btn.disabled = true;
+      status.style.color = "var(--aqua)";
+      status.textContent = "VALIDANDO...";
+      try {
+        const res = await fetch("/api/estado-vivo", {
+          headers: {"x-token": candidato, "x-alfred-token": candidato},
+          cache: "no-store"
+        });
+        if (res.status === 401) {
+          status.style.color = "#FF9EB5";
+          status.textContent = "Token inválido. Confira as palavras exibidas no Manager.";
+          return;
+        }
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        TOKEN = candidato;
+        localStorage.setItem("alfred_token", TOKEN);
+        inp.value = TOKEN;
+        window._tokenPromptShown = false;
+        status.textContent = "Token válido.";
+        fecharConfig();
+        syncEstadoVivo();
+      } catch (e) {
+        status.style.color = "#FF9EB5";
+        status.textContent = "Falha ao validar token: " + e.message;
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     function trocarAba(nome, btn) {
@@ -505,6 +551,19 @@
           headers: headersAuth(),
           cache: "no-store"
         });
+        if (res.status === 401) {
+          badge.classList.add("offline");
+          txt.textContent = "OFFLINE";
+          bar.classList.add("warn");
+          info.textContent = TOKEN
+            ? "TOKEN inválido: toque em CFG e valide o token exibido no Manager do Servidor."
+            : "TOKEN necessário: toque em CFG e cole o token exibido no Manager do Servidor.";
+          if (!TOKEN && !window._tokenPromptShown) {
+            window._tokenPromptShown = true;
+            abrirConfig();
+          }
+          return;
+        }
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
 

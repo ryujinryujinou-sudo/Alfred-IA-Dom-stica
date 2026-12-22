@@ -95,6 +95,22 @@ class WakeWordListener:
         except (TypeError, ValueError):
             self._terminal_cooldown_s = 8.0
         self._last_terminal_activation_mono = 0.0
+        self.server_trigger_enabled = os.environ.get("ALFRED_SERVER_TRIGGER_ENABLED", "1") == "1"
+        self.last_server_transcript = ""
+        self.last_server_score = 0.0
+        self.last_server_reason = ""
+        self.server_trigger_hits = 0
+        self.server_trigger_rejected = 0
+        self._server_trigger_error = ""
+        self._server_trigger_active = False
+        self._server_hit_lock = threading.Lock()
+        self._server_hit_cycle: object | None = None
+        try:
+            self._server_cooldown_s = max(0.0, float(os.environ.get("ALFRED_SERVER_TRIGGER_COOLDOWN", "8.0")))
+        except (TypeError, ValueError):
+            self._server_cooldown_s = 8.0
+        self._last_server_activation_mono = 0.0
+        self.on_server_trigger: Callable[[], None] | None = None
 
     @staticmethod
     def _feature_model_dir() -> Path | None:
@@ -123,6 +139,7 @@ class WakeWordListener:
         self,
         on_wake: Callable[[], None],
         on_terminal_trigger: Callable[[], None] | None = None,
+        on_server_trigger: Callable[[], None] | None = None,
     ) -> None:
         if not self.enabled:
             self.error = "Wake-word desativado por ALFRED_WAKEWORD_ENABLED=0."
@@ -130,10 +147,12 @@ class WakeWordListener:
             return
         if self.thread and self.thread.is_alive():
             return
+        if on_server_trigger is not None:
+            self.on_server_trigger = on_server_trigger
         self.stop_event.clear()
         self.thread = threading.Thread(
             target=self._run_loop,
-            args=(on_wake, on_terminal_trigger),
+            args=(on_wake, on_terminal_trigger, self.on_server_trigger),
             name="alfred-wakeword",
             daemon=True,
         )
@@ -180,6 +199,18 @@ class WakeWordListener:
                 "rejected": self.terminal_trigger_rejected,
                 "cooldown_s": self._terminal_cooldown_s,
                 "error": self._terminal_trigger_error,
+            },
+            "server_trigger": {
+                "enabled": self.command_trigger_enabled and self.server_trigger_enabled,
+                "active": self._server_trigger_active,
+                "model": self.terminal_trigger_model,
+                "last_transcript": self.last_server_transcript,
+                "last_score": round(self.last_server_score, 4),
+                "last_reason": self.last_server_reason,
+                "hits": self.server_trigger_hits,
+                "rejected": self.server_trigger_rejected,
+                "cooldown_s": self._server_cooldown_s,
+                "error": self._server_trigger_error,
             },
         }
 
@@ -285,6 +316,130 @@ class WakeWordListener:
         )
         return True
 
+    def _processar_utterance_servidor(self, cycle: object, audio_pcm: bytes) -> bool:
+        trigger = _modulo_trigger_terminal()
+        agora_mono = time.monotonic()
+        if (agora_mono - self._last_server_activation_mono) < self._server_cooldown_s:
+            self.last_server_reason = "cooldown"
+            self.server_trigger_rejected += 1
+            return False
+        if hasattr(trigger, "avaliar_trigger_servidor"):
+            avaliacao = trigger.avaliar_trigger_servidor(
+                audio_pcm,
+                sample_rate=self.sample_rate,
+                model_name=self.terminal_trigger_model,
+            )
+            texto = str(avaliacao.get("texto") or "")
+            score = float(avaliacao.get("score") or 0.0)
+            aceito = bool(avaliacao.get("aceito"))
+            motivo = str(avaliacao.get("motivo") or "")
+        else:
+            transcrever = getattr(trigger, "transcrever_trigger_terminal", None)
+            texto = str(transcrever(
+                audio_pcm,
+                sample_rate=self.sample_rate,
+                model_name=self.terminal_trigger_model,
+            ) or "") if callable(transcrever) else ""
+            eh_servidor = getattr(trigger, "eh_trigger_servidor", None)
+            aceito = bool(eh_servidor(texto)) if callable(eh_servidor) else False
+            score_fn = getattr(trigger, "score_trigger_servidor", None)
+            score = float(score_fn(texto)) if callable(score_fn) else (1.0 if aceito else 0.0)
+            motivo = "ok" if aceito else "score_baixo"
+        self.last_server_transcript = texto
+        self.last_server_score = score
+        self.last_server_reason = motivo
+        self._server_trigger_error = ""
+        if not aceito:
+            self.server_trigger_rejected += 1
+            if self.last_server_transcript or score >= 0.55:
+                _LOG.info(
+                    "Candidato a 'Abrir Servidor' rejeitado (%s): transcrição=%r score=%.3f",
+                    motivo, self.last_server_transcript, score,
+                )
+            return False
+        self._last_server_activation_mono = time.monotonic()
+        with self._server_hit_lock:
+            self._server_hit_cycle = cycle
+        self.server_trigger_hits += 1
+        _LOG.info(
+            "Trigger residente 'Abrir Servidor' detectado: transcrição=%r score=%.3f",
+            self.last_server_transcript, score,
+        )
+        return True
+
+    def _processar_utterance_comando(self, cycle: object, audio_pcm: bytes) -> str:
+        trigger = _modulo_trigger_terminal()
+        avaliar_comando = getattr(trigger, "avaliar_trigger_comando", None)
+        if not callable(avaliar_comando):
+            if self._processar_utterance_terminal(cycle, audio_pcm):
+                return "terminal"
+            if self.server_trigger_enabled and self._processar_utterance_servidor(cycle, audio_pcm):
+                return "servidor"
+            return ""
+        avaliacao = avaliar_comando(
+            audio_pcm,
+            sample_rate=self.sample_rate,
+            model_name=self.terminal_trigger_model,
+        )
+        texto = str(avaliacao.get("texto") or "")
+        score = float(avaliacao.get("score") or 0.0)
+        aceito = bool(avaliacao.get("aceito"))
+        motivo = str(avaliacao.get("motivo") or "")
+        candidato = str(avaliacao.get("comando_candidato") or avaliacao.get("comando") or "")
+        if candidato not in {"terminal", "servidor"}:
+            score_t = float(avaliacao.get("score_terminal") or 0.0)
+            score_s = float(avaliacao.get("score_servidor") or 0.0)
+            candidato = "servidor" if score_s > score_t else "terminal"
+        if candidato == "servidor":
+            self.last_server_transcript = texto
+            self.last_server_score = score
+            self.last_server_reason = motivo
+            self._server_trigger_error = ""
+            if not self.server_trigger_enabled:
+                self.last_server_reason = "desativado"
+                self.server_trigger_rejected += 1
+                return ""
+            if aceito and (time.monotonic() - self._last_server_activation_mono) < self._server_cooldown_s:
+                self.last_server_reason = "cooldown"
+                self.server_trigger_rejected += 1
+                return ""
+            if not aceito:
+                self.server_trigger_rejected += 1
+                if texto or score >= 0.55:
+                    _LOG.info(
+                        "Candidato a 'Abrir Servidor' rejeitado (%s): transcrição=%r score=%.3f",
+                        motivo, texto, score,
+                    )
+                return ""
+            self._last_server_activation_mono = time.monotonic()
+            with self._server_hit_lock:
+                self._server_hit_cycle = cycle
+            self.server_trigger_hits += 1
+            _LOG.info("Trigger residente 'Abrir Servidor' detectado: transcrição=%r score=%.3f", texto, score)
+            return "servidor"
+        self.last_terminal_transcript = texto
+        self.last_terminal_score = score
+        self.last_terminal_reason = motivo
+        self._terminal_trigger_error = ""
+        if aceito and (time.monotonic() - self._last_terminal_activation_mono) < self._terminal_cooldown_s:
+            self.last_terminal_reason = "cooldown"
+            self.terminal_trigger_rejected += 1
+            return ""
+        if not aceito:
+            self.terminal_trigger_rejected += 1
+            if texto or score >= 0.55:
+                _LOG.info(
+                    "Candidato a 'Abrir Terminal' rejeitado (%s): transcrição=%r score=%.3f",
+                    motivo, texto, score,
+                )
+            return ""
+        self._last_terminal_activation_mono = time.monotonic()
+        with self._terminal_hit_lock:
+            self._terminal_hit_cycle = cycle
+        self.terminal_trigger_hits += 1
+        _LOG.info("Trigger residente 'Abrir Terminal' detectado: transcrição=%r score=%.3f", texto, score)
+        return "terminal"
+
     def _worker_trigger_terminal(self, fila: queue.Queue) -> None:
         while not self.stop_event.is_set():
             try:
@@ -295,17 +450,19 @@ class WakeWordListener:
                 return
             cycle, audio_pcm = item
             try:
-                self._processar_utterance_terminal(cycle, audio_pcm)
+                self._processar_utterance_comando(cycle, audio_pcm)
             except Exception as exc:
                 mensagem = str(exc)
                 if mensagem != self._terminal_trigger_error:
-                    _LOG.warning("Falha ao transcrever trigger 'Abrir Terminal': %s", mensagem)
+                    _LOG.warning("Falha ao transcrever trigger de voz residente: %s", mensagem)
                 self._terminal_trigger_error = mensagem
+                self._server_trigger_error = mensagem
 
     def _run_loop(
         self,
         on_wake: Callable[[], None],
         on_terminal_trigger: Callable[[], None] | None = None,
+        on_server_trigger: Callable[[], None] | None = None,
     ) -> None:
         try:
             sd, model = self._load_model()
@@ -321,8 +478,12 @@ class WakeWordListener:
             return
 
         fila_trigger: queue.Queue = queue.Queue(maxsize=1)
+        if on_server_trigger is None:
+            on_server_trigger = self.on_server_trigger
         terminal_ativo = bool(self.command_trigger_enabled and callable(on_terminal_trigger))
-        if terminal_ativo:
+        server_ativo = bool(self.command_trigger_enabled and self.server_trigger_enabled and callable(on_server_trigger))
+        comando_ativo = terminal_ativo or server_ativo
+        if comando_ativo:
             threading.Thread(
                 target=self._worker_trigger_terminal,
                 args=(fila_trigger,),
@@ -337,20 +498,24 @@ class WakeWordListener:
                 if self.paused():
                     self.microphone_open = False
                     self._terminal_trigger_active = False
+                    self._server_trigger_active = False
                     self._emit("PAUSED")
                     self.stop_event.wait(0.25)
                     continue
 
                 segmentador = None
-                if terminal_ativo:
+                if comando_ativo:
                     try:
                         segmentador = _modulo_trigger_terminal().SegmentadorFalaTrigger(sample_rate=self.sample_rate)
                     except Exception as exc:
                         self._terminal_trigger_error = str(exc)
-                        _LOG.warning("Segmentador do trigger 'Abrir Terminal' indisponível: %s", exc)
+                        self._server_trigger_error = str(exc)
+                        _LOG.warning("Segmentador dos triggers de voz indisponível: %s", exc)
                 cycle = object()
                 with self._terminal_hit_lock:
                     self._terminal_hit_cycle = None
+                with self._server_hit_lock:
+                    self._server_hit_cycle = None
                 while True:
                     try:
                         fila_trigger.get_nowait()
@@ -374,6 +539,7 @@ class WakeWordListener:
                 with sd.RawInputStream(**stream_kwargs) as stream:
                     self.microphone_open = True
                     self._terminal_trigger_active = segmentador is not None
+                    self._server_trigger_active = segmentador is not None
                     self._emit("LISTENING")
                     last_activation = self._last_wake_activation_mono
                     while not self.stop_event.is_set() and not self.paused():
@@ -405,21 +571,25 @@ class WakeWordListener:
                             except Exception as exc:
                                 mensagem = str(exc)
                                 if mensagem != self._terminal_trigger_error:
-                                    _LOG.warning("Falha no segmentador do trigger 'Abrir Terminal': %s", mensagem)
+                                    _LOG.warning("Falha no segmentador dos triggers de voz: %s", mensagem)
                                 self._terminal_trigger_error = mensagem
+                                self._server_trigger_error = mensagem
                             with self._terminal_hit_lock:
-                                hit = self._terminal_hit_cycle is cycle
-                            if hit:
+                                hit_terminal = self._terminal_hit_cycle is cycle
+                            with self._server_hit_lock:
+                                hit_server = self._server_hit_cycle is cycle
+                            if hit_terminal or hit_server:
                                 self.last_detection_at = time.time()
                                 self._last_wake_activation_mono = now
                                 last_activation = now
                                 triggered = True
-                                trigger_kind = "terminal"
+                                trigger_kind = "servidor" if hit_server else "terminal"
                                 self._emit("TRIGGERED")
                                 break
 
                 self.microphone_open = False
                 self._terminal_trigger_active = False
+                self._server_trigger_active = False
                 if triggered and not self.stop_event.is_set():
                     self._emit("HANDOFF")
                     if self._wake_pending.acquire(blocking=False):
@@ -430,6 +600,12 @@ class WakeWordListener:
                                     self.last_score,
                                 )
                                 on_terminal_trigger()
+                            elif trigger_kind == "servidor" and callable(on_server_trigger):
+                                _LOG.info(
+                                    "Trigger de voz 'Abrir Servidor' confirmado (score=%.4f); stream fechado; abrindo Manager do Servidor.",
+                                    self.last_score,
+                                )
+                                on_server_trigger()
                             else:
                                 _LOG.info(
                                     "Wake-word confirmada (score=%.4f, min_hits=%d, janela=%.2fs); stream fechado; iniciando Voice Core.",
@@ -437,7 +613,11 @@ class WakeWordListener:
                                 )
                                 on_wake()
                         except Exception as exc:
-                            alvo = "terminal do ALFRED" if trigger_kind == "terminal" else "Voice Core após wake-word"
+                            alvo = (
+                                "terminal do ALFRED" if trigger_kind == "terminal"
+                                else "servidor do ALFRED" if trigger_kind == "servidor"
+                                else "Voice Core após wake-word"
+                            )
                             self.error = f"Falha ao iniciar {alvo}: {exc}"
                             _LOG.exception(self.error)
                         finally:
@@ -452,6 +632,7 @@ class WakeWordListener:
             except Exception as exc:
                 self.microphone_open = False
                 self._terminal_trigger_active = False
+                self._server_trigger_active = False
                 self.ready = False
                 self.error = f"Falha na captura do microfone/wake-word: {exc}"
                 self._emit("ERROR")
@@ -472,5 +653,6 @@ class WakeWordListener:
 
         self.microphone_open = False
         self._terminal_trigger_active = False
+        self._server_trigger_active = False
         self.ready = False
         self._emit("STOPPED")

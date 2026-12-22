@@ -15,8 +15,8 @@ from difflib import SequenceMatcher
 from typing import Any
 
 MODELO_PADRAO = "tiny"
-PROMPT_PADRAO = "Abrir terminal. Abrir o terminal do Alfred."
-HOTWORDS_PADRAO = "abrir terminal, terminal do Alfred"
+PROMPT_PADRAO = "Abrir terminal. Abrir o terminal do Alfred. Abrir servidor. Abrir o servidor do Alfred."
+HOTWORDS_PADRAO = "abrir terminal, terminal do Alfred, abrir servidor, servidor do Alfred"
 
 _FRASES_TRIGGER = (
     "abrir terminal",
@@ -33,6 +33,25 @@ _FRASES_TRIGGER = (
     "terminal do alfred",
     "terminal neural",
     "abrir terminal alfred",
+)
+
+_FRASES_TRIGGER_SERVIDOR = (
+    "abrir servidor",
+    "abre servidor",
+    "abre o servidor",
+    "abrir o servidor",
+    "abrir servidor do alfred",
+    "abrir o servidor do alfred",
+    "abre o servidor do alfred",
+    "abrir servidor alfred",
+    "abrir o servidor alfred",
+    "abrir manager do servidor",
+    "abrir o manager do servidor",
+    "abrir gerenciador do servidor",
+    "abrir o gerenciador do servidor",
+    "servidor do alfred",
+    "servidor alfred",
+    "manager do servidor",
 )
 
 _PREFIXOS_IGNORADOS = (
@@ -65,15 +84,22 @@ def _limpar_trigger(norm: str) -> str:
     return alvo
 
 
-def _tem_alvo_terminal(alvo: str) -> bool:
+def _tem_alvo(alvo: str, nome: str) -> bool:
     for token in alvo.split():
-        if SequenceMatcher(None, token, "terminal").ratio() >= 0.82:
+        if SequenceMatcher(None, token, nome).ratio() >= 0.82:
             return True
     return False
 
 
-def score_trigger_terminal(texto: str) -> float:
-    """Retorna a semelhanca (0..1) entre o texto e as frases de trigger."""
+def _tem_alvo_terminal(alvo: str) -> bool:
+    return _tem_alvo(alvo, "terminal")
+
+
+def _tem_alvo_servidor(alvo: str) -> bool:
+    return _tem_alvo(alvo, "servidor")
+
+
+def _score_trigger(texto: str, frases: tuple[str, ...], alvo_nome: str) -> float:
     norm = normalizar_frase(texto)
     if not norm:
         return 0.0
@@ -82,15 +108,25 @@ def score_trigger_terminal(texto: str) -> float:
         return 0.0
     if len(alvo.split()) > 7:
         return 0.0
-    if not _tem_alvo_terminal(alvo):
+    if not _tem_alvo(alvo, alvo_nome):
         return 0.0
     melhor = 0.0
-    for frase in _FRASES_TRIGGER:
+    for frase in frases:
         canon = normalizar_frase(frase)
         if alvo == canon:
             return 1.0
         melhor = max(melhor, SequenceMatcher(None, alvo, canon).ratio())
     return round(melhor, 4)
+
+
+def score_trigger_terminal(texto: str) -> float:
+    """Retorna a semelhanca (0..1) entre o texto e as frases de trigger."""
+    return _score_trigger(texto, _FRASES_TRIGGER, "terminal")
+
+
+def score_trigger_servidor(texto: str) -> float:
+    """Retorna a semelhanca (0..1) entre o texto e as frases de abertura do servidor."""
+    return _score_trigger(texto, _FRASES_TRIGGER_SERVIDOR, "servidor")
 
 
 def _limite_score_trigger() -> float:
@@ -100,8 +136,19 @@ def _limite_score_trigger() -> float:
         return 0.88
 
 
+def _limite_score_servidor() -> float:
+    try:
+        return float(os.environ.get("ALFRED_SERVER_TRIGGER_THRESHOLD", "0.88"))
+    except (TypeError, ValueError):
+        return 0.88
+
+
 def eh_trigger_terminal(texto: str) -> bool:
     return score_trigger_terminal(texto) >= _limite_score_trigger()
+
+
+def eh_trigger_servidor(texto: str) -> bool:
+    return score_trigger_servidor(texto) >= _limite_score_servidor()
 
 
 def _obter_modelo(model_name: str, compute_type: str = "int8"):
@@ -203,15 +250,8 @@ def transcrever_trigger_terminal(
     return str(_transcrever_detalhes(pcm16, sample_rate=sample_rate, model_name=model_name)["texto"])
 
 
-def avaliar_trigger_terminal(
-    pcm16: bytes,
-    sample_rate: int = 16000,
-    model_name: str | None = None,
-) -> dict[str, Any]:
-    """Valida transcrição + confiança acústica antes de abrir o Terminal."""
-    detalhes = _transcrever_detalhes(pcm16, sample_rate=sample_rate, model_name=model_name)
+def _avaliar_detalhes(detalhes: dict[str, Any], score: float, limiar: float) -> dict[str, Any]:
     texto = str(detalhes["texto"])
-    score = score_trigger_terminal(texto)
     try:
         min_duracao = float(os.environ.get("ALFRED_TERMINAL_TRIGGER_MIN_DURATION_S", "0.45"))
     except (TypeError, ValueError):
@@ -235,7 +275,7 @@ def avaliar_trigger_terminal(
         motivo = "baixa_confianca"
     elif float(detalhes["temperature"]) > 0.01:
         motivo = "fallback_decodificacao"
-    elif score < _limite_score_trigger():
+    elif score < limiar:
         motivo = "score_baixo"
     return {
         "aceito": motivo == "ok",
@@ -244,6 +284,54 @@ def avaliar_trigger_terminal(
         "score": score,
         **{k: v for k, v in detalhes.items() if k != "texto"},
     }
+
+
+def avaliar_trigger_terminal(
+    pcm16: bytes,
+    sample_rate: int = 16000,
+    model_name: str | None = None,
+) -> dict[str, Any]:
+    """Valida transcrição + confiança acústica antes de abrir o Terminal."""
+    detalhes = _transcrever_detalhes(pcm16, sample_rate=sample_rate, model_name=model_name)
+    return _avaliar_detalhes(detalhes, score_trigger_terminal(str(detalhes["texto"])), _limite_score_trigger())
+
+
+def avaliar_trigger_servidor(
+    pcm16: bytes,
+    sample_rate: int = 16000,
+    model_name: str | None = None,
+) -> dict[str, Any]:
+    """Valida transcrição + confiança acústica antes de abrir o Manager do Servidor."""
+    detalhes = _transcrever_detalhes(pcm16, sample_rate=sample_rate, model_name=model_name)
+    return _avaliar_detalhes(detalhes, score_trigger_servidor(str(detalhes["texto"])), _limite_score_servidor())
+
+
+def avaliar_trigger_comando(
+    pcm16: bytes,
+    sample_rate: int = 16000,
+    model_name: str | None = None,
+) -> dict[str, Any]:
+    """Transcreve uma vez e decide entre os triggers 'Abrir Terminal' e 'Abrir Servidor'."""
+    detalhes = _transcrever_detalhes(pcm16, sample_rate=sample_rate, model_name=model_name)
+    texto = str(detalhes["texto"])
+    score_t = score_trigger_terminal(texto)
+    score_s = score_trigger_servidor(texto)
+    limiar_t = _limite_score_trigger()
+    limiar_s = _limite_score_servidor()
+    if score_t >= limiar_t and score_t >= score_s:
+        candidato, score, limiar = "terminal", score_t, limiar_t
+    elif score_s >= limiar_s:
+        candidato, score, limiar = "servidor", score_s, limiar_s
+    elif score_s > score_t:
+        candidato, score, limiar = "servidor", score_s, limiar_s
+    else:
+        candidato, score, limiar = "terminal", score_t, limiar_t
+    avaliacao = _avaliar_detalhes(detalhes, score, limiar)
+    avaliacao["comando"] = candidato if avaliacao["aceito"] else ""
+    avaliacao["comando_candidato"] = candidato
+    avaliacao["score_terminal"] = score_t
+    avaliacao["score_servidor"] = score_s
+    return avaliacao
 
 
 class SegmentadorFalaTrigger:
@@ -367,9 +455,13 @@ __all__ = [
     "PROMPT_PADRAO",
     "HOTWORDS_PADRAO",
     "SegmentadorFalaTrigger",
+    "avaliar_trigger_comando",
+    "avaliar_trigger_servidor",
     "avaliar_trigger_terminal",
+    "eh_trigger_servidor",
     "eh_trigger_terminal",
     "normalizar_frase",
+    "score_trigger_servidor",
     "score_trigger_terminal",
     "transcrever_trigger_terminal",
 ]

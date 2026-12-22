@@ -1,4 +1,4 @@
-"""Runtime de agente v7: percepção -> memória -> planejamento -> eventos -> ferramentas."""
+"""Runtime de agente v12: percepção -> memória -> planejamento -> eventos -> ferramentas."""
 from __future__ import annotations
 
 import time
@@ -32,7 +32,7 @@ class AlfredAgentRuntime:
             pass
         self.automation.start()
         self._bootstrapped = True
-        self.events.publish("AgentRuntimeReady", origem="agent_runtime", version="9.0", tools=len(self.tools.list_specs()))
+        self.events.publish("AgentRuntimeReady", origem="agent_runtime", version="12.8.0", tools=len(self.tools.list_specs()))
 
     def state(self, estado: str, **details: Any) -> dict[str, Any]:
         return self.events.publish("AgentStateChanged", origem="agent_runtime", estado=estado, **details)
@@ -126,7 +126,7 @@ class AlfredAgentRuntime:
 
     def status(self) -> dict[str, Any]:
         return {
-            "runtime": "ALFRED Agent Runtime v8",
+            "runtime": "ALFRED Agent Runtime v12.8",
             "tools": self.tools.list_specs(),
             "memoria": self.memory_agent.status(),
             "automacoes": self.automation.status(),

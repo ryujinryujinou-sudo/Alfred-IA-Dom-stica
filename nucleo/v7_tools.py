@@ -1,4 +1,4 @@
-"""Ferramentas novas do NETRUNNER OS v7."""
+"""Ferramentas de compatibilidade do NETRUNNER OS v12.8."""
 from __future__ import annotations
 
 from typing import Any

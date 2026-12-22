@@ -1,16 +1,18 @@
-# Segurança 5.0
+# Segurança v12.8
 
 ## Rede
 
-O servidor principal e o servidor de controle agora usam `127.0.0.1` por padrão.
+O servidor principal iniciado diretamente (`server_alfred.py`) e o servidor de controle continuam usando `127.0.0.1` por padrão.
 
-Para acesso LAN/remoto:
+O Manager do Servidor inicia o servidor em `0.0.0.0` para permitir acesso pela LAN e pelo Tailscale. Nesse modo o servidor exige token: o controlador gera automaticamente um token por palavras simples (ASCII, minúsculas, separadas por hífen, mínimo de 24 caracteres normalizados, ex.: `aviao-baunilha-macaco-nuvem`), persiste em `dados/runtime/.alfred_api_token` com permissão `0600` (ou usa `ALFRED_API_TOKEN` se definido) e o exibe no Manager para configurar no celular pelo botão `CFG`. O botão `VALIDAR` no site testa o token contra o servidor antes de salvar; os dois lados normalizam acentos, maiúsculas, espaços, sublinhados e prefixo `TOKEN:` para evitar falha de colagem/digitação.
 
-1. definir `ALFRED_HOST`/`ALFRED_CTRL_HOST` para o endereço desejado;
-2. definir `ALFRED_API_TOKEN` ou `ALFRED_CTRL_TOKEN` com pelo menos 24 caracteres;
+Para sobrescrever a configuração:
+
+1. definir `ALFRED_HOST` para o endereço desejado (o padrão do Manager é `0.0.0.0`);
+2. definir `ALFRED_API_TOKEN` com pelo menos 24 caracteres, ou deixar o controlador gerar o token;
 3. configurar `ALFRED_CORS_ORIGINS` apenas com origens necessárias.
 
-Não existe mais token padrão embutido no código ou na PWA.
+Não existe token padrão embutido no código ou na PWA; os ícones do site/PWA são públicos e não expõem dados.
 
 ## Ferramentas
 

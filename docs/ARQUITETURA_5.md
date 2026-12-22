@@ -1,8 +1,8 @@
-# A.L.F.R.E.D. — Arquitetura 5.0
+# A.L.F.R.E.D. — Arquitetura v12.8
 
 ## Objetivo
 
-A versão 5.0 inicia a transição do ALFRED de um conjunto de módulos acoplados para um runtime de agente local com eventos, governança e evolução incremental.
+A versão 12.8 mantém a transição do ALFRED de um conjunto de módulos acoplados para um runtime de agente local com eventos, governança e evolução incremental.
 
 ## Camadas
 

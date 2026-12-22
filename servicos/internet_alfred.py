@@ -397,7 +397,7 @@ def ler_pagina_web(url: str, max_chars: int = 12000) -> str:
         req = urllib.request.Request(
             url_limpa,
             headers={
-                "User-Agent": "ALFRED-NETRUNNER/5.0 (+local assistant)",
+                "User-Agent": "ALFRED-NETRUNNER/12.8 (+local assistant)",
                 "Accept": "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5",
                 "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8",
             },

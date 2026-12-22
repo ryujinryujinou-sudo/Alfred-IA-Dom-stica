@@ -1,4 +1,4 @@
-"""Rotas determinísticas v9: memória, pesquisa profunda, monitores, agenda,
+"""Rotas determinísticas do ALFRED v12.8 (compatibilidade v9): memória, pesquisa profunda, monitores, agenda,
 e-mail, documentos, perfil e diagnóstico. Sempre retorna ``handled``."""
 from __future__ import annotations
 

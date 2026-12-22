@@ -86,7 +86,7 @@ RISCO_FERRAMENTAS: dict[str, NivelRisco] = {
     "executar_codigo_universal": NivelRisco.CRITICO,
     "executar_acao_administrativa": NivelRisco.CRITICO,
     "status_elevacao_sistema": NivelRisco.BAIXO,
-    # v9: memória unificada, pesquisa profunda, agenda, monitoramento, documentos,
+    # v12.8: memória unificada, pesquisa profunda, agenda, monitoramento, documentos,
     # e-mail, Code Studio, desktop e perfis.
     "memorizar_contexto": NivelRisco.BAIXO,
     "buscar_memoria": NivelRisco.SEGURO,

@@ -1,4 +1,4 @@
-"""Ferramentas v9 do ALFRED: memória unificada, pesquisa profunda, agenda,
+"""Ferramentas do ALFRED v12.8 (compatibilidade v9): memória unificada, pesquisa profunda, agenda,
 monitoramento, documentos, e-mail, Code Studio, desktop e perfis."""
 from __future__ import annotations
 

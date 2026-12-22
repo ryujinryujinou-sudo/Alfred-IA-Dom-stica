@@ -1,4 +1,4 @@
-"""Registro único das ferramentas do ALFRED (legado + v6..v9)."""
+"""Registro único das ferramentas do ALFRED v12.8 (legado + módulos v6..v9)."""
 from __future__ import annotations
 
 from typing import Any

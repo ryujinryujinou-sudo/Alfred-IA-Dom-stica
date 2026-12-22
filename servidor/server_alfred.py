@@ -3,11 +3,13 @@ os.environ["ALFRED_SUBPROCESSO_REMOTO"] = "1"
 
 import importlib
 import json
+import re
 import sqlite3
 import subprocess
 import sys
 import threading
 import time
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -26,6 +28,8 @@ import caminhos_alfred  # noqa: E402
 
 PASTA_BASE = caminhos_alfred.PASTA_BASE
 PASTA_WEB = caminhos_alfred.PASTA_WEB
+PASTA_RECURSOS = caminhos_alfred.PASTA_RECURSOS
+PASTA_ICONES_WEB = PASTA_WEB / "icons"
 DB_PRINCIPAL = caminhos_alfred.ARQUIVO_DB_PRINCIPAL
 DB_MEMORIA = caminhos_alfred.ARQUIVO_DB_MEMORIA
 ARQUIVO_ANOTACOES_1 = caminhos_alfred.ARQUIVO_ALFRED_ANOTACOES
@@ -57,7 +61,16 @@ except Exception:
 
 SERVER_HOST = os.environ.get("ALFRED_HOST", "127.0.0.1").strip() or "127.0.0.1"
 SERVER_PORT = int(os.environ.get("ALFRED_PORT", "8000"))
-API_TOKEN = os.environ.get("ALFRED_API_TOKEN", "").strip()
+
+
+def _normalizar_token(valor: str) -> str:
+    base = unicodedata.normalize("NFKD", str(valor or ""))
+    base = "".join(ch for ch in base if not unicodedata.combining(ch)).lower().strip()
+    base = re.sub(r"^token(?:\s*[:=]\s*|\s+)", "", base)
+    return re.sub(r"[^a-z0-9]+", "-", base).strip("-")
+
+
+API_TOKEN = _normalizar_token(os.environ.get("ALFRED_API_TOKEN", ""))
 TOOL_REGISTRY = ToolRegistry(ferramentas_alfred.MAPA_FERRAMENTAS)
 
 def _is_loopback_host(host: str) -> bool:
@@ -76,7 +89,7 @@ if not _CORS_ORIGINS:
         f"http://localhost:{SERVER_PORT}",
     ]
 
-app = FastAPI(title="A.L.F.R.E.D. // Assistant Runtime", version="5.0.0")
+app = FastAPI(title="A.L.F.R.E.D. // Assistant Runtime", version="12.8.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -186,7 +199,7 @@ def _validar_token(
         if not _is_loopback_host(SERVER_HOST):
             raise HTTPException(status_code=503, detail="Servidor remoto sem ALFRED_API_TOKEN configurado.")
         return
-    recebido = (x_token or x_alfred_token or "").strip()
+    recebido = _normalizar_token(x_token) or _normalizar_token(x_alfred_token)
     if recebido != API_TOKEN:
         raise HTTPException(status_code=401, detail="Token inválido ou ausente.")
 
@@ -258,7 +271,7 @@ def index():
     idx = _encontrar_index_html()
     if idx is not None:
         return FileResponse(str(idx), media_type="text/html", headers=NO_CACHE_HEADERS)
-    return HTMLResponse("<h1>NETRUNNER OS v5 // index.html não encontrado</h1>", status_code=404, headers=NO_CACHE_HEADERS)
+    return HTMLResponse("<h1>NETRUNNER OS v12.8 // index.html não encontrado</h1>", status_code=404, headers=NO_CACHE_HEADERS)
 
 
 @app.get("/sw.js")
@@ -272,6 +285,44 @@ def service_worker():
     )
 
 
+def _servir_icone(caminho: Path, media_type: str):
+    if not caminho.exists() or not caminho.is_file():
+        raise HTTPException(status_code=404, detail="Ícone não encontrado.")
+    return FileResponse(str(caminho), media_type=media_type, headers=NO_CACHE_HEADERS)
+
+
+@app.get("/manifest.json")
+@app.get("/web/manifest.json")
+def web_manifest():
+    return _servir_icone(PASTA_WEB / "manifest.json", "application/manifest+json")
+
+
+@app.get("/favicon.ico")
+def favicon_ico():
+    return _servir_icone(PASTA_RECURSOS / "alfred.ico", "image/x-icon")
+
+
+@app.get("/favicon.png")
+def favicon_png():
+    return _servir_icone(PASTA_ICONES_WEB / "icon-192.png", "image/png")
+
+
+@app.get("/apple-touch-icon.png")
+@app.get("/apple-touch-icon-precomposed.png")
+def apple_touch_icon():
+    return _servir_icone(PASTA_ICONES_WEB / "apple-touch-icon.png", "image/png")
+
+
+@app.get("/icons/icon-192.png")
+def icon_192():
+    return _servir_icone(PASTA_ICONES_WEB / "icon-192.png", "image/png")
+
+
+@app.get("/icons/icon-512.png")
+def icon_512():
+    return _servir_icone(PASTA_ICONES_WEB / "icon-512.png", "image/png")
+
+
 @app.get("/health")
 @app.get("/api/ping")
 def health(
@@ -282,7 +333,7 @@ def health(
     return {
         "status": "online",
         "agente": "ALFRED",
-        "versao": "A.L.F.R.E.D. 5.0",
+        "versao": "A.L.F.R.E.D. v12.8",
         "autenticacao": bool(API_TOKEN),
         "boot_id": BOOT_ID,
         "ultima_atualizacao_pc": ULTIMA_ATUALIZACAO_PC,

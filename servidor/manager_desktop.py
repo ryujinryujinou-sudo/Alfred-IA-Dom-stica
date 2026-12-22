@@ -5,11 +5,13 @@ from tkinter import ttk
 
 from server_controller import (
     get_status,
+    obter_api_token,
     restart_server,
     start_server,
     stop_server,
     tail_log,
 )
+from tema_netrunner import aplicar_icone_janela
 
 BG_DARK = "#000000"
 PANEL_BG = "#070104"
@@ -35,9 +37,11 @@ class AlfredDesktopManager(tk.Tk):
         self.geometry("860x580")
         self.minsize(720, 480)
         self.configure(bg=BG_DARK)
+        aplicar_icone_janela(self)
 
         self._busy = False
         self._last_status = "OFFLINE"
+        self._access_token = ""
 
         self._build_ui()
         self._schedule_poll(initial=True)
@@ -176,6 +180,47 @@ class AlfredDesktopManager(tk.Tk):
         )
         self.lbl_feedback.pack(fill="x", padx=12, pady=(0, 8))
 
+        # Acesso LAN / Tailscale
+        access = tk.Frame(self, bg=PANEL_BG, highlightbackground=CYAN, highlightthickness=1)
+        access.pack(fill="x", padx=12, pady=(0, 4))
+
+        access_left = tk.Frame(access, bg=PANEL_BG)
+        access_left.pack(side="left", fill="x", expand=True, padx=10, pady=6)
+        self.lbl_url = tk.Label(
+            access_left,
+            text="URL CELULAR: --",
+            bg=PANEL_BG,
+            fg=YELLOW,
+            font=(FONT_MONO, 9, "bold"),
+            anchor="w",
+        )
+        self.lbl_url.pack(fill="x")
+        self.lbl_token = tk.Label(
+            access_left,
+            text="TOKEN: --",
+            bg=PANEL_BG,
+            fg=TEXT_MAIN,
+            font=(FONT_MONO, 9),
+            anchor="w",
+        )
+        self.lbl_token.pack(fill="x", pady=(2, 0))
+
+        self.btn_copy_token = tk.Button(
+            access,
+            text="[COPIAR TOKEN]",
+            bg=CARD_BG,
+            fg=CYAN,
+            activebackground=CARD_HOVER,
+            activeforeground=YELLOW,
+            relief="flat",
+            font=(FONT_DISPLAY, 9),
+            padx=10,
+            pady=5,
+            cursor="hand2",
+            command=self._copiar_token,
+        )
+        self.btn_copy_token.pack(side="right", padx=10, pady=6)
+
         # Telemetry Grid (2 rows x 3 cols)
         grid = tk.Frame(self, bg=BG_DARK)
         grid.pack(fill="x", padx=12, pady=6)
@@ -261,16 +306,17 @@ class AlfredDesktopManager(tk.Tk):
     def _set_busy(self, busy: bool) -> None:
         self._busy = busy
         state = "disabled" if busy else "normal"
-        for btn in (self.btn_toggle, self.btn_start, self.btn_stop, self.btn_restart, self.btn_refresh):
+        for btn in (self.btn_toggle, self.btn_start, self.btn_stop, self.btn_restart, self.btn_refresh, self.btn_copy_token):
             btn.config(state=state)
 
     def _render_status(self, st: dict) -> None:
         cond = st.get("status", "OFFLINE")
         self._last_status = cond
+        remoto = bool(st.get("remote_accessible"))
 
         if cond == "ONLINE":
             self.status_badge.config(
-                text="ONLINE",
+                text="ONLINE" if remoto else "ONLINE (LOCAL)",
                 bg="#021410",
                 fg=GREEN,
                 highlightbackground=GREEN,
@@ -294,7 +340,8 @@ class AlfredDesktopManager(tk.Tk):
             self.btn_toggle.config(text="[LIGAR SERVIDOR]")
 
         porta_txt = "PORTA ABERTA" if st.get("port_listening") else "PORTA FECHADA"
-        self.cards["cond"].config(text=f"{cond} ({porta_txt})")
+        escopo_txt = "REDE" if remoto else "LOCAL"
+        self.cards["cond"].config(text=f"{cond} ({porta_txt} / {escopo_txt})")
 
         proc = st.get("process") or {}
         pid = st.get("pid")
@@ -304,6 +351,37 @@ class AlfredDesktopManager(tk.Tk):
         self.cards["tailscale"].config(text=st.get("tailscale_ip") or "Não detectado")
         self.cards["ram"].config(text=f"{proc.get('memory_mb', 0.0)} MB" if proc else "0.0 MB")
         self.lbl_sync.config(text=f"SYNC: {st.get('timestamp', '--:--:--')}")
+
+        urls = st.get("urls") or {}
+        url_lan = urls.get("lan") or ""
+        url_ts = urls.get("tailscale") or ""
+        if url_lan:
+            texto_url = f"URL CELULAR: {url_lan}"
+            if url_ts:
+                texto_url += f"  |  TAILSCALE: {url_ts}"
+        else:
+            texto_url = f"URL CELULAR: indisponível (bind {st.get('host', '?')})"
+        self.lbl_url.config(text=texto_url)
+
+        token = obter_api_token(criar=False)
+        self._access_token = token
+        if token:
+            self.lbl_token.config(text=f"TOKEN: {token}")
+        else:
+            self.lbl_token.config(text="TOKEN: será gerado ao ligar o servidor")
+
+    def _copiar_token(self) -> None:
+        token = self._access_token or obter_api_token(criar=False)
+        if not token:
+            self.lbl_feedback.config(text="Ligue o servidor para gerar o token de acesso.")
+            return
+        try:
+            self.clipboard_clear()
+            self.clipboard_append(token)
+            self.update_idletasks()
+            self.lbl_feedback.config(text="Token copiado. No celular, abra a URL e toque em CFG para colar.")
+        except Exception as exc:
+            self.lbl_feedback.config(text=f"Falha ao copiar token: {exc}")
 
     def _render_log(self, log_text: str) -> None:
         self.txt_log.config(state="normal")

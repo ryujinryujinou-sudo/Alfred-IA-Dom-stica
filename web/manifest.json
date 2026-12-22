@@ -1,8 +1,29 @@
 {
   "name": "ALFRED // NETRUNNER HUD",
   "short_name": "ALFRED",
+  "description": "ALFRED // NETRUNNER OS v12.8 — assistente local-first",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#000000",
-  "theme_color": "#F3E600"
+  "theme_color": "#F3E600",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
 }

@@ -85,8 +85,11 @@ class AlfredDaemon:
         self._voice_ui_pid: int | None = None
         self._terminal_ui_lock = threading.Lock()
         self._terminal_ui_pid: int | None = None
+        self._server_ui_lock = threading.Lock()
+        self._server_ui_pid: int | None = None
         self._wake_ui_last_trigger_mono = 0.0
         self._terminal_last_trigger_mono = 0.0
+        self._server_last_trigger_mono = 0.0
         self._lazy_voice = os.environ.get("ALFRED_DAEMON_VOICE", "1") == "1"
         self._agenda_bg = None
         self._monitores_bg = None
@@ -115,6 +118,7 @@ class AlfredDaemon:
                 ),
                 on_state=self._wake_state_changed,
             )
+            self.wake_listener.on_server_trigger = self._on_server_trigger
             self.wake_listener.start(self._on_wake_word, self._on_terminal_trigger)
         except Exception as exc:
             self.last_error = f"Wake-word desativado: {exc}"
@@ -252,6 +256,51 @@ class AlfredDaemon:
             _notify("ALFRED", mensagem)
         finally:
             self._terminal_ui_lock.release()
+
+    def _on_server_trigger(self) -> None:
+        """Trigger residente 'Abrir Servidor': abre o Manager e liga o servidor."""
+        performance = getattr(self, "performance", None)
+        if getattr(getattr(performance, "state", None), "gaming", False):
+            _notify("ALFRED", "Manager do Servidor pausado durante modo jogo.")
+            return
+        lock = getattr(self, "_server_ui_lock", None)
+        if lock is None:
+            lock = threading.Lock()
+            self._server_ui_lock = lock
+        if not lock.acquire(blocking=False):
+            return
+        try:
+            try:
+                cooldown = max(0.0, float(os.environ.get("ALFRED_SERVER_UI_COOLDOWN_S", "8.0")))
+            except (TypeError, ValueError):
+                cooldown = 8.0
+            agora = time.monotonic()
+            if (agora - getattr(self, "_server_last_trigger_mono", 0.0)) < cooldown:
+                return
+            self._server_last_trigger_mono = agora
+            from app.alfred_launcher import open_server_manager
+
+            resultado = open_server_manager()
+            if resultado.get("ok"):
+                self._server_ui_pid = resultado.get("pid")
+                mensagem = str(resultado.get("mensagem") or "Manager do Servidor aberto.")
+                self.last_command = "Abrir Servidor"
+                self.last_response = mensagem
+                self.last_error = ""
+                if not resultado.get("already_open"):
+                    _notify("ALFRED", mensagem)
+            else:
+                mensagem = str(resultado.get("erro") or "Não consegui abrir o Manager do Servidor.")
+                self.last_error = mensagem
+                self.last_response = mensagem
+                _notify("ALFRED", mensagem)
+        except Exception as exc:
+            mensagem = f"Falha ao abrir o Manager do Servidor: {exc}"
+            self.last_error = mensagem
+            self.last_response = mensagem
+            _notify("ALFRED", mensagem)
+        finally:
+            lock.release()
 
     def _get_voice(self):
         if self.voice is None:
@@ -393,6 +442,7 @@ class AlfredDaemon:
                 if agora - ultimo >= cooldown:
                     try:
                         self._watchdog_last_wake_restart_at = agora
+                        wake.on_server_trigger = self._on_server_trigger
                         wake.start(self._on_wake_word, self._on_terminal_trigger)
                         recuperacoes.append("wakeword")
                     except Exception as exc:
@@ -544,7 +594,7 @@ class AlfredDaemon:
         return {
             "ok": True,
             "agente": "ALFRED",
-            "versao": "v20-resilience",
+            "versao": "v12.8",
             "estado": self.state,
             "wake_estado": self.wake_state,
             "uptime_s": round(time.time() - self.started_at, 1),
@@ -561,6 +611,7 @@ class AlfredDaemon:
             "voice_ui_active": self._voice_ui_active,
             "voice_ui_pid": self._voice_ui_pid,
             "terminal_ui_pid": self._terminal_ui_pid,
+            "server_ui_pid": getattr(self, "_server_ui_pid", None),
             "wakeword": self.wake_listener.status() if self.wake_listener is not None else {"enabled": False},
             "watchdog": self.watchdog_status(),
         }
@@ -715,6 +766,7 @@ class AlfredDaemon:
                     else:
                         self.wake_listener.enabled = enabled
                         if enabled:
+                            self.wake_listener.on_server_trigger = self._on_server_trigger
                             self.wake_listener.start(self._on_wake_word, self._on_terminal_trigger)
                             reply = "Wake-word ativado."
                         else:
@@ -812,6 +864,7 @@ class AlfredDaemon:
                 self.wake_listener.stop()
                 self.wake_state = "DISABLED"
             else:
+                self.wake_listener.on_server_trigger = self._on_server_trigger
                 self.wake_listener.start(self._on_wake_word, self._on_terminal_trigger)
             return {"ok": True, **self.wake_listener.status()}
         if action == "voice_ui":
@@ -820,6 +873,9 @@ class AlfredDaemon:
         if action == "terminal_ui":
             self._on_terminal_trigger()
             return {"ok": not bool(self.last_error), "terminal_ui_pid": self._terminal_ui_pid, "mensagem": self.last_response}
+        if action == "server_ui":
+            self._on_server_trigger()
+            return {"ok": not bool(self.last_error), "server_ui_pid": getattr(self, "_server_ui_pid", None), "mensagem": self.last_response}
         if action == "stop":
             self.running = False
             return {"ok": True, "stopping": True}

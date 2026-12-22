@@ -13,7 +13,6 @@ import customtkinter as ctk
 import ollama
 
 import caminhos_alfred  # registra as subpastas de código no sys.path (precisa vir antes dos imports abaixo)
-from caminhos_alfred import PASTA_SERVIDOR
 
 from ferramentas_alfred import (
     NUM_CTX_PADRAO,
@@ -63,7 +62,7 @@ _SOCKET_TRAVA_GUI: socket.socket | None = None
 
 if os.name == "nt":
     try:
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("alfred.netrunner.os.v4.turbo")
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("alfred.netrunner.os.v12.turbo")
     except Exception:
         pass
 
@@ -90,34 +89,6 @@ def _adquirir_trava_instancia_unica(porta_trava: int = 47831) -> bool:
     except OSError:
         sock.close()
         return False
-
-
-def _porta_em_uso(host: str = "127.0.0.1", porta: int = 8000) -> bool:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-        sock.settimeout(0.4)
-        return sock.connect_ex((host, porta)) == 0
-
-
-def iniciar_servidor_remoto(porta: int = 8000) -> None:
-    if os.environ.get("ALFRED_SUBPROCESSO_REMOTO") == "1" or _porta_em_uso("127.0.0.1", porta):
-        return
-    servidor = PASTA_SERVIDOR / "server_alfred.py"
-    if not servidor.exists():
-        return
-    flags = (subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS) if sys.platform == "win32" else 0
-    env = os.environ.copy()
-    env["ALFRED_SUBPROCESSO_REMOTO"] = "1"
-    try:
-        subprocess.Popen(
-            [sys.executable, str(servidor)],
-            cwd=PASTA_BASE,
-            env=env,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            creationflags=flags,
-        )
-    except Exception:
-        pass
 
 
 def _montar_system_prompt_com_personalidade() -> dict[str, str]:
@@ -542,7 +513,7 @@ class AlfredApp(ctk.CTk):
         ctk.CTkLabel(
             rodape, text="POWERED BY ALFRED CORE   //   PROTECTED BY NETRUNNER OS", font=fonte_mono(9), text_color=CP_CRIMSON
         ).pack(side="left", padx=12)
-        ctk.CTkLabel(rodape, text="[ NETRUNNER FRONTEND :: v13 ]", font=fonte_mono(9), text_color=CP_MUTED).pack(side="right", padx=12)
+        ctk.CTkLabel(rodape, text="[ NETRUNNER FRONTEND :: v12.8 ]", font=fonte_mono(9), text_color=CP_MUTED).pack(side="right", padx=12)
 
         self.telas = {}
         self._montar_tela_chat()
@@ -578,9 +549,6 @@ class AlfredApp(ctk.CTk):
 
     def _boot_servicos_background(self):
         aplicar_icone_janela(self)
-
-        if os.environ.get("ALFRED_SUBPROCESSO_REMOTO") != "1":
-            iniciar_servidor_remoto(porta=8000)
 
         def _bg():
             try:
@@ -1153,7 +1121,7 @@ class AlfredApp(ctk.CTk):
 
         ctk.CTkLabel(
             header,
-            text="// MONITOR MULTITAREFA v4 :: PIPELINES CONCORRENTES",
+            text="// MONITOR MULTITAREFA v12.8 :: PIPELINES CONCORRENTES",
             font=fonte_display(12),
             text_color=CP_YELLOW,
         ).pack(side="left", padx=12, pady=8)

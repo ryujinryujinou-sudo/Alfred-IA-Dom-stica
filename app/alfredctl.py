@@ -201,6 +201,7 @@ def main() -> int:
     sub.add_parser("listen")
     sub.add_parser("voice")  # NETRUNNER OS v12.3 :: voice-ui command
     sub.add_parser("terminal")  # abre o Terminal Neural sem Voice Link
+    sub.add_parser("server")  # abre o Manager do Servidor e liga o servidor
     p_wake = sub.add_parser("wake")
     p_wake.add_argument("mode", choices=["on", "off", "status"])
     sub.add_parser("gui")
@@ -294,6 +295,8 @@ def main() -> int:
             result = send_request("voice_ui")
         elif args.cmd == "terminal":
             result = send_request("terminal_ui")
+        elif args.cmd == "server":
+            result = send_request("server_ui")
         elif args.cmd == "wake":
             if args.mode == "status":
                 result = send_request("status")

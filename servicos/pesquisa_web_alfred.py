@@ -1,4 +1,4 @@
-"""Pesquisa web inteligente do ALFRED v9.
+"""Pesquisa web inteligente do ALFRED v12.8.
 
 Camada dedicada para pesquisa orientada a evidências. Usa a infraestrutura web existente
 quando disponível e adiciona resolução de tópicos, leitura paralela, síntese opcional e

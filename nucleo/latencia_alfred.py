@@ -1,4 +1,4 @@
-"""Núcleo de otimização de latência do NETRUNNER OS v8.
+"""Núcleo de otimização de latência do NETRUNNER OS v12.8.
 
 O módulo separa solicitações simples de conversação do caminho pesado de missões,
 reduzindo contexto/predição e mantendo o modelo quente por mais tempo no Ollama.

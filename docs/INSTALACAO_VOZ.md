@@ -1,4 +1,4 @@
-# A.L.F.R.E.D. — Sistema de voz v5
+# A.L.F.R.E.D. — Sistema de voz v12.8
 
 ## Pipeline
 
@@ -60,9 +60,9 @@ Na própria janela `VOICE SETUP`, use `⚡ INSTALAR / REPARAR VOZ`. O instalador
 python scripts/instalar_voz.py
 ```
 
-O projeto não usa mais `SpeechRecognition`, `whisper`, `pyttsx3` ou `edge-tts` para esta chamada. A pilha oficial do v5 é `faster-whisper`, `webrtcvad-wheels`, `sounddevice` e `piper-tts`.
+O projeto não usa mais `SpeechRecognition`, `whisper`, `pyttsx3` ou `edge-tts` para esta chamada. A pilha oficial do v12.8 é `faster-whisper`, `webrtcvad-wheels`, `sounddevice` e `piper-tts`.
 
 
 ### Compatibilidade PyAV / faster-whisper
 
-`faster-whisper==1.2.1` ainda chama `av.open(..., metadata_errors="ignore")`. O PyAV 19 removeu esse argumento. Por isso o NETRUNNER OS v5 fixa `av==18.1.1`. Em um ambiente que já tenha PyAV 19, execute `python scripts/instalar_voz.py` para reparar a instalação e reinicie o ALFRED.
+`faster-whisper==1.2.1` ainda chama `av.open(..., metadata_errors="ignore")`. O PyAV 19 removeu esse argumento. Por isso o NETRUNNER OS v12.8 fixa `av==18.1.1`. Em um ambiente que já tenha PyAV 19, execute `python scripts/instalar_voz.py` para reparar a instalação e reinicie o ALFRED.

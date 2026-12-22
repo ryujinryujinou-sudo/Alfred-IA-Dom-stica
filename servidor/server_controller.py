@@ -1,9 +1,12 @@
 import json
 import os
+import re
+import secrets
 import socket
 import subprocess
 import sys
 import time
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 import psutil
@@ -20,9 +23,127 @@ PASTA_SERVIDOR = caminhos_alfred.PASTA_SERVIDOR
 PID_FILE = caminhos_alfred.PID_FILE
 LOG_FILE = caminhos_alfred.LOG_SERVIDOR
 STATE_FILE = caminhos_alfred.STATE_FILE
+TOKEN_FILE = caminhos_alfred.PASTA_RUNTIME / ".alfred_api_token"
 
-DEFAULT_HOST = os.environ.get("ALFRED_HOST", "127.0.0.1")
+PALAVRAS_TOKEN = (
+    "abacaxi", "abelha", "acucar", "agulha", "alface", "almofada", "amora", "anel", "areia", "arvore",
+    "aviao", "azul", "baleia", "banana", "barco", "batata", "baunilha", "bicicleta", "biscoito", "bola",
+    "borboleta", "brisa", "cabeca", "cadeira", "cafe", "caixa", "camelo", "caneca", "caneta", "capivara",
+    "caracol", "castelo", "cavalo", "ceu", "chave", "chuva", "cidade", "coelho", "colher", "cometa",
+    "computador", "coracao", "coruja", "cristal", "dado", "deserto", "diamante", "dicionario", "duna", "elefante",
+    "enigma", "escada", "estrela", "fada", "farol", "feijao", "festa", "fita", "flecha", "flor",
+    "foguete", "fogueira", "fonte", "formiga", "fruta", "futebol", "gafanhoto", "galho", "gato", "gelo",
+    "girafa", "girassol", "gota", "grama", "guitarra", "hamster", "helice", "horta", "ilha", "ima",
+    "inverno", "jacare", "janela", "jardim", "jasmim", "jipe", "joaninha", "jogo", "lago", "lamparina",
+    "lapis", "leao", "leite", "lenda", "livro", "lua", "luva", "macaco", "madeira", "mala",
+    "manteiga", "mapa", "martelo", "melancia", "mesa", "moeda", "moinho", "montanha", "morango", "motor",
+    "muralha", "musica", "nuvem", "oceano", "oculos", "ouro", "ovelha", "paisagem", "pao", "papel",
+    "paraquedas", "parque", "pato", "pedra", "peixe", "pente", "pera", "pipa", "planeta", "planta",
+    "pluma", "ponte", "porta", "praia", "prato", "quadro", "queijo", "raio", "raposa", "relampago",
+    "relogio", "rio", "roda", "rosa", "sabao", "sacola", "semente", "serra", "sino", "sol",
+    "sonho", "sopa", "tapete", "teclado", "telhado", "tempestade", "tinta", "toalha", "tomate", "torre",
+    "treno", "trigo", "tucano", "uva", "vaca", "vagalume", "vaso", "veludo", "vento", "viagem",
+    "violao", "vulcao", "xadrez", "zebra", "canela", "chocolate", "amendoim", "azeitona", "pipoca", "bolacha",
+)
+_PALAVRAS_TOKEN_SET = frozenset(PALAVRAS_TOKEN)
+
+DEFAULT_HOST = os.environ.get("ALFRED_HOST", "0.0.0.0").strip() or "0.0.0.0"
 DEFAULT_PORT = int(os.environ.get("ALFRED_PORT", "8000"))
+
+
+def _is_loopback_host(host: str) -> bool:
+    alvo = (host or "").strip().lower()
+    return alvo in {"127.0.0.1", "localhost", "::1"} or alvo.startswith("127.")
+
+
+def normalizar_token(valor: str) -> str:
+    base = unicodedata.normalize("NFKD", str(valor or ""))
+    base = "".join(ch for ch in base if not unicodedata.combining(ch)).lower().strip()
+    base = re.sub(r"^token(?:\s*[:=]\s*|\s+)", "", base)
+    return re.sub(r"[^a-z0-9]+", "-", base).strip("-")
+
+
+def _token_parece_palavras(token: str) -> bool:
+    partes = normalizar_token(token).split("-")
+    return len(partes) >= 3 and all(parte in _PALAVRAS_TOKEN_SET for parte in partes)
+
+
+def _gerar_token_palavras(tamanho_minimo: int = 24) -> str:
+    rng = secrets.SystemRandom()
+    partes = rng.sample(PALAVRAS_TOKEN, 3)
+    token = "-".join(partes)
+    while len(token) < tamanho_minimo:
+        restantes = [p for p in PALAVRAS_TOKEN if p not in partes]
+        if not restantes:
+            break
+        partes.append(rng.choice(restantes))
+        token = "-".join(partes)
+    return token
+
+
+def obter_api_token(criar: bool = True) -> str:
+    """Retorna o token do servidor em formato de palavras simples e persistente."""
+    token_env = os.environ.get("ALFRED_API_TOKEN", "").strip()
+    if token_env:
+        return token_env
+    try:
+        if TOKEN_FILE.exists():
+            salvo = TOKEN_FILE.read_text(encoding="utf-8").strip()
+            if _token_parece_palavras(salvo):
+                try:
+                    os.chmod(TOKEN_FILE, 0o600)
+                except OSError:
+                    pass
+                return normalizar_token(salvo)
+    except Exception:
+        pass
+    if not criar:
+        return ""
+    token = _gerar_token_palavras(24)
+    try:
+        TOKEN_FILE.parent.mkdir(parents=True, exist_ok=True)
+        TOKEN_FILE.write_text(token, encoding="utf-8")
+        os.chmod(TOKEN_FILE, 0o600)
+    except Exception as exc:
+        raise RuntimeError(f"Não foi possível persistir o token do servidor: {exc}") from exc
+    return token
+
+
+def preparar_ambiente_servidor(host: str, port: int, base_env: dict | None = None) -> tuple[dict, str | None]:
+    env = dict(os.environ if base_env is None else base_env)
+    token = (env.get("ALFRED_API_TOKEN") or "").strip()
+    if not _is_loopback_host(host):
+        if token and len(normalizar_token(token)) < 24:
+            return {}, "ALFRED_API_TOKEN deve ter pelo menos 24 caracteres para acesso remoto."
+        if not token:
+            try:
+                token = obter_api_token(criar=True)
+            except Exception as exc:
+                return {}, str(exc)
+    if token:
+        token = normalizar_token(token)
+    env["ALFRED_HOST"] = host
+    env["ALFRED_PORT"] = str(port)
+    if token:
+        env["ALFRED_API_TOKEN"] = token
+    env["PYTHONOPTIMIZE"] = "1"
+    env["PYTHONUNBUFFERED"] = "1"
+    return env, None
+
+
+def _listeners_atendem_host(listeners: list[dict], host: str) -> bool:
+    if not listeners:
+        return False
+    ips = {str(item.get("ip") or "") for item in listeners}
+    if _is_loopback_host(host):
+        return any(_is_loopback_host(ip) or ip in {"0.0.0.0", "::"} for ip in ips)
+    if host in {"0.0.0.0", "::", ""}:
+        return any(ip in {"0.0.0.0", "::", ""} for ip in ips)
+    return any(ip in {host, "0.0.0.0", "::"} for ip in ips)
+
+
+def _listeners_expostos(listeners: list[dict]) -> bool:
+    return any(not _is_loopback_host(str(item.get("ip") or "")) for item in listeners)
 
 
 def _resolve_server_script() -> str:
@@ -136,6 +257,42 @@ def _tcp_check(host: str, port: int, timeout: float = 0.8) -> bool:
         return False
 
 
+def _get_lan_ip() -> str | None:
+    try:
+        for iface, addrs in psutil.net_if_addrs().items():
+            if iface.startswith(("lo", "docker", "br-", "veth", "virbr")):
+                continue
+            for addr in addrs:
+                if addr.family == socket.AF_INET and addr.address and not addr.address.startswith("127."):
+                    if iface.startswith(("wl", "en", "eth", "eno", "enp", "wlan")):
+                        return addr.address
+    except Exception:
+        pass
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("8.8.8.8", 80))
+            ip = s.getsockname()[0]
+            if ip and not ip.startswith("127."):
+                return ip
+    except OSError:
+        pass
+    return None
+
+
+def _montar_urls(host: str, port: int, lan_ip: str | None, tailscale_ip: str | None) -> dict:
+    local = f"http://127.0.0.1:{port}"
+    urls = {"local": local, "lan": "", "tailscale": ""}
+    if _is_loopback_host(host):
+        return urls
+    if host not in {"0.0.0.0", "::", ""}:
+        urls["lan"] = f"http://{host}:{port}"
+    if lan_ip:
+        urls["lan"] = urls["lan"] or f"http://{lan_ip}:{port}"
+    if tailscale_ip:
+        urls["tailscale"] = f"http://{tailscale_ip}:{port}"
+    return urls
+
+
 def _get_tailscale_ip() -> str | None:
     try:
         res = subprocess.run(
@@ -152,11 +309,15 @@ def _get_tailscale_ip() -> str | None:
     return None
 
 
-def get_status(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> dict:
+def get_status(host: str | None = None, port: int | None = None) -> dict:
+    host = host or DEFAULT_HOST
+    port = int(port or DEFAULT_PORT)
     pid = _read_pid()
     pid_alive = _process_alive(pid)
     listeners = _port_listeners(port)
     port_open = _tcp_check(host, port)
+    lan_ip = _get_lan_ip()
+    tailscale_ip = _get_tailscale_ip()
 
     if not pid_alive and pid is not None:
         _clear_pid()
@@ -177,7 +338,8 @@ def get_status(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> dict:
         except Exception:
             pass
 
-    if port_open and listeners:
+    bind_ok = _listeners_atendem_host(listeners, host)
+    if port_open and listeners and bind_ok:
         estado = "ONLINE"
     elif pid_alive or listeners:
         estado = "INICIANDO / PARCIAL"
@@ -190,10 +352,14 @@ def get_status(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> dict:
         "running": bool(port_open or pid_alive or listeners),
         "port_listening": bool(listeners),
         "tcp_reachable": port_open,
+        "bind_ok": bind_ok,
+        "remote_accessible": _listeners_expostos(listeners),
         "host": host,
         "port": port,
+        "lan_ip": lan_ip,
+        "tailscale_ip": tailscale_ip,
+        "urls": _montar_urls(host, port, lan_ip, tailscale_ip),
         "server_script": SERVER_SCRIPT,
-        "tailscale_ip": _get_tailscale_ip(),
         "pid": active_pid,
         "process": proc_info,
         "listeners": listeners,
@@ -205,20 +371,28 @@ def get_status(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> dict:
     }
 
 
-def start_server(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> dict:
+def start_server(host: str | None = None, port: int | None = None) -> dict:
+    host = host or DEFAULT_HOST
+    port = int(port or DEFAULT_PORT)
     current = get_status(host, port)
-    if current["status"] == "ONLINE":
-        return {"ok": True, "message": "Servidor já está ONLINE.", "status": current}
+    precisa_reiniciar = bool(current.get("port_listening") and not current.get("bind_ok"))
+    if current["status"] == "ONLINE" and not precisa_reiniciar:
+        if not _is_loopback_host(host) and not os.environ.get("ALFRED_API_TOKEN", "").strip():
+            if not obter_api_token(criar=False):
+                precisa_reiniciar = True
+        if not precisa_reiniciar:
+            return {"ok": True, "message": "Servidor já está ONLINE.", "status": current}
+    if precisa_reiniciar:
+        stop_server(host, port)
+        time.sleep(0.4)
 
     script_path = PASTA_SERVIDOR / SERVER_SCRIPT
     if not script_path.exists():
         return {"ok": False, "message": f"Script '{SERVER_SCRIPT}' não encontrado em {PASTA_SERVIDOR}.", "status": current}
 
-    env = os.environ.copy()
-    env["ALFRED_HOST"] = host
-    env["ALFRED_PORT"] = str(port)
-    env["PYTHONOPTIMIZE"] = "1"
-    env["PYTHONUNBUFFERED"] = "1"
+    env, erro_env = preparar_ambiente_servidor(host, port)
+    if erro_env:
+        return {"ok": False, "message": erro_env, "status": current}
 
     pythonw = _pythonw_path()
     creationflags = 0
@@ -292,7 +466,9 @@ def _terminate_pid(pid: int, timeout: float = 5.0) -> bool:
     return not _process_alive(pid)
 
 
-def stop_server(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> dict:
+def stop_server(host: str | None = None, port: int | None = None) -> dict:
+    host = host or DEFAULT_HOST
+    port = int(port or DEFAULT_PORT)
     pids_to_stop = set()
     tracked_pid = _read_pid()
     if tracked_pid:
@@ -335,7 +511,9 @@ def stop_server(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> dict:
     return {"ok": ok, "stopped_any": stopped_any, "message": msg, "status": updated}
 
 
-def restart_server(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> dict:
+def restart_server(host: str | None = None, port: int | None = None) -> dict:
+    host = host or DEFAULT_HOST
+    port = int(port or DEFAULT_PORT)
     stop_res = stop_server(host, port)
     time.sleep(0.5)
     start_res = start_server(host, port)

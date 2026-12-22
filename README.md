@@ -2,6 +2,8 @@
 
 Assistente local-first para Linux Mint com voz, texto, pesquisa, documentos, agenda, monitores e ferramentas de desenvolvimento. Toda a evolução foi aplicada sobre a infraestrutura existente e a identidade visual NETRUNNER já estabilizada, sem alterações estéticas arbitrárias.
 
+Versão canônica: `12.8.0` (`v12.8`), registrada em `VERSION` e refletida no servidor (`/health`), daemon, site/PWA, GUI e metadados desktop/systemd.
+
 ## Arquitetura residente
 
 - `systemd --user alfred-agent.service` inicia `app/alfred_daemon.py`.
@@ -23,10 +25,10 @@ Assistente local-first para Linux Mint com voz, texto, pesquisa, documentos, age
 - Observabilidade, avaliação e desempenho: `nucleo/observabilidade_alfred.py`, `nucleo/avaliacao_alfred.py`, `nucleo/budgets_alfred.py` e `nucleo/diagnostico_alfred.py`, com redação de dados sensíveis, benchmark, perfis de desempenho e avaliação golden PT-BR (`dados/avaliacoes/golden_ptbr.jsonl`).
 - Voz e Voice Link: `servicos/voz_alfred.py`, `servicos/voice_session.py`, `interface/voice_overlay_alfred.py` e `interface/voz_sprites_alfred.py`, com barge-in, pré-carregamento de TTS, janela de acompanhamento, prewarm e sprites durante a fala.
 - Wake-word dedicado: `app/alfred_voice_ui.py` abre somente o Voice Link (sem o Terminal Neural) e fala "Olá, criador" ao ouvir a wake-word; o overlay foi reduzido mantendo o layout NETRUNNER. O listener exige confirmação em múltiplos frames (com limiar forte alternativo), cooldown de UI e deduplicação de abertura.
-- Trigger residente "Abrir Terminal": `servicos/trigger_terminal_alfred.py` valida confiança acústica (duração, no_speech, logprob e temperatura), exige correspondência estrita e aplica cooldown/guarda de processo no daemon e launcher para evitar aberturas espontâneas.
+- Triggers residentes de voz: `servicos/trigger_terminal_alfred.py` valida confiança acústica (duração, no_speech, logprob e temperatura), exige correspondência estrita e aplica cooldown/guarda de processo no daemon e launcher. "Abrir Terminal" abre o Terminal Neural; "Abrir Servidor" abre o Manager do Servidor e liga o servidor local. O servidor não é iniciado automaticamente pelo Alfred residente, pela GUI ou pelo Terminal Neural; só sobe por esses triggers ou pelo uso manual do Manager/CLI. O Manager inicia o servidor em `0.0.0.0` com token por palavras gerado em `dados/runtime/.alfred_api_token` (`0600`, ex.: `aviao-baunilha-macaco-nuvem`) e exibe a URL LAN/Tailscale e o token para configurar no celular via `CFG`; na tela `CFG` o botão `VALIDAR` confere o token no servidor antes de salvar e aceita variações de maiúsculas, acentos, espaços e prefixo `TOKEN:`.
 - Estudo autônomo: `servicos/curiosidade_alfred.py` sorteia um tema de interesse, impede sobreposição e expõe início/duração; o botão "ESTUDAR AGORA" em `alfred.py` vira um timer inativo durante o estudo e é restaurado ao concluir.
 - Percepção de tela por voz: gatilhos explícitos para "Olhe isso" e "verifique esse texto na minha tela" em `servicos/tela_alfred.py` e `nucleo/roteador_desktop_alfred.py`.
-- Identidade do app: ícone da janela e dos atalhos usa o avatar oficial (`recursos/avatar_alfred.png`, `recursos/alfred.ico`), com `StartupWMClass=AlfredApp`.
+- Identidade do app: ícone da janela e dos atalhos usa o avatar oficial (`recursos/avatar_alfred.png`, `recursos/alfred.ico`), com `StartupWMClass=AlfredApp`; o Manager do Servidor e o site/PWA também usam o avatar como ícone.
 - Resiliência operacional: `nucleo/armazenamento_alfred.py`, backup/restauração com rotação e trava entre processos, módulos canônicos sem duplicação, watchdog com recuperação controlada no daemon e cancelamento cooperativo/streaming no modelo local.
 
 ## CLI local
@@ -80,4 +82,4 @@ Os dados ficam em `dados/` (memória, agenda, monitores, perfil, auditoria, obse
 .venv/bin/python -m pytest tests -q
 ```
 
-A suíte cobre as evoluções v19/v20 (resiliência, backup, watchdog, streaming/cancelamento e smoke residente), o chat de programação do Code Studio (agente, índice, edição→testes→correção, reversão e UI), o timer de estudo autônomo e as regressões de voz, tela, pesquisa e terminal. Estado atual: 245 testes passando.
+A suíte cobre as evoluções v19/v20 (resiliência, backup, watchdog, streaming/cancelamento e smoke residente), o chat de programação do Code Studio (agente, índice, edição→testes→correção, reversão e UI), o timer de estudo autônomo, o trigger de voz do servidor, o acesso LAN/Tailscale com token por palavras normalizado e validado no CFG, os ícones do avatar no Manager/site/PWA, a consistência dos rótulos de versão v12 e as regressões de voz, tela, pesquisa e terminal. Estado atual: 261 testes passando.

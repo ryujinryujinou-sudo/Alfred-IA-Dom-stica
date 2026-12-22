@@ -1,6 +1,6 @@
 """Sessão de voz conversacional do NETRUNNER OS.
 
-v8: captura por turno com detecção explícita de início/fim da fala,
+v12.8: captura por turno com detecção explícita de início/fim da fala,
 janela máxima configurável, e barge-in durante TTS.
 """
 from __future__ import annotations

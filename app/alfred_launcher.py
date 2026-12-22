@@ -11,6 +11,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 VENV = ROOT / ".venv" / "bin" / "python"
 _TERMINAL_LAUNCH_GUARD: dict[str, Any] = {}
+_SERVER_LAUNCH_GUARD: dict[str, Any] = {}
 
 
 def start_service() -> None:
@@ -59,23 +60,79 @@ def _ativar_janela_existente() -> bool:
     return False
 
 
-def _terminal_recente_vivo() -> int | None:
-    pid = _TERMINAL_LAUNCH_GUARD.get("pid")
-    ts = float(_TERMINAL_LAUNCH_GUARD.get("ts") or 0.0)
+def _ativar_janela_server_existente() -> bool:
+    wmctrl = shutil.which("wmctrl")
+    if not wmctrl:
+        return False
+    try:
+        listagem = subprocess.run(
+            [wmctrl, "-lx"],
+            capture_output=True,
+            text=True,
+            timeout=2.0,
+            check=False,
+        )
+    except Exception:
+        return False
+    for linha in (listagem.stdout or "").splitlines():
+        if "ALFRED // DESKTOP SERVER MANAGER" not in linha:
+            continue
+        partes = linha.split()
+        if partes:
+            try:
+                subprocess.run(
+                    [wmctrl, "-ia", partes[0]],
+                    capture_output=True,
+                    text=True,
+                    timeout=2.0,
+                    check=False,
+                )
+            except Exception:
+                pass
+        return True
+    return False
+
+
+def _recente_vivo(guard: dict[str, Any]) -> int | None:
+    pid = guard.get("pid")
+    ts = float(guard.get("ts") or 0.0)
     if not pid or (time.monotonic() - ts) > 20.0:
-        _TERMINAL_LAUNCH_GUARD.clear()
+        guard.clear()
         return None
     try:
         os.kill(int(pid), 0)
     except ProcessLookupError:
-        _TERMINAL_LAUNCH_GUARD.clear()
+        guard.clear()
         return None
     except PermissionError:
         pass
     except Exception:
-        _TERMINAL_LAUNCH_GUARD.clear()
+        guard.clear()
         return None
     return int(pid)
+
+
+def _terminal_recente_vivo() -> int | None:
+    return _recente_vivo(_TERMINAL_LAUNCH_GUARD)
+
+
+def _server_recente_vivo() -> int | None:
+    return _recente_vivo(_SERVER_LAUNCH_GUARD)
+
+
+def _iniciar_servidor_local() -> dict[str, Any]:
+    import sys
+
+    for pasta in (str(ROOT), str(ROOT / "servidor")):
+        if pasta not in sys.path:
+            sys.path.insert(0, pasta)
+    try:
+        import server_controller
+
+        resultado = server_controller.start_server()
+        return dict(resultado) if isinstance(resultado, dict) else {"ok": bool(resultado)}
+    except Exception as exc:
+        return {"ok": False, "message": f"Falha ao iniciar o servidor: {exc}"}
 
 
 def open_terminal() -> dict[str, Any]:
@@ -126,6 +183,73 @@ def open_terminal() -> dict[str, Any]:
     except Exception as exc:
         _TERMINAL_LAUNCH_GUARD.clear()
         return {"ok": False, "erro": f"Falha ao abrir o Terminal do ALFRED: {exc}"}
+
+
+def open_server_manager() -> dict[str, Any]:
+    """Abre o Manager do Servidor e garante o servidor local ligado."""
+    start_service()
+    servidor = _iniciar_servidor_local()
+    servidor_ok = bool(servidor.get("ok"))
+    if _ativar_janela_server_existente():
+        return {
+            "ok": True,
+            "already_open": True,
+            "pid": None,
+            "server_started": servidor_ok,
+            "servidor": servidor,
+            "mensagem": "O Manager do Servidor já está aberto.",
+        }
+    pid_em_abertura = _server_recente_vivo()
+    if pid_em_abertura:
+        return {
+            "ok": True,
+            "already_open": True,
+            "pid": pid_em_abertura,
+            "server_started": servidor_ok,
+            "servidor": servidor,
+            "mensagem": "O Manager do Servidor já está abrindo.",
+        }
+    env = dict(os.environ)
+    for chave in ("ALFRED_AUTO_VOICE_CALL", "ALFRED_VOICE_ONLY", "ALFRED_WAKEWORD_UI"):
+        env.pop(chave, None)
+    _preparar_env_grafico(env)
+    python = VENV if VENV.exists() else Path("python3")
+    log_path = ROOT / "dados" / "runtime" / "logs" / "alfred_server_manager.log"
+    try:
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(log_path, "a", encoding="utf-8", buffering=1) as log_handle:
+            log_handle.write(f"\n[{datetime.now().isoformat(timespec='seconds')}] Server Manager start\n")
+            process = subprocess.Popen(
+                [str(python), str(ROOT / "servidor" / "manager_desktop.py")],
+                cwd=str(ROOT),
+                env=env,
+                stdout=log_handle,
+                stderr=subprocess.STDOUT,
+                start_new_session=True,
+            )
+            log_handle.write(f"[{datetime.now().isoformat(timespec='seconds')}] Server Manager pid={process.pid} iniciado\n")
+        _SERVER_LAUNCH_GUARD.update(pid=process.pid, ts=time.monotonic())
+        mensagem = "Manager do Servidor aberto."
+        if servidor_ok:
+            mensagem += " Servidor ligado."
+        else:
+            mensagem += f" Atenção: {servidor.get('message') or 'não foi possível ligar o servidor.'}"
+        return {
+            "ok": True,
+            "already_open": False,
+            "pid": process.pid,
+            "server_started": servidor_ok,
+            "servidor": servidor,
+            "mensagem": mensagem,
+        }
+    except Exception as exc:
+        _SERVER_LAUNCH_GUARD.clear()
+        return {
+            "ok": False,
+            "erro": f"Falha ao abrir o Manager do Servidor: {exc}",
+            "server_started": servidor_ok,
+            "servidor": servidor,
+        }
 
 
 def open_gui() -> int:

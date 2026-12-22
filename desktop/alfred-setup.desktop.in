@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=ALFRED — Configuração inicial
-Comment=Instalar wake-word e configurar o agente residente
+Comment=Instalar wake-word e configurar o agente residente — NETRUNNER OS v12.8
 Exec=@ROOT@/scripts/configurar_alfred_v11.sh
 Icon=@ROOT@/recursos/avatar_alfred.png
 Terminal=false
