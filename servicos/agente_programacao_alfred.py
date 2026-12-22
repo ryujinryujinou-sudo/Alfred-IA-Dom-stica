@@ -6,6 +6,7 @@ import inspect
 import json
 import os
 import re
+import shlex
 import shutil
 import time
 import unicodedata
@@ -43,8 +44,12 @@ _NOMES_SENSIVEIS = {
 }
 _EXTENSOES_CONTEXTO = {
     ".py", ".pyw", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".json",
-    ".md", ".txt", ".sh", ".bash", ".css", ".html", ".htm", ".yml", ".yaml",
-    ".toml", ".ini", ".cfg", ".sql", ".rs", ".go", ".c", ".h", ".cpp", ".java",
+    ".md", ".txt", ".sh", ".bash", ".css", ".scss", ".sass", ".less", ".html", ".htm",
+    ".vue", ".svelte", ".yml", ".yaml", ".toml", ".ini", ".cfg", ".sql",
+    ".rs", ".go", ".c", ".h", ".cpp", ".cc", ".cxx", ".hpp", ".java", ".kt", ".kts",
+    ".cs", ".php", ".rb", ".swift", ".lua", ".dart", ".scala", ".ex", ".exs",
+    ".r", ".pl", ".pm", ".hs", ".clj", ".fs", ".fsx", ".zig", ".nim", ".proto",
+    ".graphql", ".gql",
 }
 _EXTENSOES_TEXTO_ANEXO = _EXTENSOES_CONTEXTO | {".csv", ".xml", ".log", ".conf", ".properties", ".gitignore"}
 _EXTENSOES_IMAGEM_ANEXO = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".svg", ".tiff", ".tif", ".ico"}
@@ -76,7 +81,7 @@ _FORMATO_JSON = (
     '"trecho_antigo":"trecho exato existente","trecho_novo":"trecho substituto"}]}\n'
     'Tipos de ação permitidos:\n'
     '- "editar": substitui um trecho_antigo exato e único por trecho_novo (preferido para mudanças cirúrgicas).\n'
-    '- "criar": cria um arquivo novo com "conteudo" completo (use apenas se o arquivo não existir).\n'
+    '- "criar": cria um arquivo novo com "conteudo" completo (inclusive em subpastas; os diretórios são criados automaticamente).\n'
     '- "substituir": reescreve um arquivo existente com "conteudo" completo.\n'
     '- "patch": aplica um diff unificado em "diff" (opcional).\n'
     '- "comando": executa um comando não destrutivo no terminal integrado com {"tipo":"comando","comando":"...","descricao":"..."} '
@@ -84,18 +89,27 @@ _FORMATO_JSON = (
     '- "diagnostico": coleta o diagnóstico real do PC (RAM, swap, CPU, discos físicos, partições e espaço livre) '
     'com {"tipo":"diagnostico"}. Use para pedidos sobre RAM, memória, discos ou espaço livre.\n'
     'Se não houver alteração a fazer, use "acoes": []. '
+    'Para pedidos de criar/programar projeto, app, calculadora, script, site ou arquivo, retorne ações "criar"/"substituir" '
+    'com o conteúdo completo; nunca responda apenas com comando mkdir, plano vazio ou texto dizendo que programou.\n'
     'Nunca altere .env, chaves, credenciais ou arquivos fora da raiz do projeto. '
     'Comandos destrutivos, operadores de shell e leitura de segredos são bloqueados pela política do Code Studio.'
 )
 _PROMPT_SISTEMA = (
     "Você é o ALFRED no Code Studio, um engenheiro de software sênior trabalhando no projeto local. "
     "Responda em português do Brasil, de forma objetiva e técnica. "
+    "Você domina e programa em várias linguagens: Python, JavaScript, TypeScript, HTML/CSS, Shell, SQL, "
+    "Rust, Go, C/C++, Java, C#, Kotlin, Swift, PHP, Ruby, Lua, Dart e outras; use a linguagem pedida com código "
+    "idiomático, completo, imports explícitos e tratamento de erros previsível. "
     "Use o contexto fornecido para localizar símbolos e trechos reais; não invente arquivos ou APIs. "
     "Preserve o comportamento existente e faça mudanças mínimas e seguras. "
     "A pasta do projeto informada no contexto já é a raiz ativa: use sempre caminhos relativos a ela, nunca caminhos absolutos. "
+    "A raiz ativa já existe: não crie uma subpasta com o mesmo nome da raiz e não use 'mkdir' para recriar a pasta do projeto; "
+    "ações de arquivo já criam subpastas automaticamente. "
     "Quando o projeto estiver vazio e o pedido for criar um app completo, crie os arquivos completos e executáveis de uma vez, "
     "sem placeholders (até 8 ações por rodada; divida em mais rodadas apenas se necessário). "
-    "Para criar uma pasta vazia dentro do projeto, use uma ação comando com mkdir nome_da_pasta. "
+    "Seja conciso para máquinas modestas: em apps/scripts simples prefira um único arquivo principal (ou poucos arquivos) "
+    "com código limpo, sem comentários longos nem estrutura desnecessária. "
+    "Nunca afirme que criou ou programou arquivos sem incluir as ações de arquivo correspondentes. "
     "Quando o pedido envolver execução no terminal ou diagnóstico do PC, use as ações de ferramenta do formato JSON. "
     + _FORMATO_JSON
 )
@@ -116,7 +130,7 @@ _INSTRUCOES_MODO = {
     "corrigir": "Corrija erros de sintaxe, lógica ou execução no código indicado.",
     "refatorar": "Refatore mantendo o comportamento observável e melhorando clareza e organização.",
     "gerar_testes": "Crie ou atualize testes automatizados relevantes para o código indicado.",
-    "editar": "Implemente exatamente o pedido do usuário com a menor alteração segura possível.",
+    "editar": "Implemente exatamente o pedido do usuário com a menor alteração segura possível, usando código completo e idiomático na linguagem pedida.",
 }
 
 
@@ -205,11 +219,70 @@ _LINGUAGEM_POR_EXT = {
     ".py": "python", ".pyw": "python", ".js": "javascript", ".mjs": "javascript",
     ".cjs": "javascript", ".ts": "typescript", ".tsx": "tsx", ".jsx": "jsx",
     ".json": "json", ".md": "markdown", ".txt": "text", ".sh": "bash", ".bash": "bash",
-    ".css": "css", ".html": "html", ".htm": "html", ".yml": "yaml", ".yaml": "yaml",
-    ".toml": "toml", ".ini": "ini", ".cfg": "ini", ".sql": "sql", ".rs": "rust",
-    ".go": "go", ".c": "c", ".h": "c", ".cpp": "cpp", ".java": "java", ".csv": "csv",
-    ".xml": "xml",
+    ".css": "css", ".scss": "scss", ".sass": "sass", ".less": "less",
+    ".html": "html", ".htm": "html", ".vue": "vue", ".svelte": "svelte",
+    ".yml": "yaml", ".yaml": "yaml", ".toml": "toml", ".ini": "ini", ".cfg": "ini",
+    ".sql": "sql", ".rs": "rust", ".go": "go", ".c": "c", ".h": "c", ".cpp": "cpp",
+    ".cc": "cpp", ".cxx": "cpp", ".hpp": "cpp", ".java": "java", ".kt": "kotlin",
+    ".kts": "kotlin", ".cs": "csharp", ".php": "php", ".rb": "ruby", ".swift": "swift",
+    ".lua": "lua", ".dart": "dart", ".scala": "scala", ".ex": "elixir", ".exs": "elixir",
+    ".r": "r", ".pl": "perl", ".pm": "perl", ".hs": "haskell", ".clj": "clojure",
+    ".fs": "fsharp", ".fsx": "fsharp", ".zig": "zig", ".nim": "nim", ".proto": "protobuf",
+    ".graphql": "graphql", ".gql": "graphql", ".csv": "csv", ".xml": "xml",
 }
+_LINGUAGENS_PEDIDO = (
+    ("python", r"\b(?:python|py|django|flask|fastapi|tkinter|pygame)\b"),
+    ("typescript", r"\b(?:typescript|ts)\b"),
+    ("javascript", r"\b(?:javascript|js|node(?:\.js)?|react|vue|angular|express)\b"),
+    ("html/css", r"\b(?:html|css|frontend|p[aá]gina web|site)\b"),
+    ("shell", r"\b(?:bash|shell|zsh|script de terminal)\b"),
+    ("sql", r"\b(?:sql|sqlite|postgres|postgresql|mysql|mariadb|banco de dados)\b"),
+    ("rust", r"\brust\b"),
+    ("go", r"\bgolang\b"),
+    ("c/c++", r"\b(?:c\+\+|cpp|linguagem c)\b"),
+    ("java", r"\bjava\b"),
+    ("c#", r"\b(?:c#|csharp|\.net)\b"),
+    ("php", r"\bphp\b"),
+    ("ruby", r"\bruby\b"),
+    ("kotlin", r"\bkotlin\b"),
+    ("swift", r"\bswift\b"),
+    ("lua", r"\blua\b"),
+    ("dart", r"\bdart\b"),
+    ("scala", r"\bscala\b"),
+)
+_RE_PEDIDO_CODIGO = re.compile(
+    r"\b(?:calculadora|app|aplicativo|programa|programar|programe|programado|script|site|p[aá]gina|"
+    r"frontend|backend|jogo|api|bot|sistema|ferramenta|fun[cç][aã]o|classe|componente|servidor|cli|"
+    r"projeto|arquivo|arquivos|c[oó]digo|python|javascript|typescript|html|css|java|rust|golang|"
+    r"c\+\+|cpp|c#|csharp|php|ruby|kotlin|swift|lua|dart|sql|shell|bash)\b",
+    re.I,
+)
+
+
+def _detectar_linguagem_pedido(prompt: str) -> str:
+    norm = _norm(prompt)
+    for nome, padrao in _LINGUAGENS_PEDIDO:
+        if re.search(padrao, norm):
+            return nome
+    return ""
+
+
+def _pedido_exige_arquivos(prompt: str, modo: str, permitir_edicao: bool = True) -> bool:
+    if not permitir_edicao or modo in _MODOS_LEITURA or modo == "testar":
+        return False
+    norm = _norm(prompt)
+    if not _RE_PEDIDO_CODIGO.search(norm):
+        return False
+    if "pasta vazia" in norm and not re.search(r"\b(?:calculadora|script|site|app|programa|c[oó]digo|arquivo)\b", norm):
+        return False
+    return bool(
+        _RE_CRIACAO_INTENCAO.search(norm)
+        or re.search(
+            r"\b(?:programe|programar|codifique|codificar|implemente|implementar|escreva|escrever|"
+            r"crie|criar|desenvolva|desenvolver|fa[cç]a|gerar|gere)\b",
+            norm,
+        )
+    )
 
 
 def _candidatos_caminho_pedido(prompt: str) -> list[str]:
@@ -271,6 +344,32 @@ def _nome_pasta_seguro(nome: str) -> bool:
     if re.search(r"[\\/]", texto):
         return False
     return bool(re.fullmatch(r"[\w .\-]+", texto, flags=re.UNICODE))
+
+
+_RE_CRIAR_PASTA_CLAUSULA = re.compile(
+    r"(?is)\b(?:(?:eu\s+)?gostaria\s+que\s+voc[eê]\s+|quero\s+que\s+voc[eê]\s+|voc[eê]\s+)?"
+    r"(?:criasse|crie|criar|cria)\s+(?:uma\s+)?(?:pasta|diret[oó]rio)\b"
+    r"(?:(?![.!?\n;]).)*?"
+    r"(?:\b(?:chamada|chamado|nomeada|nomeado)\s+['\"“”]?[^'\"“”\s,;.!?]+['\"“”]?)?"
+    r"(?:\s*[,.!?;]\s*|\s+e\s+|\s+(?=(?:dentro|que|para|onde)\s+)|$)"
+)
+
+
+def neutralizar_pedido_pasta_ativa(prompt: str, nome_raiz: str = "") -> str:
+    """Remove a etapa de criar a pasta quando ela já virou a raiz ativa do projeto."""
+    texto = str(prompt or "").strip()
+    if not texto:
+        return texto
+    novo = _RE_CRIAR_PASTA_CLAUSULA.sub("", texto, count=1).strip(" ,;:\n\t")
+    if not novo or len(novo) < 8:
+        return texto
+    novo = re.sub(r"(?i)\bdentro\s+(?:desta|dessa|da)\s+pasta\b", "na pasta ativa", novo)
+    novo = re.sub(
+        r"(?i)^(?:alfred[,\s]+)(?=(?:na\s+pasta|programe|crie|fa[cç]a|desenvolva|escreva|implemente))",
+        "",
+        novo,
+    ).strip()
+    return novo or texto
 
 
 def preparar_projeto_para_pedido(prompt: str, projeto_atual: str | Path | None) -> dict[str, Any]:
@@ -832,7 +931,7 @@ class SessaoProgramacao:
 
     def _gerar_padrao(self, mensagens: list[dict[str, str]], cancelar: Callable[[], bool] | None = None) -> str:
         opcoes = dict(getattr(fa, "OPCOES_CODIGO", {}) or {})
-        opcoes["num_predict"] = int(opcoes.get("num_predict") or 2048)
+        opcoes["num_predict"] = max(3072, int(opcoes.get("num_predict") or 0))
         opcoes["temperature"] = min(float(opcoes.get("temperature", 0.12)), 0.15)
         stream = fa.chat_ollama_seguro(
             messages=mensagens,
@@ -966,11 +1065,18 @@ class SessaoProgramacao:
         if incluir_diff is not None:
             incluir_diff_git = bool(incluir_diff)
         if not self._tem_arquivos_no_projeto():
+            linguagem = _detectar_linguagem_pedido(prompt)
+            linha_linguagem = f"Linguagem pedida: {linguagem}.\n" if linguagem else ""
             return (
                 f"Projeto: {self.raiz.name} ({self.raiz})\n"
                 "Estado: projeto novo/vazio (nenhum arquivo de código existente).\n"
-                "Crie os arquivos completos diretamente na raiz do projeto usando caminhos relativos. "
+                f"A raiz ativa '{self.raiz.name}' já existe e NÃO deve ser criada novamente como subpasta "
+                "(não execute mkdir com o nome da raiz).\n"
+                + linha_linguagem
+                + "Crie os arquivos completos diretamente na raiz do projeto usando caminhos relativos. "
+                "Ações 'criar' já criam subpastas automaticamente. "
                 "Se o pedido mencionar uma subpasta, use esse caminho relativo no campo 'caminho'. "
+                "Prefira poucos arquivos e código conciso, sem placeholders ou comentários desnecessários. "
                 "Não peça permissão e não recuse criar arquivos: esta pasta é a raiz ativa do projeto."
             )
         self._garantir_indice()
@@ -988,7 +1094,13 @@ class SessaoProgramacao:
             diag = diagnosticar_projeto(self.raiz)
         except Exception:
             diag = {}
-        for mencao in re.findall(r"(?:[\w./-]+/)?[\w.-]+\.(?:py|pyw|js|mjs|cjs|ts|tsx|jsx|json|md|txt|sh|bash|css|html|yml|yaml|toml|ini|cfg|sql|rs|go|c|h|cpp|java)", str(prompt or ""), flags=re.I):
+        for mencao in re.findall(
+            r"(?:[\w./-]+/)?[\w.-]+\.(?:py|pyw|js|mjs|cjs|ts|tsx|jsx|json|md|txt|sh|bash|css|scss|sass|less|"
+            r"html|htm|vue|svelte|yml|yaml|toml|ini|cfg|sql|rs|go|c|h|cpp|cc|cxx|hpp|java|kt|kts|cs|php|"
+            r"rb|swift|lua|dart|scala|ex|exs|r|pl|pm|hs|clj|fs|fsx|zig|nim|proto|graphql|gql|xml)\b",
+            str(prompt or ""),
+            flags=re.I,
+        ):
             _adicionar(mencao.strip("./"), 0)
         alvo_atual = arquivo_atual or self.arquivo_atual
         rel_atual = None
@@ -1018,6 +1130,9 @@ class SessaoProgramacao:
                 prioridades[rel] = prioridade
 
         partes: list[str] = [f"Projeto: {self.raiz.name} ({self.raiz})"]
+        linguagem_pedida = _detectar_linguagem_pedido(prompt)
+        if linguagem_pedida:
+            partes.append(f"Linguagem pedida no prompt: {linguagem_pedida}")
         if isinstance(diag, dict) and diag.get("ok"):
             linguagens = ", ".join(f"{k}:{v}" for k, v in (diag.get("linguagens") or {}).items())
             partes.append(f"Linguagens: {linguagens or 'não detectadas'}")
@@ -1088,6 +1203,15 @@ class SessaoProgramacao:
             rel, erro = _validar_caminho_acao(self.raiz, acao.get("caminho"))
             if erro or rel is None:
                 return False, [], f"ação {indice}: {erro}"
+            partes_rel = list(PurePosixPath(rel).parts)
+            while len(partes_rel) > 1 and partes_rel[0].casefold() == self.raiz.name.casefold():
+                partes_rel.pop(0)
+            if partes_rel:
+                candidato_rel = PurePosixPath(*partes_rel).as_posix()
+                if candidato_rel != rel:
+                    rel_norm, erro_norm = _validar_caminho_acao(self.raiz, candidato_rel)
+                    if not erro_norm and rel_norm:
+                        rel = rel_norm
             caminho = self.raiz.joinpath(*PurePosixPath(rel).parts)
             if rel not in originais:
                 existe = caminho.is_file()
@@ -1450,6 +1574,55 @@ class SessaoProgramacao:
             "duracao_s": round(duracao, 3),
         }
 
+    def _comando_mkdir_redundante(self, comando: str) -> bool:
+        try:
+            partes = shlex.split(str(comando or "").strip())
+        except Exception:
+            partes = str(comando or "").strip().split()
+        if not partes or Path(partes[0]).name.lower() != "mkdir":
+            return False
+        alvos = [p for p in partes[1:] if p and not p.startswith("-")]
+        nome_raiz = self.raiz.name.casefold()
+        for alvo in alvos:
+            caminho = Path(alvo).expanduser()
+            if caminho.is_absolute():
+                try:
+                    rel = caminho.resolve(strict=False).relative_to(self.raiz)
+                except Exception:
+                    continue
+                if rel.parts and rel.parts[0].casefold() == nome_raiz:
+                    return True
+                continue
+            partes_alvo = [p for p in PurePosixPath(str(alvo).replace("\\", "/")).parts if p not in {".", ""}]
+            if partes_alvo and partes_alvo[0].casefold() == nome_raiz:
+                return True
+        return False
+
+    def _mensagem_correcao_arquivos(
+        self,
+        resultados: list[dict[str, Any]] | None = None,
+        avisos: list[str] | None = None,
+    ) -> str:
+        linhas = [
+            "O pedido exige criar ou alterar arquivos de código, mas nenhum arquivo foi criado ou alterado nesta rodada.",
+            f"A raiz ativa já existe e é '{self.raiz}' (nome '{self.raiz.name}'). "
+            "Não crie uma subpasta com o mesmo nome da raiz e não execute mkdir para recriar a pasta do projeto.",
+            "Retorne SOMENTE JSON válido com ações de arquivo ('criar', 'substituir' ou 'editar') contendo o conteúdo completo "
+            "do projeto na linguagem pedida, usando caminhos relativos à raiz (ex.: main.py, index.html, calculadora.js, README.md). "
+            "Para projeto vazio, use 'criar' com todos os arquivos completos e executáveis, sem placeholders; "
+            "não responda apenas com plano, texto ou comando de terminal.",
+        ]
+        if avisos:
+            linhas.append("Comandos mkdir redundantes bloqueados: " + "; ".join(avisos[:4]))
+        for r in resultados or []:
+            if not isinstance(r, dict):
+                continue
+            alvo = r.get("comando") or r.get("nome") or r.get("tipo") or "ferramenta"
+            saida = str(r.get("saida") or r.get("erro") or "").strip()
+            if saida:
+                linhas.append(f"- Resultado de {alvo}: {saida[-700:]}")
+        return "\n".join(linhas)
+
     def _mensagem_correcao_ferramenta(self, resultados: list[dict[str, Any]]) -> str:
         linhas = ["As ações de ferramenta anteriores falharam; corrija o comando ou a abordagem e retorne SOMENTE JSON válido."]
         for r in resultados:
@@ -1621,6 +1794,7 @@ class SessaoProgramacao:
             permitir_edicao = modo_efetivo not in _MODOS_LEITURA
         if modo_base == "explicar":
             permitir_edicao = False
+        exige_arquivos = _pedido_exige_arquivos(texto_prompt, modo_efetivo, bool(permitir_edicao))
         instrucao_extra = ""
         if modo_bruto in {"corrigir", "depurar"}:
             instrucao_extra = _INSTRUCOES_MODO["corrigir"]
@@ -1769,11 +1943,38 @@ class SessaoProgramacao:
                     ok = True
                     break
                 acoes = interpretado["acoes"]
-                if not acoes:
-                    ok = not bool(erro)
-                    break
                 acoes_ferramenta = [a for a in acoes if a.get("tipo") in _TIPOS_FERRAMENTA]
                 acoes_arquivo = [a for a in acoes if a.get("tipo") not in _TIPOS_FERRAMENTA]
+                avisos_redundantes: list[str] = []
+                if acoes_ferramenta:
+                    filtradas: list[dict[str, Any]] = []
+                    for acao_f in acoes_ferramenta:
+                        if acao_f.get("tipo") == "comando" and self._comando_mkdir_redundante(str(acao_f.get("comando") or "")):
+                            avisos_redundantes.append(str(acao_f.get("comando") or ""))
+                            continue
+                        filtradas.append(acao_f)
+                    acoes_ferramenta = filtradas
+                if not acoes or (not acoes_arquivo and not acoes_ferramenta and avisos_redundantes):
+                    if exige_arquivos:
+                        erro = "nenhum arquivo foi criado ou alterado para cumprir o pedido de programação"
+                        if avisos_redundantes:
+                            erro = f"comando mkdir redundante bloqueado para a raiz ativa '{self.raiz.name}'; nenhum arquivo foi criado"
+                        if tentativa + 1 < max_tentativas:
+                            resposta_modelo = ""
+                            mensagens.append({"role": "assistant", "content": bruto[:2500]})
+                            mensagens.append({"role": "user", "content": self._mensagem_correcao_arquivos(avisos=avisos_redundantes)})
+                            _emitir(on_evento, "status", texto="Alfred está criando os arquivos do projeto...")
+                            continue
+                        ok = False
+                        resposta_modelo = ""
+                        break
+                    if avisos_redundantes:
+                        erro = f"comando mkdir redundante bloqueado: a pasta '{self.raiz.name}' já é a raiz ativa"
+                        ok = False
+                        resposta_modelo = ""
+                        break
+                    ok = not bool(erro)
+                    break
 
                 if acoes_arquivo:
                     _emitir(on_evento, "status", texto="Alfred está revisando o código...")
@@ -1875,6 +2076,20 @@ class SessaoProgramacao:
                         break
                     ok = True
                     erro = ""
+                    if exige_arquivos and not arquivos_alterados:
+                        erro = "nenhum arquivo foi criado ou alterado para cumprir o pedido de programação"
+                        if tentativa + 1 < max_tentativas:
+                            resposta_modelo = ""
+                            mensagens.append({"role": "assistant", "content": bruto[:2500]})
+                            mensagens.append({
+                                "role": "user",
+                                "content": self._mensagem_correcao_arquivos(resultados_rodada, avisos=avisos_redundantes),
+                            })
+                            _emitir(on_evento, "status", texto="Alfred está criando os arquivos do projeto...")
+                            continue
+                        ok = False
+                        resposta_modelo = ""
+                        break
                     break
 
                 if acoes_arquivo:

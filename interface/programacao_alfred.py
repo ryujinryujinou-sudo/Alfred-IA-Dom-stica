@@ -19,6 +19,7 @@ from tema_netrunner import (
 )
 from agente_programacao_alfred import (
     SessaoProgramacao,
+    neutralizar_pedido_pasta_ativa,
     preparar_anexos_chat,
     preparar_projeto_para_pedido,
 )
@@ -743,12 +744,15 @@ class EstudioProgramacaoUI(ctk.CTkFrame):
             )
             orientacao = (
                 f"\n\n[PROJETO ATIVO: {self.projeto_atual}. "
-                "A pasta solicitada já está pronta; use caminhos relativos a partir dela.]"
+                "A pasta solicitada já foi criada/ativada pelo sistema e é a raiz ativa; a etapa de criação da pasta já está concluída. "
+                "NÃO crie uma pasta com esse mesmo nome, NÃO execute mkdir para recriar a pasta e ignore qualquer trecho do pedido "
+                "que mande criar essa pasta. Use caminhos relativos a partir dela e crie os arquivos completos do projeto diretamente na raiz.]"
             )
         elif preparo_projeto.get("atual"):
             orientacao = (
                 f"\n\n[PROJETO ATIVO: {self.projeto_atual}. "
-                "Use caminhos relativos a partir dele.]"
+                "Esta pasta já existe e é a raiz ativa: NÃO crie uma subpasta com o mesmo nome nem execute mkdir para recriar a pasta. "
+                "Use caminhos relativos a partir dela.]"
             )
 
         sessao = self._obter_sessao_programacao()
@@ -762,6 +766,9 @@ class EstudioProgramacaoUI(ctk.CTkFrame):
         self._anexos_chat = []
         self._atualizar_hint_anexos_chat()
         projeto_sessao = str(self._sessao_projeto or self.projeto_atual)
+        prompt_modelo_base = prompt
+        if preparo_projeto.get("mudou") or preparo_projeto.get("atual"):
+            prompt_modelo_base = neutralizar_pedido_pasta_ativa(prompt, Path(self.projeto_atual).name)
         rotulo_modo = modo_norm.upper() if modo_norm not in {"", "auto"} else "AUTO"
         texto_usuario = prompt
         if anexos_pendentes:
@@ -777,7 +784,7 @@ class EstudioProgramacaoUI(ctk.CTkFrame):
         def _worker():
             try:
                 with self._lock_ia:
-                    prompt_modelo = prompt + orientacao
+                    prompt_modelo = prompt_modelo_base + orientacao
                     if anexos_pendentes:
                         self._chat_fila.put(("evento", {"tipo": "status", "texto": "Alfred está preparando os anexos..."}))
                         prep = preparar_anexos_chat(projeto_sessao, anexos_pendentes)

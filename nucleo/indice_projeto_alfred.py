@@ -27,8 +27,12 @@ _DIRS_IGNORADOS = {
 }
 _EXTENSOES = {
     ".py", ".pyw", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".json",
-    ".md", ".txt", ".sh", ".bash", ".css", ".html", ".htm", ".yml", ".yaml",
-    ".toml", ".ini", ".cfg", ".sql", ".rs", ".go", ".c", ".h", ".cpp", ".java",
+    ".md", ".txt", ".sh", ".bash", ".css", ".scss", ".sass", ".less", ".html", ".htm",
+    ".vue", ".svelte", ".yml", ".yaml", ".toml", ".ini", ".cfg", ".sql",
+    ".rs", ".go", ".c", ".h", ".cpp", ".cc", ".cxx", ".hpp", ".java", ".kt", ".kts",
+    ".cs", ".php", ".rb", ".swift", ".lua", ".dart", ".scala", ".ex", ".exs",
+    ".r", ".pl", ".pm", ".hs", ".clj", ".fs", ".fsx", ".zig", ".nim", ".proto",
+    ".graphql", ".gql",
 }
 _MAX_BYTES = int(os.environ.get("ALFRED_INDICE_MAX_BYTES", "700000"))
 _LINHAS_BLOCO = 40

@@ -125,6 +125,8 @@ def test_prompt_unico_envia_regras_de_raiz_e_criacao(tmp_path, monkeypatch):
     assert "raiz ativa" in sistema
     assert "caminhos relativos" in sistema
     assert "mkdir" in sistema
+    assert "não crie uma subpasta com o mesmo nome da raiz" in sistema.lower()
+    assert "Python" in sistema and "JavaScript" in sistema and "Rust" in sistema
     assert "CONTEXTO DO PROJETO" in usuario
 
 
@@ -282,6 +284,7 @@ def test_ui_prepara_projeto_e_anexos_no_code_chat(tmp_path, monkeypatch):
         assert capturado["projeto"] == str(alvo)
         assert alvo.is_dir()
         assert "PROJETO ATIVO" in capturado["prompt"]
+        assert "NÃO crie uma pasta com esse mesmo nome" in capturado["prompt"]
         assert "ARQUIVOS ANEXADOS PELO USUÁRIO" in capturado["prompt"]
         assert "VALOR = 7" in capturado["prompt"]
         conversa = ui.chat_code.get("1.0", "end-1c")
@@ -295,3 +298,132 @@ def test_ui_prepara_projeto_e_anexos_no_code_chat(tmp_path, monkeypatch):
             root.destroy()
         except Exception:
             pass
+
+
+def test_pedido_de_projeto_bloqueia_mkdir_redundante_e_cria_arquivos_na_raiz(tmp_path, monkeypatch):
+    _isolar(tmp_path, monkeypatch)
+    proj = tmp_path / "Documentos" / "teste"
+    proj.mkdir(parents=True)
+    respostas = [
+        json.dumps({
+            "resposta": "Pasta 'teste' criada e calculadora em Python programada.",
+            "plano": [],
+            "acoes": [{"tipo": "comando", "comando": "mkdir teste"}],
+        }),
+        json.dumps({
+            "resposta": "Calculadora criada.",
+            "plano": [],
+            "acoes": [{
+                "tipo": "criar",
+                "caminho": "teste/calculadora.py",
+                "conteudo": "def somar(a, b):\n    return a + b\n",
+            }],
+        }),
+    ]
+    prompts = []
+
+    def _gerar(mensagens, cancelar=None):
+        prompts.append(mensagens[-1]["content"])
+        return respostas.pop(0)
+
+    sessao = ag.SessaoProgramacao(proj, gerar_fn=_gerar, max_rodadas=2)
+    resultado = sessao.processar(
+        f"Crie uma pasta em {tmp_path / 'Documentos'} chamada 'teste' e programe uma calculadora em Python.",
+        modo="editar",
+        executar_testes_agora=False,
+    )
+    assert resultado["ok"] is True
+    assert (proj / "calculadora.py").is_file()
+    assert not (proj / "teste").exists()
+    assert resultado["arquivos_alterados"] == ["calculadora.py"]
+    assert "mkdir redundante" in prompts[1].lower()
+
+
+def test_pedido_de_projeto_sem_arquivos_nao_reporta_sucesso_falso(tmp_path, monkeypatch):
+    _isolar(tmp_path, monkeypatch)
+    proj = tmp_path / "Documentos" / "teste"
+    proj.mkdir(parents=True)
+
+    def _gerar(mensagens, cancelar=None):
+        return json.dumps({
+            "resposta": "Pasta 'teste' criada e calculadora em Python programada.",
+            "plano": [],
+            "acoes": [{"tipo": "comando", "comando": "mkdir teste"}],
+        })
+
+    sessao = ag.SessaoProgramacao(proj, gerar_fn=_gerar, max_rodadas=1)
+    resultado = sessao.processar(
+        "Crie uma pasta chamada teste e programe uma calculadora em Python.",
+        modo="editar",
+        executar_testes_agora=False,
+    )
+    assert resultado["ok"] is False
+    assert resultado["arquivos_alterados"] == []
+    assert not (proj / "teste").exists()
+    assert "programada" not in resultado["resposta"].lower()
+    assert "mkdir redundante" in resultado["resposta"].lower()
+
+
+def test_multilinguagem_prompt_contexto_e_extensoes(tmp_path, monkeypatch):
+    _isolar(tmp_path, monkeypatch)
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    sessao = ag.SessaoProgramacao(proj, gerar_fn=lambda mensagens, cancelar=None: "{}")
+    contexto = sessao.construir_contexto("Crie uma API em Rust com testes")
+    assert "Linguagem pedida: rust" in contexto
+    assert ag._detectar_linguagem_pedido("Faça um site em JavaScript") == "javascript"
+    assert ag._detectar_linguagem_pedido("Programe em PHP") == "php"
+    assert ".rb" in ag._EXTENSOES_CONTEXTO and ".php" in ag._EXTENSOES_CONTEXTO
+    assert ".php" in idx._EXTENSOES and ".cs" in idx._EXTENSOES
+    assert ag._pedido_exige_arquivos("execute echo ola-chat", "editar") is False
+    assert ag._pedido_exige_arquivos("Crie uma calculadora em Python", "editar") is True
+    adaptado = ag.neutralizar_pedido_pasta_ativa(
+        "Alfred, eu gostaria que você criasse uma pasta em ~/Documentos chamada 'teste' "
+        "e dentro desta pasta você fizesse o projeto de uma calculadora feita em python.",
+        "teste",
+    )
+    assert "criasse uma pasta" not in adaptado.lower()
+    assert "calculadora" in adaptado.lower()
+    assert "na pasta ativa" in adaptado.lower()
+
+
+def test_acesso_admin_libera_pastas_locais_nao_sensiveis(tmp_path, monkeypatch):
+    monkeypatch.delenv("ALFRED_ACESSO_ADMIN", raising=False)
+    monkeypatch.delenv("ALFRED_RAIZES_EXTRAS", raising=False)
+    home = tmp_path / "home"
+    home.mkdir()
+    base = tmp_path / "base"
+    base.mkdir()
+    atual = tmp_path / "atual"
+    atual.mkdir()
+    monkeypatch.setattr(fa, "_RAIZ_USUARIO", home.resolve())
+    monkeypatch.setattr(fa, "PASTA_BASE", str(base.resolve()))
+    assert fa._acesso_admin_arquivos() is True
+    assert Path("/tmp") in fa._raizes_escrita_permitidas()
+    assert Path("/") in fa._raizes_escrita_permitidas()
+    assert fa._parte_bloqueada(Path("/etc/projeto")) is True
+    assert fa._parte_bloqueada(Path("/tmp/projeto")) is False
+
+    res = ag.preparar_projeto_para_pedido(
+        f"Crie uma pasta em {tmp_path} chamada 'meuapp_admin' e faça um app em Rust",
+        atual,
+    )
+    assert res["ok"] is True
+    alvo = tmp_path / "meuapp_admin"
+    assert alvo.is_dir()
+    assert Path(res["projeto"]) == alvo.resolve()
+
+    sensivel = ag.preparar_projeto_para_pedido(
+        f"Crie uma pasta em {tmp_path} chamada '.ssh' e faça um app",
+        atual,
+    )
+    assert sensivel["ok"] is False
+
+    monkeypatch.setenv("ALFRED_ACESSO_ADMIN", "0")
+    assert fa._acesso_admin_arquivos() is False
+    bloqueado = ag.preparar_projeto_para_pedido(
+        f"Crie uma pasta em {tmp_path} chamada 'fora_admin' e faça um app em Python",
+        atual,
+    )
+    assert bloqueado["ok"] is False
+    assert not (tmp_path / "fora_admin").exists()

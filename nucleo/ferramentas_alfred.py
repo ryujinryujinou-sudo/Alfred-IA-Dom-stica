@@ -67,7 +67,7 @@ OPCOES_DICAS_RAPIDAS: Dict[str, Any] = {
 OPCOES_CODIGO: Dict[str, Any] = {
     "temperature": 0.12,
     "num_ctx": NUM_CTX_PADRAO,
-    "num_predict": 2048,
+    "num_predict": 3072,
 }
 
 SKILLS_ECC: dict[str, str] = {
@@ -559,12 +559,30 @@ _DIRS_BLOQUEADOS_LEITURA = {
     ".ssh", ".gnupg", ".mozilla", ".config", ".local", ".password-store",
     ".kde", ".cache", "keyrings",
 }
+_SISTEMAS_BLOQUEADOS = (
+    "/etc", "/proc", "/sys", "/dev", "/boot", "/bin", "/sbin", "/usr",
+    "/lib", "/lib32", "/lib64", "/var/lib", "/var/log", "/var/cache",
+)
+
+
+def _acesso_admin_arquivos() -> bool:
+    valor = os.environ.get("ALFRED_ACESSO_ADMIN", "1").strip().lower()
+    return valor not in {"0", "false", "nao", "não", "off", "desativado"}
+
+
+def _parte_sistema_bloqueada(alvo: Path) -> bool:
+    texto = str(alvo)
+    for raiz in _SISTEMAS_BLOQUEADOS:
+        if texto == raiz or texto.startswith(raiz + "/"):
+            return True
+    return False
 
 
 def _raizes_escrita_permitidas() -> List[Path]:
     raizes: List[Path] = []
     candidatos = [
         PASTA_BASE,
+        str(_RAIZ_USUARIO),
         str(_RAIZ_USUARIO / "Documentos"),
         str(_RAIZ_USUARIO / "Desktop"),
         str(_RAIZ_USUARIO / "Área de Trabalho"),
@@ -572,6 +590,8 @@ def _raizes_escrita_permitidas() -> List[Path]:
         str(_RAIZ_USUARIO / "Projetos"),
         str(_RAIZ_USUARIO / "Projects"),
     ]
+    if _acesso_admin_arquivos():
+        candidatos.extend(["/tmp", "/var/tmp", "/media", "/mnt", "/run/media", "/opt", "/srv", "/"])
     extras = os.environ.get("ALFRED_RAIZES_EXTRAS", "")
     for item in extras.split(os.pathsep):
         if item.strip():
@@ -601,6 +621,8 @@ def _caminho_contido(alvo: Path, raizes: List[Path]) -> bool:
 
 
 def _parte_bloqueada(alvo: Path) -> bool:
+    if _parte_sistema_bloqueada(alvo):
+        return True
     if {p.lower() for p in alvo.parts} & _DIRS_BLOQUEADOS_LEITURA:
         return True
     nome = alvo.name.lower()
