@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 import uvicorn
-from fastapi import FastAPI, HTTPException, Header, Query, UploadFile, File
+from fastapi import FastAPI, HTTPException, Header, Query, Request, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
@@ -216,11 +216,25 @@ class UsuarioCreateRequest(BaseModel):
 
 
 class PerfilUpdateRequest(BaseModel):
+    username: str | None = None
     display_name: str | None = None
     bio: str | None = None
     avatar: str | None = None
     senha_atual: str = ""
     nova_senha: str | None = None
+
+
+class ExcluirContaRequest(BaseModel):
+    senha: str = ""
+
+
+class RegistroContaRequest(BaseModel):
+    username: str
+    password: str
+    display_name: str
+    bio: str = ""
+    avatar: str = ""
+    token_servidor: str = ""
 
 
 class TrocarPerfilRequest(BaseModel):
@@ -229,23 +243,62 @@ class TrocarPerfilRequest(BaseModel):
 
 SESSOES: dict[str, dict[str, Any]] = {}
 _SESSOES_LOCK = threading.RLock()
-_SESSAO_TTL_S = 30 * 24 * 3600
+_SESSAO_TTL_S = 365 * 24 * 3600
+_SESSOES_ARQUIVO_ATUAL: str | None = None
 
 
 def _agora_ts() -> float:
     return time.time()
 
 
-def _limpar_sessoes() -> None:
+def _arquivo_sessoes() -> Path:
+    return Path(usuarios.PASTA_USUARIOS) / "sessoes.json"
+
+
+def _garantir_sessoes_carregadas() -> None:
+    global _SESSOES_ARQUIVO_ATUAL
+    caminho = _arquivo_sessoes()
+    chave = str(caminho)
+    if _SESSOES_ARQUIVO_ATUAL == chave:
+        return
+    SESSOES.clear()
+    _SESSOES_ARQUIVO_ATUAL = chave
+    if not caminho.exists():
+        return
+    try:
+        dados = json.loads(caminho.read_text(encoding="utf-8"))
+    except Exception:
+        return
+    if not isinstance(dados, dict) or not isinstance(dados.get("sessoes"), dict):
+        return
     agora = _agora_ts()
+    for token, meta in dados["sessoes"].items():
+        if isinstance(meta, dict) and float(meta.get("expira_em", 0) or 0) > agora:
+            SESSOES[str(token)] = dict(meta)
+
+
+def _salvar_sessoes() -> None:
+    try:
+        usuarios._pasta_segura()
+        usuarios._escrever_json_privado(_arquivo_sessoes(), {"versao": 1, "sessoes": dict(SESSOES)})
+    except Exception:
+        pass
+
+
+def _limpar_sessoes() -> bool:
+    agora = _agora_ts()
+    removeu = False
     for token in list(SESSOES.keys()):
-        if float(SESSOES.get(token, {}).get("expira_em", 0)) <= agora:
+        if float(SESSOES.get(token, {}).get("expira_em", 0) or 0) <= agora:
             SESSOES.pop(token, None)
+            removeu = True
+    return removeu
 
 
 def _criar_sessao(user_id: str, retorno_admin: str = "") -> str:
     token = secrets.token_urlsafe(32)
     with _SESSOES_LOCK:
+        _garantir_sessoes_carregadas()
         _limpar_sessoes()
         SESSOES[token] = {
             "user_id": user_id,
@@ -253,6 +306,7 @@ def _criar_sessao(user_id: str, retorno_admin: str = "") -> str:
             "expira_em": _agora_ts() + _SESSAO_TTL_S,
             "retorno_admin": retorno_admin,
         }
+        _salvar_sessoes()
     return token
 
 
@@ -260,7 +314,9 @@ def _meta_sessao(token: str) -> dict[str, Any] | None:
     if not token:
         return None
     with _SESSOES_LOCK:
-        _limpar_sessoes()
+        _garantir_sessoes_carregadas()
+        if _limpar_sessoes():
+            _salvar_sessoes()
         return SESSOES.get(token)
 
 
@@ -268,7 +324,27 @@ def _remover_sessao(token: str) -> None:
     if not token:
         return
     with _SESSOES_LOCK:
-        SESSOES.pop(token, None)
+        _garantir_sessoes_carregadas()
+        if SESSOES.pop(token, None) is not None:
+            _salvar_sessoes()
+
+
+def _invalidar_sessoes_usuario(user_id: str, *, exceto: str = "") -> int:
+    uid = str(user_id or "")
+    if not uid:
+        return 0
+    with _SESSOES_LOCK:
+        _garantir_sessoes_carregadas()
+        removidos = 0
+        for token, meta in list(SESSOES.items()):
+            if token == exceto:
+                continue
+            if str(meta.get("user_id") or "") == uid or str(meta.get("retorno_admin") or "") == uid:
+                SESSOES.pop(token, None)
+                removidos += 1
+        if removidos:
+            _salvar_sessoes()
+        return removidos
 
 
 def _autenticar_headers(
@@ -314,6 +390,23 @@ def _exigir_login(usuario: dict[str, Any] | None) -> dict[str, Any]:
     if not usuario:
         raise HTTPException(status_code=401, detail="Faça login para continuar.")
     return usuario
+
+
+def _cliente_local(host: str) -> bool:
+    valor = str(host or "").strip().lower()
+    return valor in {"127.0.0.1", "::1", "localhost", "testclient"} or valor.startswith("127.")
+
+
+def _registro_autorizado(request: Request, token_informado: str, x_token: str | None, x_alfred_token: str | None) -> bool:
+    host = request.client.host if request.client else ""
+    if _cliente_local(host):
+        return True
+    recebido = (
+        _normalizar_token(token_informado)
+        or _normalizar_token(x_token or "")
+        or _normalizar_token(x_alfred_token or "")
+    )
+    return bool(API_TOKEN and recebido and hmac.compare_digest(recebido, API_TOKEN))
 
 
 def _exigir_admin(usuario: dict[str, Any] | None) -> None:
@@ -448,6 +541,30 @@ def auth_login(req: LoginRequest):
     return {"ok": True, "session": sessao, "usuario": _payload_usuario(usuario, proprio=True, sessao=sessao)}
 
 
+@app.post("/api/auth/registrar")
+def auth_registrar(
+    req: RegistroContaRequest,
+    request: Request,
+    x_token: str | None = Header(default=None),
+    x_alfred_token: str | None = Header(default=None),
+):
+    if not _registro_autorizado(request, req.token_servidor, x_token, x_alfred_token):
+        raise HTTPException(status_code=401, detail="Criar conta fora deste computador exige o token do servidor.")
+    try:
+        criado = usuarios.criar_usuario(
+            req.username,
+            req.password,
+            req.display_name,
+            papel="user",
+            bio=req.bio,
+            avatar=req.avatar,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    sessao = _criar_sessao(str(criado["id"]))
+    return {"ok": True, "session": sessao, "usuario": _payload_usuario(criado, proprio=True, sessao=sessao)}
+
+
 @app.post("/api/auth/logout")
 def auth_logout(x_alfred_session: str | None = Header(default=None)):
     _remover_sessao(str(x_alfred_session or "").strip())
@@ -489,9 +606,11 @@ def auth_retornar(x_alfred_session: str | None = Header(default=None)):
     if not admin or admin.get("role") != "admin":
         raise HTTPException(status_code=401, detail="Perfil administrativo indisponível.")
     with _SESSOES_LOCK:
+        _garantir_sessoes_carregadas()
         meta["user_id"] = admin_id
         meta["retorno_admin"] = ""
         meta["expira_em"] = _agora_ts() + _SESSAO_TTL_S
+        _salvar_sessoes()
     return {"ok": True, "usuario": _payload_usuario(admin, proprio=True, sessao=sessao)}
 
 
@@ -516,12 +635,14 @@ def atualizar_meu_perfil(
 ):
     usuario = _exigir_login(_validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session))
     nova_senha = (req.nova_senha or "").strip()
-    if nova_senha:
+    novo_username = (req.username or "").strip()
+    if nova_senha or novo_username:
         if not usuarios.verificar_senha(req.senha_atual or "", usuario):
             raise HTTPException(status_code=400, detail="Senha atual incorreta.")
     try:
         atualizado = usuarios.atualizar_perfil(
             str(usuario["id"]),
+            username=novo_username or None,
             display_name=req.display_name,
             bio=req.bio,
             avatar=req.avatar,
@@ -535,6 +656,8 @@ def atualizar_meu_perfil(
             sincronizar_perfil_usuario(str(atualizado["id"]), str(atualizado.get("display_name") or ""))
         except Exception:
             pass
+    if nova_senha:
+        _invalidar_sessoes_usuario(str(atualizado["id"]), exceto=str(x_alfred_session or "").strip())
     return {"ok": True, "usuario": _payload_usuario(atualizado, proprio=True, sessao=str(x_alfred_session or ""))}
 
 
@@ -547,6 +670,25 @@ def regenerar_meu_token(
     usuario = _exigir_login(_validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session))
     token = usuarios.regenerar_token(str(usuario["id"]))
     return {"ok": True, "token": token}
+
+
+@app.post("/api/usuarios/me/excluir")
+def excluir_minha_conta(
+    req: ExcluirContaRequest,
+    x_token: str | None = Header(default=None),
+    x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
+):
+    usuario = _exigir_login(_validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session))
+    if usuario.get("role") == "admin":
+        raise HTTPException(status_code=400, detail="A conta administrativa não pode ser excluída.")
+    if not usuarios.verificar_senha(req.senha or "", usuario):
+        raise HTTPException(status_code=400, detail="Senha atual incorreta.")
+    uid = str(usuario["id"])
+    if not usuarios.remover_usuario(uid):
+        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+    _invalidar_sessoes_usuario(uid)
+    return {"ok": True}
 
 
 @app.get("/api/usuarios")
@@ -619,10 +761,7 @@ def remover_usuario_api(
         raise HTTPException(status_code=400, detail="A conta administrativa não pode ser removida.")
     if not usuarios.remover_usuario(user_id):
         raise HTTPException(status_code=404, detail="Usuário não encontrado.")
-    with _SESSOES_LOCK:
-        for token, meta in list(SESSOES.items()):
-            if meta.get("user_id") == user_id or meta.get("retorno_admin") == user_id:
-                SESSOES.pop(token, None)
+    _invalidar_sessoes_usuario(user_id)
     return {"ok": True}
 
 

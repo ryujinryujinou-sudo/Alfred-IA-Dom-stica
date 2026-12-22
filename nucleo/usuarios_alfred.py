@@ -356,6 +356,7 @@ def regenerar_token(user_id: str) -> str:
 def atualizar_perfil(
     user_id: str,
     *,
+    username: str | None = None,
     display_name: str | None = None,
     bio: str | None = None,
     avatar: str | None = None,
@@ -363,9 +364,23 @@ def atualizar_perfil(
 ) -> dict[str, Any]:
     with _LOCK:
         banco = _carregar_banco()
-        for usuario in banco.get("usuarios", []):
+        usuarios = banco.get("usuarios", [])
+        for usuario in usuarios:
             if usuario.get("id") != user_id:
                 continue
+            if username is not None:
+                login_ok = validar_username(username)
+                login_hash = _hash_username(login_ok)
+                for outro in usuarios:
+                    if outro is usuario:
+                        continue
+                    if hmac.compare_digest(str(outro.get("username_hash") or ""), login_hash):
+                        raise ValueError("Esse nome de usuário já existe.")
+                usuario["username_hash"] = login_hash
+                if usuario.get("role") == "admin":
+                    usuario.pop("username", None)
+                else:
+                    usuario["username"] = login_ok
             if display_name is not None:
                 usuario["display_name"] = validar_display_name(display_name)
             if bio is not None:

@@ -323,6 +323,26 @@
     .user-admin-card { display: flex; gap: 10px; align-items: flex-start; }
     .user-admin-card .dados { flex: 1; min-width: 0; }
     .badge-role { display: inline-block; border: 1px solid var(--yellow); color: var(--yellow); font-size: 0.62rem; padding: 1px 5px; margin-left: 4px; }
+    #modal-contas {
+      display: none; position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.88);
+      align-items: center; justify-content: center; padding: 16px; overflow-y: auto;
+    }
+    .conta-item {
+      display: flex; align-items: center; gap: 9px; background: var(--card);
+      border: 1px solid var(--border); padding: 8px; margin-bottom: 7px;
+    }
+    .conta-item.ativa { border-color: var(--aqua); }
+    .conta-item .conta-info { flex: 1; min-width: 0; }
+    .conta-item .nome { color: var(--text); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .conta-item .user { color: var(--muted); font-size: 0.66rem; }
+    .conta-item .acoes { display: flex; flex-direction: column; gap: 4px; }
+    .badge-conta { display: inline-block; border: 1px solid var(--border); color: var(--muted); font-size: 0.58rem; padding: 1px 4px; margin-left: 4px; vertical-align: middle; }
+    .badge-conta.ativa { border-color: var(--aqua); color: var(--aqua); }
+    .badge-conta.aguardando { border-color: var(--yellow); color: var(--yellow); }
+    .btn-mini { margin-top: 0; padding: 4px 8px; font-size: 0.64rem; }
+    .login-contas-box { max-height: 230px; overflow-y: auto; margin-bottom: 6px; }
+    .login-box hr, .card hr { border: 0; border-top: 1px solid var(--border); margin: 12px 0; }
+    .login-box .perfil-card .status-conta { margin-left: auto; }
     .status-msg { min-height: 15px; font-size: 0.7rem; color: var(--aqua); margin: 5px 0 0; }
     .status-msg.erro { color: #FF9EB5; }
 
@@ -339,9 +359,10 @@
       <small>LIVE SYNC v12.8 :: PC / MOBILE</small>
     </div>
     <div class="header-right">
-      <button type="button" id="usuario-chip" class="user-chip" onclick="abrirPerfil()" title="Perfil"></button>
+      <button type="button" id="usuario-chip" class="user-chip" onclick="abrirContas()" title="Contas e troca de perfil"></button>
       <button type="button" id="btn-voltar-admin" class="btn-icon" style="display:none;" onclick="voltarPerfilAdmin()" title="Voltar ao perfil administrativo">VOLTAR</button>
-      <button type="button" id="btn-trocar-perfil" class="btn-icon" style="display:none;" onclick="sairPerfil()" title="Trocar de perfil">TROCAR</button>
+      <button type="button" id="btn-trocar-perfil" class="btn-icon" style="display:none;" onclick="abrirContas()" title="Contas e troca de perfil">CONTAS</button>
+      <button type="button" id="btn-sair-conta" class="btn-icon" style="display:none;" onclick="sairContaAtual()" title="Sair da conta atual">SAIR</button>
       <div id="status-badge" class="status-badge offline">
         <span class="status-dot"></span>
         <span id="status-text">VERIFICANDO</span>
@@ -521,6 +542,23 @@
           <p id="perfil-status" class="status-msg"></p>
         </div>
         <div class="card">
+          <h3>// CONTA E SEGURANÇA</h3>
+          <p class="meta">Altere seu nome de usuário ou senha. Para mudar credenciais, confirme sua senha atual.</p>
+          <label>NOME DE USUÁRIO</label>
+          <input type="text" id="perfil-username" maxlength="32" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Nome de usuário" />
+          <label>SENHA ATUAL</label>
+          <input type="password" id="perfil-senha-atual" maxlength="200" autocomplete="current-password" placeholder="Senha atual" />
+          <label>NOVA SENHA (deixe em branco para manter)</label>
+          <input type="password" id="perfil-senha-nova" maxlength="200" autocomplete="new-password" placeholder="Mínimo 6 caracteres" />
+          <label>CONFIRMAR NOVA SENHA</label>
+          <input type="password" id="perfil-senha-confirmar" maxlength="200" autocomplete="new-password" placeholder="Repita a nova senha" />
+          <button type="button" class="btn-primary" onclick="salvarCredenciais()">SALVAR USUÁRIO / SENHA</button>
+          <p id="perfil-credenciais-status" class="status-msg"></p>
+          <hr />
+          <button type="button" id="btn-excluir-conta" class="btn-danger" style="display:none;" onclick="excluirMinhaConta()">EXCLUIR MINHA CONTA</button>
+          <p id="perfil-excluir-ajuda" class="meta">Excluir a conta remove permanentemente seus dados e exige criar outra conta depois.</p>
+        </div>
+        <div class="card">
           <h3>// TOKEN INDIVIDUAL DO SERVIDOR</h3>
           <p class="meta">Token exclusivo deste usuário (100 palavras aleatórias + frase curta). Use no CFG de outro dispositivo ou na voz.</p>
           <textarea id="perfil-token" class="token-area" readonly placeholder="Entre com uma conta para gerar seu token."></textarea>
@@ -579,15 +617,49 @@
         <h2>ALFRED // ACESSO</h2>
         <div class="sub">NETRUNNER OS v12.8 :: AUTENTICAÇÃO LOCAL</div>
       </div>
+      <div id="login-contas-title" class="login-perfis-title" style="display:none;">CONTAS SALVAS NESTE DISPOSITIVO</div>
+      <div id="login-contas" class="login-contas-box"></div>
       <label>USUÁRIO</label>
       <input type="text" id="login-usuario" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Digite seu usuário" onkeydown="if(event.key==='Enter'){event.preventDefault();fazerLogin();}" />
       <label>SENHA</label>
       <input type="password" id="login-senha" autocomplete="current-password" placeholder="Digite sua senha" onkeydown="if(event.key==='Enter'){event.preventDefault();fazerLogin();}" />
       <button type="button" id="btn-login" class="btn-primary" onclick="fazerLogin()">ENTRAR</button>
       <p id="login-status" class="status-msg"></p>
-      <div id="login-perfis-title" class="login-perfis-title" style="display:none;">TROCAR DE PERFIL</div>
+      <button type="button" id="btn-login-cancelar" class="link-btn" style="display:none;" onclick="cancelarLoginAdicionar()">VOLTAR PARA CONTA ATIVA</button>
+      <button type="button" id="btn-login-cadastro" class="link-btn" onclick="abrirCadastroConta()">CRIAR NOVA CONTA</button>
+      <div id="login-cadastro" style="display:none;">
+        <div class="login-perfis-title" style="margin-top:12px;">CRIAR NOVA CONTA</div>
+        <label>USUÁRIO</label>
+        <input type="text" id="cadastro-usuario" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="3 a 32 caracteres: letras, números, . _ -" />
+        <label>NOME DE EXIBIÇÃO</label>
+        <input type="text" id="cadastro-nome" autocomplete="off" placeholder="Como o Alfred deve te chamar" />
+        <label>SENHA</label>
+        <input type="password" id="cadastro-senha" autocomplete="new-password" placeholder="Mínimo 6 caracteres" />
+        <label>CONFIRMAR SENHA</label>
+        <input type="password" id="cadastro-senha-confirmar" autocomplete="new-password" placeholder="Repita a senha" />
+        <label>TOKEN DO SERVIDOR (SE ACESSO REMOTO)</label>
+        <input type="password" id="cadastro-token" autocomplete="off" placeholder="Obrigatório fora deste computador" />
+        <button type="button" id="btn-criar-conta-login" class="btn-primary" onclick="criarContaLogin()">CRIAR CONTA</button>
+        <p id="cadastro-status" class="status-msg"></p>
+        <button type="button" class="link-btn" onclick="fecharCadastroConta()">CANCELAR CADASTRO</button>
+      </div>
+      <div id="login-perfis-title" class="login-perfis-title" style="display:none;">OUTROS PERFIS</div>
       <div id="login-perfis"></div>
       <button type="button" class="link-btn" onclick="abrirConfig()">ACESSAR COM TOKEN</button>
+    </div>
+  </div>
+
+  <div id="modal-contas">
+    <div class="modal-box" style="max-width:440px; max-height:88vh; overflow-y:auto;">
+      <h3 style="color:var(--yellow); margin-top:0;">// CONTAS E PERFIS</h3>
+      <p class="meta" style="margin-top:0;">Contas com sessão ativa trocam sem pedir senha. Contas onde você saiu continuam salvas e pedem senha novamente.</p>
+      <div id="contas-lista"></div>
+      <p id="contas-status" class="status-msg"></p>
+      <div class="row" style="margin-top:8px;">
+        <button type="button" class="btn-primary" onclick="abrirLoginAdicionarConta()">ADICIONAR CONTA</button>
+        <button type="button" class="btn-cyan" onclick="fecharContas();abrirPerfil();">GERENCIAR PERFIL</button>
+      </div>
+      <button type="button" class="link-btn" onclick="fecharContas()">FECHAR</button>
     </div>
   </div>
 
@@ -614,6 +686,7 @@
     let TOKEN = normalizarToken(localStorage.getItem("alfred_token") || "");
     let SESSAO = localStorage.getItem("alfred_session") || "";
     let USUARIO_ATUAL = null;
+    let CONTAS_SALVAS = [];
     let AVATAR_PERFIL_NOVO = null;
     let AVATAR_NOVO_USUARIO = null;
     let abaAtual = "chat";
@@ -747,7 +820,12 @@
           info.textContent = TOKEN
             ? "TOKEN inválido: toque em CFG e valide o token exibido no Manager do Servidor."
             : "TOKEN necessário: toque em CFG e cole o token exibido no Manager do Servidor.";
-          if (!TOKEN && !SESSAO && !window._loginPromptShown) {
+          if (SESSAO) {
+            removerSessaoDeToken(SESSAO);
+            SESSAO = "";
+            localStorage.removeItem("alfred_session");
+          }
+          if (!TOKEN && !window._loginPromptShown) {
             window._loginPromptShown = true;
             mostrarLogin();
             carregarPerfisLogin();
@@ -791,6 +869,7 @@
       }
     }
 
+    carregarContasSalvas();
     inicializarSessao();
     setInterval(syncEstadoVivo, 2500);
 
@@ -802,17 +881,142 @@
       el.classList.toggle("erro", !!erro);
     }
 
+    function carregarContasSalvas() {
+      try {
+        const bruto = JSON.parse(localStorage.getItem("alfred_contas") || "[]");
+        CONTAS_SALVAS = Array.isArray(bruto) ? bruto.filter(c => c && (c.user_id || c.username)) : [];
+      } catch (e) {
+        CONTAS_SALVAS = [];
+      }
+      return CONTAS_SALVAS;
+    }
+
+    function salvarContasSalvas() {
+      try { localStorage.setItem("alfred_contas", JSON.stringify(CONTAS_SALVAS)); } catch (e) {}
+    }
+
+    function _idConta(conta) {
+      return String((conta && (conta.user_id || conta.username)) || "");
+    }
+
+    function _contaPorId(id) {
+      return CONTAS_SALVAS.find(c => _idConta(c) === String(id || "")) || null;
+    }
+
+    function atualizarContaSalva(usuario, sessao) {
+      if (!usuario || !(usuario.id || usuario.username)) return null;
+      let conta = CONTAS_SALVAS.find(c => usuario.id && String(c.user_id || "") === String(usuario.id));
+      if (!conta && usuario.username && !usuario.is_admin) {
+        conta = CONTAS_SALVAS.find(c => !c.is_admin && c.username === usuario.username);
+      }
+      if (!conta && usuario.is_admin) conta = CONTAS_SALVAS.find(c => c.is_admin);
+      if (!conta) {
+        conta = {};
+        CONTAS_SALVAS.push(conta);
+      }
+      conta.user_id = usuario.id || conta.user_id || "";
+      conta.is_admin = !!usuario.is_admin;
+      conta.username = usuario.is_admin ? "" : (usuario.username || conta.username || "");
+      conta.display_name = usuario.display_name || conta.display_name || "Perfil";
+      conta.avatar = usuario.avatar || "";
+      if (sessao === null) delete conta.session;
+      else if (sessao) conta.session = sessao;
+      salvarContasSalvas();
+      return conta;
+    }
+
+    function removerSessaoDeToken(token, excetoUserId) {
+      if (!token) return;
+      let mudou = false;
+      CONTAS_SALVAS.forEach(c => {
+        if (excetoUserId && String(c.user_id || "") === String(excetoUserId)) return;
+        if (c.session === token) { delete c.session; mudou = true; }
+      });
+      if (mudou) salvarContasSalvas();
+    }
+
+    function contaAtualSalva() {
+      if (USUARIO_ATUAL && USUARIO_ATUAL.id) {
+        const porId = CONTAS_SALVAS.find(c => String(c.user_id || "") === String(USUARIO_ATUAL.id));
+        if (porId) return porId;
+      }
+      if (SESSAO) return CONTAS_SALVAS.find(c => c.session === SESSAO) || null;
+      return null;
+    }
+
     function mostrarLogin() {
       const ov = document.getElementById("login-overlay");
       if (ov) ov.classList.add("active");
-      document.getElementById("login-senha").value = "";
+      const senha = document.getElementById("login-senha");
+      if (senha) senha.value = "";
       _msgStatus("login-status", "");
+      fecharCadastroConta();
+      carregarContasSalvas();
+      renderContasSalvasLogin();
     }
 
     function ocultarLogin() {
       const ov = document.getElementById("login-overlay");
       if (ov) ov.classList.remove("active");
+      fecharCadastroConta();
       window._loginPromptShown = false;
+      window._loginModoAdicionar = false;
+    }
+
+    function abrirCadastroConta() {
+      const box = document.getElementById("login-cadastro");
+      const btn = document.getElementById("btn-login-cadastro");
+      if (!box) return;
+      ["cadastro-usuario", "cadastro-nome", "cadastro-senha", "cadastro-senha-confirmar", "cadastro-token"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      _msgStatus("cadastro-status", "");
+      box.style.display = "block";
+      if (btn) btn.style.display = "none";
+      const usuario = document.getElementById("cadastro-usuario");
+      if (usuario) usuario.focus();
+      if (box.scrollIntoView) box.scrollIntoView({block: "nearest"});
+    }
+
+    function fecharCadastroConta() {
+      const box = document.getElementById("login-cadastro");
+      const btn = document.getElementById("btn-login-cadastro");
+      if (box) box.style.display = "none";
+      if (btn) btn.style.display = "block";
+    }
+
+    function atualizarBotaoCancelarLogin() {
+      const btn = document.getElementById("btn-login-cancelar");
+      if (!btn) return;
+      const temAtiva = CONTAS_SALVAS.some(c => c.session) || !!(USUARIO_ATUAL && SESSAO);
+      btn.style.display = temAtiva ? "block" : "none";
+    }
+
+    function renderContasSalvasLogin() {
+      const box = document.getElementById("login-contas");
+      const titulo = document.getElementById("login-contas-title");
+      if (!box) return;
+      const contas = CONTAS_SALVAS.slice();
+      if (!contas.length) {
+        box.innerHTML = "";
+        if (titulo) titulo.style.display = "none";
+        atualizarBotaoCancelarLogin();
+        return;
+      }
+      if (titulo) titulo.style.display = "block";
+      box.innerHTML = contas.map(c => {
+        const id = _idConta(c);
+        const temSessao = !!c.session;
+        const ativa = temSessao && c.session === SESSAO;
+        const badge = ativa ? "<span class='badge-conta ativa'>ATIVA</span>" : (temSessao ? "<span class='badge-conta'>SESSÃO ATIVA</span>" : "<span class='badge-conta aguardando'>PEDE SENHA</span>");
+        const acao = temSessao ? "usarContaSalva(" + JSON.stringify(id) + ")" : "pedirSenhaContaSalva(" + JSON.stringify(id) + ")";
+        return "<div class='perfil-card' onclick='" + acao + "'>" +
+          (c.avatar ? "<img src='" + esc(c.avatar) + "' alt=''>" : "<div class='avatar-circle'>" + esc((c.display_name || "?").slice(0,1).toUpperCase()) + "</div>") +
+          "<div><div class='nome'>" + esc(c.display_name || "Perfil") + badge + "</div><div class='user'>" + (c.is_admin ? "Conta administrativa protegida" : "@" + esc(c.username || "")) + "</div></div>" +
+          "<span class='status-conta badge-conta " + (temSessao ? "ativa" : "aguardando") + "'>" + (temSessao ? "TROCAR" : "SENHA") + "</span></div>";
+      }).join("");
+      atualizarBotaoCancelarLogin();
     }
 
     function abrirPerfil() {
@@ -820,22 +1024,27 @@
       trocarAba("perfil", btn);
     }
 
-    function aplicarUsuario(usuario) {
+    function aplicarUsuario(usuario, opts) {
       USUARIO_ATUAL = usuario || null;
       AVATAR_PERFIL_NOVO = null;
+      const sessao = opts && Object.prototype.hasOwnProperty.call(opts, "sessao") ? opts.sessao : (SESSAO || undefined);
+      if (USUARIO_ATUAL) atualizarContaSalva(USUARIO_ATUAL, sessao || undefined);
       const chip = document.getElementById("usuario-chip");
       const btnTrocar = document.getElementById("btn-trocar-perfil");
+      const btnSair = document.getElementById("btn-sair-conta");
       const btnVoltar = document.getElementById("btn-voltar-admin");
       const btnUsuarios = document.getElementById("tab-btn-usuarios");
       if (USUARIO_ATUAL) {
         chip.innerHTML = (USUARIO_ATUAL.avatar ? '<img src="' + esc(USUARIO_ATUAL.avatar) + '" alt="">' : '') + esc(USUARIO_ATUAL.display_name || "Perfil");
         chip.style.display = "inline-flex";
         if (btnTrocar) btnTrocar.style.display = "inline-block";
+        if (btnSair) btnSair.style.display = "inline-block";
         if (btnVoltar) btnVoltar.style.display = USUARIO_ATUAL.pode_retornar ? "inline-block" : "none";
         if (btnUsuarios) btnUsuarios.style.display = USUARIO_ATUAL.is_admin ? "inline-block" : "none";
       } else {
         chip.style.display = "none";
         if (btnTrocar) btnTrocar.style.display = (TOKEN || SESSAO) ? "inline-block" : "none";
+        if (btnSair) btnSair.style.display = (TOKEN || SESSAO) ? "inline-block" : "none";
         if (btnVoltar) btnVoltar.style.display = "none";
         if (btnUsuarios) btnUsuarios.style.display = "none";
       }
@@ -849,7 +1058,17 @@
       const bio = document.getElementById("perfil-bio");
       const token = document.getElementById("perfil-token");
       const preview = document.getElementById("perfil-avatar-preview");
+      const username = document.getElementById("perfil-username");
+      const senhaAtual = document.getElementById("perfil-senha-atual");
+      const senhaNova = document.getElementById("perfil-senha-nova");
+      const senhaConfirmar = document.getElementById("perfil-senha-confirmar");
+      const btnExcluir = document.getElementById("btn-excluir-conta");
+      const ajudaExcluir = document.getElementById("perfil-excluir-ajuda");
       if (!nome || !bio) return;
+      if (senhaAtual) senhaAtual.value = "";
+      if (senhaNova) senhaNova.value = "";
+      if (senhaConfirmar) senhaConfirmar.value = "";
+      _msgStatus("perfil-credenciais-status", "");
       if (!USUARIO_ATUAL) {
         if (legado) legado.style.display = "block";
         if (papel) papel.style.display = "none";
@@ -857,6 +1076,10 @@
         bio.value = "";
         nome.disabled = true;
         bio.disabled = true;
+        if (username) { username.value = ""; username.disabled = true; username.placeholder = "Entre com uma conta"; }
+        [senhaAtual, senhaNova, senhaConfirmar].forEach(el => { if (el) el.disabled = true; });
+        if (btnExcluir) btnExcluir.style.display = "none";
+        if (ajudaExcluir) ajudaExcluir.textContent = "Entre com uma conta para gerenciar suas credenciais.";
         if (token) token.value = TOKEN || "";
         if (preview) preview.src = "/icons/icon-192.png";
         return;
@@ -870,8 +1093,20 @@
       bio.disabled = false;
       nome.value = USUARIO_ATUAL.display_name || "";
       bio.value = USUARIO_ATUAL.bio || "";
+      if (username) {
+        username.disabled = false;
+        username.value = USUARIO_ATUAL.is_admin ? "" : (USUARIO_ATUAL.username || "");
+        username.placeholder = USUARIO_ATUAL.is_admin ? "Usuário protegido — digite novo para alterar" : "Nome de usuário";
+      }
+      [senhaAtual, senhaNova, senhaConfirmar].forEach(el => { if (el) el.disabled = false; });
       if (preview) preview.src = AVATAR_PERFIL_NOVO || USUARIO_ATUAL.avatar || "/icons/icon-192.png";
       if (token) token.value = USUARIO_ATUAL.token_servidor || TOKEN || "";
+      if (btnExcluir) btnExcluir.style.display = USUARIO_ATUAL.is_admin ? "none" : "inline-block";
+      if (ajudaExcluir) {
+        ajudaExcluir.textContent = USUARIO_ATUAL.is_admin
+          ? "A conta administrativa do sistema não pode ser excluída."
+          : "Excluir a conta remove permanentemente seus dados e exige criar outra conta depois.";
+      }
     }
 
     function _processarImagemArquivo(file, cb) {
@@ -938,11 +1173,95 @@
         const res = await fetch("/api/usuarios/me/perfil", {method:"POST", headers: headersAuth(), body: JSON.stringify(body)});
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || "HTTP " + res.status);
-        aplicarUsuario(data.usuario);
+        aplicarUsuario(data.usuario, {sessao: SESSAO || undefined});
         _msgStatus("perfil-status", "Perfil atualizado.");
         syncEstadoVivo();
       } catch (e) {
         _msgStatus("perfil-status", "Erro: " + e.message, true);
+      }
+    }
+
+    async function salvarCredenciais() {
+      if (!USUARIO_ATUAL) { _msgStatus("perfil-credenciais-status", "Entre com uma conta para alterar credenciais.", true); return; }
+      const username = document.getElementById("perfil-username").value.trim();
+      const senhaAtual = document.getElementById("perfil-senha-atual").value;
+      const novaSenha = document.getElementById("perfil-senha-nova").value;
+      const confirmar = document.getElementById("perfil-senha-confirmar").value;
+      const usernameAtual = USUARIO_ATUAL.is_admin ? "" : (USUARIO_ATUAL.username || "");
+      const mudarUsuario = !!username && (USUARIO_ATUAL.is_admin || username !== usernameAtual);
+      if (!mudarUsuario && !novaSenha) {
+        _msgStatus("perfil-credenciais-status", "Informe um novo nome de usuário ou uma nova senha.", true);
+        return;
+      }
+      if (!senhaAtual) {
+        _msgStatus("perfil-credenciais-status", "Informe sua senha atual para confirmar.", true);
+        return;
+      }
+      if (novaSenha && novaSenha !== confirmar) {
+        _msgStatus("perfil-credenciais-status", "A confirmação da nova senha não confere.", true);
+        return;
+      }
+      if (novaSenha && novaSenha.length < 6) {
+        _msgStatus("perfil-credenciais-status", "A nova senha deve ter pelo menos 6 caracteres.", true);
+        return;
+      }
+      const body = {senha_atual: senhaAtual};
+      if (mudarUsuario) body.username = username;
+      if (novaSenha) body.nova_senha = novaSenha;
+      _msgStatus("perfil-credenciais-status", "SALVANDO...");
+      try {
+        const res = await fetch("/api/usuarios/me/perfil", {method:"POST", headers: headersAuth(), body: JSON.stringify(body)});
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "HTTP " + res.status);
+        aplicarUsuario(data.usuario, {sessao: SESSAO || undefined});
+        if (novaSenha) {
+          const conta = contaAtualSalva();
+          if (conta) {
+            if (SESSAO) conta.session = SESSAO;
+            else delete conta.session;
+            salvarContasSalvas();
+          }
+        }
+        _msgStatus("perfil-credenciais-status", "Usuário/senha atualizados.");
+      } catch (e) {
+        _msgStatus("perfil-credenciais-status", "Erro: " + e.message, true);
+      }
+    }
+
+    async function excluirMinhaConta() {
+      if (!USUARIO_ATUAL) return;
+      if (USUARIO_ATUAL.is_admin) {
+        _msgStatus("perfil-credenciais-status", "A conta administrativa do sistema não pode ser excluída.", true);
+        return;
+      }
+      const senha = document.getElementById("perfil-senha-atual").value;
+      if (!senha) {
+        _msgStatus("perfil-credenciais-status", "Informe a senha atual para excluir a conta.", true);
+        return;
+      }
+      if (!confirm("Excluir sua conta e todos os seus dados? Esta ação é permanente.")) return;
+      _msgStatus("perfil-credenciais-status", "EXCLUINDO...");
+      try {
+        const res = await fetch("/api/usuarios/me/excluir", {
+          method:"POST", headers: headersAuth(), body: JSON.stringify({senha})
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "HTTP " + res.status);
+        const uid = String(USUARIO_ATUAL.id || "");
+        CONTAS_SALVAS = CONTAS_SALVAS.filter(c => String(c.user_id || "") !== uid);
+        salvarContasSalvas();
+        SESSAO = "";
+        TOKEN = "";
+        localStorage.removeItem("alfred_session");
+        localStorage.removeItem("alfred_token");
+        aplicarUsuario(null);
+        window._loginModoAdicionar = false;
+        mostrarLogin();
+        carregarPerfisLogin();
+        _msgStatus("login-status", "Conta excluída. É necessário criar uma nova conta para continuar.");
+        abrirCadastroConta();
+      } catch (e) {
+        _msgStatus("perfil-credenciais-status", "Erro: " + e.message, true);
       }
     }
 
@@ -975,24 +1294,60 @@
       }
     }
 
-    async function inicializarSessao() {
+    async function validarSessao(token) {
+      if (!token) return null;
       try {
-        if (SESSAO) {
-          const res = await fetch("/api/auth/sessao", {headers: headersTokenOnly(), cache: "no-store"});
-          if (res.ok) {
-            const data = await res.json();
-            if (data.usuario) {
-              aplicarUsuario(data.usuario);
-              ocultarLogin();
-              syncEstadoVivo();
-              return;
-            }
-          }
-          SESSAO = "";
-          localStorage.removeItem("alfred_session");
+        const res = await fetch("/api/auth/sessao", {
+          headers: {"x-alfred-session": token},
+          cache: "no-store"
+        });
+        if (!res.ok) return null;
+        const data = await res.json();
+        return (data && data.usuario) ? data : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function inicializarSessao() {
+      carregarContasSalvas();
+      if (SESSAO) {
+        const data = await validarSessao(SESSAO);
+        if (data) {
+          TOKEN = "";
+          localStorage.removeItem("alfred_token");
+          atualizarContaSalva(data.usuario, SESSAO);
+          aplicarUsuario(data.usuario, {sessao: SESSAO});
+          ocultarLogin();
+          syncEstadoVivo();
+          return;
         }
-        if (TOKEN) {
-          const res = await fetch("/api/auth/sessao", {headers: headersTokenOnly(), cache: "no-store"});
+        removerSessaoDeToken(SESSAO);
+        SESSAO = "";
+        localStorage.removeItem("alfred_session");
+      }
+      for (const conta of CONTAS_SALVAS.filter(c => c.session).slice()) {
+        const data = await validarSessao(conta.session);
+        if (data) {
+          SESSAO = conta.session;
+          localStorage.setItem("alfred_session", SESSAO);
+          TOKEN = "";
+          localStorage.removeItem("alfred_token");
+          atualizarContaSalva(data.usuario, SESSAO);
+          aplicarUsuario(data.usuario, {sessao: SESSAO});
+          ocultarLogin();
+          syncEstadoVivo();
+          return;
+        }
+        delete conta.session;
+        salvarContasSalvas();
+      }
+      if (TOKEN) {
+        try {
+          const res = await fetch("/api/auth/sessao", {
+            headers: {"x-token": TOKEN, "x-alfred-token": TOKEN},
+            cache: "no-store"
+          });
           if (res.ok) {
             const data = await res.json();
             aplicarUsuario(data.usuario || null);
@@ -1000,24 +1355,28 @@
             syncEstadoVivo();
             return;
           }
-        }
-      } catch (e) {}
+        } catch (e) {}
+      }
+      aplicarUsuario(null);
       mostrarLogin();
       carregarPerfisLogin();
       syncEstadoVivo();
     }
 
     async function carregarPerfisLogin() {
+      renderContasSalvasLogin();
       const box = document.getElementById("login-perfis");
       const titulo = document.getElementById("login-perfis-title");
       if (!box) return;
       try {
         const res = await fetch("/api/auth/perfis", {cache: "no-store"});
         const data = await res.json();
-        const perfis = Array.isArray(data.perfis) ? data.perfis : [];
+        const salvos = new Set(CONTAS_SALVAS.filter(c => c.username && !c.is_admin).map(c => c.username));
+        const perfis = (Array.isArray(data.perfis) ? data.perfis : []).filter(p => !salvos.has(p.username));
         if (!perfis.length) {
           box.innerHTML = "";
           if (titulo) titulo.style.display = "none";
+          renderContasSalvasLogin();
           return;
         }
         if (titulo) titulo.style.display = "block";
@@ -1030,6 +1389,52 @@
       } catch (e) {
         box.innerHTML = "";
         if (titulo) titulo.style.display = "none";
+      }
+      renderContasSalvasLogin();
+    }
+
+    async function criarContaLogin() {
+      const username = document.getElementById("cadastro-usuario").value.trim();
+      const display_name = document.getElementById("cadastro-nome").value.trim();
+      const password = document.getElementById("cadastro-senha").value;
+      const confirmar = document.getElementById("cadastro-senha-confirmar").value;
+      const tokenServidor = document.getElementById("cadastro-token").value.trim() || TOKEN || "";
+      const btn = document.getElementById("btn-criar-conta-login");
+      if (!username || !display_name || !password) {
+        _msgStatus("cadastro-status", "Preencha usuário, nome de exibição e senha.", true);
+        return;
+      }
+      if (password !== confirmar) {
+        _msgStatus("cadastro-status", "A confirmação da senha não confere.", true);
+        return;
+      }
+      if (password.length < 6) {
+        _msgStatus("cadastro-status", "A senha deve ter pelo menos 6 caracteres.", true);
+        return;
+      }
+      if (btn) btn.disabled = true;
+      _msgStatus("cadastro-status", "CRIANDO CONTA...");
+      try {
+        const res = await fetch("/api/auth/registrar", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({username, password, display_name, token_servidor: tokenServidor})
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Não foi possível criar a conta.");
+        SESSAO = data.session || "";
+        if (SESSAO) localStorage.setItem("alfred_session", SESSAO);
+        TOKEN = "";
+        localStorage.removeItem("alfred_token");
+        atualizarContaSalva(data.usuario, SESSAO);
+        aplicarUsuario(data.usuario, {sessao: SESSAO});
+        ocultarLogin();
+        syncEstadoVivo();
+        atualizarDadosAbaAtual();
+      } catch (e) {
+        _msgStatus("cadastro-status", e.message || "Falha ao criar conta.", true);
+      } finally {
+        if (btn) btn.disabled = false;
       }
     }
 
@@ -1062,7 +1467,8 @@
         localStorage.setItem("alfred_session", SESSAO);
         TOKEN = "";
         localStorage.removeItem("alfred_token");
-        aplicarUsuario(data.usuario);
+        atualizarContaSalva(data.usuario, SESSAO);
+        aplicarUsuario(data.usuario, {sessao: SESSAO});
         ocultarLogin();
         _msgStatus("login-status", "");
         document.getElementById("login-senha").value = "";
@@ -1075,19 +1481,163 @@
       }
     }
 
-    async function sairPerfil() {
+    function fecharContas() {
+      const m = document.getElementById("modal-contas");
+      if (m) m.style.display = "none";
+    }
+
+    function renderContasModal() {
+      const box = document.getElementById("contas-lista");
+      if (!box) return;
+      const contas = CONTAS_SALVAS.slice();
+      if (!contas.length) {
+        box.innerHTML = "<p class='meta'>Nenhuma conta salva ainda.</p>";
+        return;
+      }
+      box.innerHTML = contas.map(c => {
+        const id = _idConta(c);
+        const ativa = !!(USUARIO_ATUAL && c.user_id && String(c.user_id) === String(USUARIO_ATUAL.id));
+        const temSessao = !!c.session;
+        const badge = ativa ? "<span class='badge-conta ativa'>ATIVA</span>" : (temSessao ? "<span class='badge-conta'>SESSÃO ATIVA</span>" : "<span class='badge-conta aguardando'>PEDE SENHA</span>");
+        const sub = c.is_admin ? "Conta administrativa protegida" : ("@" + esc(c.username || ""));
+        let acoes = "";
+        if (ativa) {
+          acoes = "<button type='button' class='btn-danger btn-mini' onclick='sairContaAtual()'>SAIR</button>";
+        } else if (temSessao) {
+          acoes = "<button type='button' class='btn-cyan btn-mini' onclick='usarContaSalva(" + JSON.stringify(id) + ")'>TROCAR</button>";
+        } else {
+          acoes = "<button type='button' class='btn-primary btn-mini' onclick='pedirSenhaContaSalva(" + JSON.stringify(id) + ")'>ENTRAR</button>";
+        }
+        return "<div class='conta-item " + (ativa ? "ativa" : "") + "'>" +
+          (c.avatar ? "<img class='avatar-circle' src='" + esc(c.avatar) + "' alt=''>" : "<div class='avatar-circle'>" + esc((c.display_name || "?").slice(0,1).toUpperCase()) + "</div>") +
+          "<div class='conta-info'><div class='nome'>" + esc(c.display_name || "Perfil") + badge + "</div><div class='user'>" + sub + "</div></div>" +
+          "<div class='acoes'>" + acoes + "</div></div>";
+      }).join("");
+    }
+
+    function abrirContas() {
+      carregarContasSalvas();
+      if (!USUARIO_ATUAL && !SESSAO && !TOKEN) {
+        mostrarLogin();
+        carregarPerfisLogin();
+        return;
+      }
+      if (USUARIO_ATUAL) atualizarContaSalva(USUARIO_ATUAL, SESSAO || undefined);
+      _msgStatus("contas-status", "");
+      renderContasModal();
+      const m = document.getElementById("modal-contas");
+      if (m) m.style.display = "flex";
+    }
+
+    function abrirLoginAdicionarConta() {
+      if (USUARIO_ATUAL) atualizarContaSalva(USUARIO_ATUAL, SESSAO || undefined);
+      fecharContas();
+      window._loginModoAdicionar = true;
+      const u = document.getElementById("login-usuario");
+      if (u) u.value = "";
+      mostrarLogin();
+      carregarPerfisLogin();
+    }
+
+    function pedirSenhaContaSalva(id) {
+      const conta = _contaPorId(id);
+      fecharContas();
+      window._loginModoAdicionar = false;
+      mostrarLogin();
+      carregarPerfisLogin();
+      if (conta) {
+        if (conta.username && !conta.is_admin) {
+          const u = document.getElementById("login-usuario");
+          if (u) u.value = conta.username;
+        }
+        _msgStatus("login-status", "Digite a senha novamente para entrar nesta conta.");
+        const alvo = (conta.username && !conta.is_admin)
+          ? document.getElementById("login-senha")
+          : document.getElementById("login-usuario");
+        if (alvo) alvo.focus();
+      }
+    }
+
+    async function usarContaSalva(id) {
+      carregarContasSalvas();
+      const conta = _contaPorId(id);
+      if (!conta) return;
+      if (!conta.session) {
+        pedirSenhaContaSalva(id);
+        return;
+      }
+      _msgStatus("contas-status", "TROCANDO PERFIL...");
+      const data = await validarSessao(conta.session);
+      if (!data) {
+        delete conta.session;
+        salvarContasSalvas();
+        _msgStatus("contas-status", "Sessão expirada. Entre novamente com a senha.", true);
+        pedirSenhaContaSalva(id);
+        return;
+      }
+      SESSAO = conta.session;
+      localStorage.setItem("alfred_session", SESSAO);
+      TOKEN = "";
+      localStorage.removeItem("alfred_token");
+      atualizarContaSalva(data.usuario, SESSAO);
+      aplicarUsuario(data.usuario, {sessao: SESSAO});
+      _msgStatus("contas-status", "");
+      fecharContas();
+      ocultarLogin();
+      syncEstadoVivo();
+      atualizarDadosAbaAtual();
+    }
+
+    async function cancelarLoginAdicionar() {
+      window._loginModoAdicionar = false;
+      if (USUARIO_ATUAL && SESSAO) {
+        ocultarLogin();
+        return;
+      }
+      const ativa = CONTAS_SALVAS.find(c => c.session);
+      if (ativa) {
+        await usarContaSalva(_idConta(ativa));
+        return;
+      }
+      ocultarLogin();
+    }
+
+    async function sairContaAtual() {
+      carregarContasSalvas();
+      const conta = contaAtualSalva();
+      const usuarioAnterior = USUARIO_ATUAL;
+      const tokenSessao = SESSAO;
       try {
-        if (SESSAO) await fetch("/api/auth/logout", {method:"POST", headers: {"x-alfred-session": SESSAO}});
+        if (tokenSessao) await fetch("/api/auth/logout", {method:"POST", headers: {"x-alfred-session": tokenSessao}});
       } catch (e) {}
+      if (tokenSessao) removerSessaoDeToken(tokenSessao);
+      if (conta) {
+        delete conta.session;
+        salvarContasSalvas();
+      }
       SESSAO = "";
       TOKEN = "";
       localStorage.removeItem("alfred_session");
       localStorage.removeItem("alfred_token");
+      fecharContas();
       aplicarUsuario(null);
-      const log = document.getElementById("chat-log");
-      if (log) log.innerHTML = "<div class='msg alfred'>Sessão encerrada. Entre novamente para continuar.</div>";
+      window._loginModoAdicionar = false;
       mostrarLogin();
       carregarPerfisLogin();
+      const usernameAnterior = usuarioAnterior && !usuarioAnterior.is_admin ? (usuarioAnterior.username || "") : (conta && !conta.is_admin ? (conta.username || "") : "");
+      if (usernameAnterior) {
+        const inp = document.getElementById("login-usuario");
+        if (inp) inp.value = usernameAnterior;
+        const senha = document.getElementById("login-senha");
+        if (senha) senha.focus();
+      }
+      _msgStatus("login-status", "Você saiu. A conta ficou salva, mas pede senha novamente.");
+      const log = document.getElementById("chat-log");
+      if (log) log.innerHTML = "<div class='msg alfred'>Sessão encerrada. Entre novamente para continuar.</div>";
+    }
+
+    async function sairPerfil() {
+      return sairContaAtual();
     }
 
     async function voltarPerfilAdmin() {
@@ -1096,7 +1646,9 @@
         const res = await fetch("/api/auth/retornar", {method:"POST", headers: {"x-alfred-session": SESSAO}});
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || "HTTP " + res.status);
-        aplicarUsuario(data.usuario);
+        removerSessaoDeToken(SESSAO, data.usuario && data.usuario.id);
+        atualizarContaSalva(data.usuario, SESSAO);
+        aplicarUsuario(data.usuario, {sessao: SESSAO});
         syncEstadoVivo();
       } catch (e) {
         _msgStatus("perfil-status", "Erro: " + e.message, true);
@@ -1166,12 +1718,16 @@
     async function trocarParaUsuario(id) {
       if (!id) return;
       try {
+        if (USUARIO_ATUAL) atualizarContaSalva(USUARIO_ATUAL, SESSAO || undefined);
         const res = await fetch("/api/usuarios/" + encodeURIComponent(id) + "/entrar", {method:"POST", headers: headersAuth()});
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || "HTTP " + res.status);
         SESSAO = data.session || "";
         localStorage.setItem("alfred_session", SESSAO);
-        aplicarUsuario(data.usuario);
+        TOKEN = "";
+        localStorage.removeItem("alfred_token");
+        atualizarContaSalva(data.usuario, SESSAO);
+        aplicarUsuario(data.usuario, {sessao: SESSAO});
         _msgStatus("perfil-status", "");
         syncEstadoVivo();
         trocarAba("chat", document.querySelector(".tab-btn"));
@@ -1186,6 +1742,16 @@
         const res = await fetch("/api/usuarios/" + encodeURIComponent(id) + "/remover", {method:"POST", headers: headersAuth()});
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || "HTTP " + res.status);
+        const uid = String(id);
+        CONTAS_SALVAS = CONTAS_SALVAS.filter(c => String(c.user_id || "") !== uid);
+        salvarContasSalvas();
+        if (USUARIO_ATUAL && String(USUARIO_ATUAL.id || "") === uid) {
+          SESSAO = "";
+          localStorage.removeItem("alfred_session");
+          aplicarUsuario(null);
+          mostrarLogin();
+          carregarPerfisLogin();
+        }
         carregarUsuarios();
         carregarPerfisLogin();
       } catch (e) {

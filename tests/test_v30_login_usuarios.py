@@ -293,3 +293,189 @@ def test_site_tem_login_perfil_usuarios_e_sem_prefill():
     assert 'id="perfil-nome" value=' not in html
     assert 'id="tab-btn-usuarios" style="display:none;"' in html
     assert 'id="login-overlay"' in html and 'id="modal-config"' in html
+
+
+def test_sessao_persistida_entre_reinicios_e_logout_invalida(tmp_path, monkeypatch):
+    users, srv, client = _cliente_isolado(tmp_path, monkeypatch)
+    users.criar_usuario("admin_persist", "senha-admin-persist", "Admin Persist", papel="admin")
+    login = client.post("/api/auth/login", json={"username": "admin_persist", "password": "senha-admin-persist"})
+    assert login.status_code == 200
+    sessao = login.json()["session"]
+    h = _cabecalho_sessao(sessao)
+    arquivo = tmp_path / "usuarios" / "sessoes.json"
+    assert arquivo.is_file()
+    assert arquivo.stat().st_mode & 0o777 == 0o600
+
+    # Simula reinício do servidor: memória zerada, arquivo persistente recarregado.
+    srv.SESSOES.clear()
+    srv._SESSOES_ARQUIVO_ATUAL = None
+    assert client.get("/api/estado-vivo", headers=h).status_code == 200
+    info = client.get("/api/auth/sessao", headers=h)
+    assert info.status_code == 200 and info.json()["usuario"]["is_admin"] is True
+
+    assert client.post("/api/auth/logout", headers=h).status_code == 200
+    srv.SESSOES.clear()
+    srv._SESSOES_ARQUIVO_ATUAL = None
+    assert client.get("/api/estado-vivo", headers=h).status_code == 401
+
+
+def test_alterar_usuario_senha_e_excluir_propria_conta(tmp_path, monkeypatch):
+    users, srv, client = _cliente_isolado(tmp_path, monkeypatch)
+    admin = users.criar_usuario("admin_cred_old", "senha-admin-cred", "Admin Cred", papel="admin")
+    maria = users.criar_usuario("maria_cred", "senha-maria-cred", "Maria Cred", bio="Bio inicial")
+    joao = users.criar_usuario("joao_cred", "senha-joao-cred", "João Cred")
+
+    login = client.post("/api/auth/login", json={"username": "maria_cred", "password": "senha-maria-cred"})
+    h_maria = _cabecalho_sessao(login.json()["session"])
+
+    # Alterar usuário/senha exige a senha atual.
+    assert client.post(
+        "/api/usuarios/me/perfil",
+        headers=h_maria,
+        json={"username": "maria_nova", "senha_atual": "errada"},
+    ).status_code == 400
+    assert client.post(
+        "/api/usuarios/me/perfil",
+        headers=h_maria,
+        json={"username": "joao_cred", "senha_atual": "senha-maria-cred"},
+    ).status_code == 400
+
+    mudou_usuario = client.post(
+        "/api/usuarios/me/perfil",
+        headers=h_maria,
+        json={"username": "maria_nova", "senha_atual": "senha-maria-cred"},
+    )
+    assert mudou_usuario.status_code == 200
+    assert mudou_usuario.json()["usuario"]["username"] == "maria_nova"
+    assert client.post("/api/auth/login", json={"username": "maria_cred", "password": "senha-maria-cred"}).status_code == 401
+    login_novo = client.post("/api/auth/login", json={"username": "maria_nova", "password": "senha-maria-cred"})
+    assert login_novo.status_code == 200
+
+    # Sessão atual sobrevive à troca de senha; outra sessão da mesma conta é invalidada.
+    login_extra = client.post("/api/auth/login", json={"username": "maria_nova", "password": "senha-maria-cred"})
+    assert login_extra.status_code == 200
+    h_extra = _cabecalho_sessao(login_extra.json()["session"])
+    mudou_senha = client.post(
+        "/api/usuarios/me/perfil",
+        headers=h_maria,
+        json={"senha_atual": "senha-maria-cred", "nova_senha": "senha-maria-nova"},
+    )
+    assert mudou_senha.status_code == 200
+    assert client.get("/api/usuarios/me", headers=h_maria).status_code == 200
+    assert client.get("/api/usuarios/me", headers=h_extra).status_code == 401
+    assert client.post("/api/auth/login", json={"username": "maria_nova", "password": "senha-maria-cred"}).status_code == 401
+    assert client.post("/api/auth/login", json={"username": "maria_nova", "password": "senha-maria-nova"}).status_code == 200
+
+    # Admin também troca o próprio usuário sem expor o login no payload nem no JSON local.
+    login_admin = client.post("/api/auth/login", json={"username": "admin_cred_old", "password": "senha-admin-cred"})
+    assert login_admin.status_code == 200
+    h_admin = _cabecalho_sessao(login_admin.json()["session"])
+    mudou_admin = client.post(
+        "/api/usuarios/me/perfil",
+        headers=h_admin,
+        json={"username": "admin_cred_novo", "senha_atual": "senha-admin-cred"},
+    )
+    assert mudou_admin.status_code == 200
+    assert "username" not in mudou_admin.json()["usuario"]
+    bruto = (tmp_path / "usuarios" / "usuarios.json").read_text(encoding="utf-8")
+    assert "admin_cred_old" not in bruto
+    assert "admin_cred_novo" not in bruto
+    assert "senha-admin-cred" not in bruto
+    assert client.post("/api/auth/login", json={"username": "admin_cred_old", "password": "senha-admin-cred"}).status_code == 401
+    assert client.post("/api/auth/login", json={"username": "admin_cred_novo", "password": "senha-admin-cred"}).status_code == 200
+
+    # Exclusão da própria conta exige senha, remove dados e invalida sessões.
+    login_del = client.post("/api/auth/login", json={"username": "maria_nova", "password": "senha-maria-nova"})
+    h_del = _cabecalho_sessao(login_del.json()["session"])
+    assert client.post("/api/usuarios/me/excluir", headers=h_del, json={"senha": "errada"}).status_code == 400
+    assert client.post("/api/usuarios/me/excluir", headers=h_del, json={"senha": "senha-maria-nova"}).status_code == 200
+    assert client.get("/api/usuarios/me", headers=h_del).status_code == 401
+    assert client.post("/api/auth/login", json={"username": "maria_nova", "password": "senha-maria-nova"}).status_code == 401
+    assert users.obter_usuario(maria["id"]) is None
+    assert not users.pasta_usuario(maria["id"]).exists() or not any(users.pasta_usuario(maria["id"]).iterdir())
+
+    # Admin não pode excluir a própria conta; usuário comum pode ser removido pelo admin.
+    assert client.post("/api/usuarios/me/excluir", headers=h_admin, json={"senha": "senha-admin-cred"}).status_code == 400
+    assert client.post(f"/api/usuarios/{joao['id']}/remover", headers=h_admin).status_code == 200
+    assert users.obter_usuario(joao["id"]) is None
+
+
+def test_site_contas_multiplas_sair_excluir_e_credenciais():
+    html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    for trecho in (
+        'id="modal-contas"',
+        'id="contas-lista"',
+        'id="btn-sair-conta"',
+        'id="perfil-username"',
+        'id="perfil-senha-atual"',
+        'id="perfil-senha-nova"',
+        'id="perfil-senha-confirmar"',
+        'id="btn-excluir-conta"',
+        "alfred_contas",
+        "function carregarContasSalvas",
+        "function atualizarContaSalva",
+        "function abrirContas",
+        "function usarContaSalva",
+        "function sairContaAtual",
+        "function salvarCredenciais",
+        "function excluirMinhaConta",
+        "/api/usuarios/me/excluir",
+        "ADICIONAR CONTA",
+        "EXCLUIR MINHA CONTA",
+        "SALVAR USUÁRIO / SENHA",
+        "PEDE SENHA",
+        'id="login-cadastro"',
+        'id="btn-login-cadastro"',
+        "function abrirCadastroConta",
+        "function criarContaLogin",
+        "/api/auth/registrar",
+        "CRIAR NOVA CONTA",
+    ):
+        assert trecho in html, trecho
+    assert 'id="login-contas"' in html
+    assert 'id="btn-login-cancelar"' in html
+
+
+def test_registrar_nova_conta_local_e_remota_com_token(tmp_path, monkeypatch):
+    users, srv, client = _cliente_isolado(tmp_path, monkeypatch)
+    from fastapi.testclient import TestClient
+
+    payload = {
+        "username": "nova_conta",
+        "password": "senha-nova-conta",
+        "display_name": "Nova Conta",
+    }
+    remoto = TestClient(srv.app, client=("100.64.10.7", 50000))
+    assert remoto.post("/api/auth/registrar", json=payload).status_code == 401
+    assert remoto.post(
+        "/api/auth/registrar",
+        json={**payload, "token_servidor": "token-errado"},
+    ).status_code == 401
+    assert users.autenticar("nova_conta", "senha-nova-conta") is None
+
+    criada_remota = remoto.post(
+        "/api/auth/registrar",
+        json={**payload, "token_servidor": "TOKEN: token-global-teste-alfred"},
+    )
+    assert criada_remota.status_code == 200
+    dados = criada_remota.json()
+    assert dados["session"]
+    assert dados["usuario"]["username"] == "nova_conta"
+    assert not dados["usuario"]["is_admin"]
+    assert "password_hash" not in dados["usuario"] and "salt" not in dados["usuario"]
+    assert client.get("/api/usuarios/me", headers=_cabecalho_sessao(dados["session"])).status_code == 200
+    assert [p["username"] for p in client.get("/api/auth/perfis").json()["perfis"]] == ["nova_conta"]
+
+    # Duplicidade é rejeitada e o cadastro local não exige token.
+    assert client.post("/api/auth/registrar", json=payload).status_code == 400
+    local = client.post(
+        "/api/auth/registrar",
+        json={
+            "username": "conta_local",
+            "password": "senha-local",
+            "display_name": "Conta Local",
+        },
+    )
+    assert local.status_code == 200
+    assert local.json()["usuario"]["username"] == "conta_local"
+    assert client.post("/api/auth/login", json={"username": "conta_local", "password": "senha-local"}).status_code == 200
