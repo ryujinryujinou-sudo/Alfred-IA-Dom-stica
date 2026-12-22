@@ -14,6 +14,7 @@ import ollama
 
 import caminhos_alfred  # registra as subpastas de código no sys.path (precisa vir antes dos imports abaixo)
 
+import sessao_desktop_alfred as sessao_desktop
 from ferramentas_alfred import (
     NUM_CTX_PADRAO,
     MODELO_TEXTO,
@@ -91,9 +92,36 @@ def _adquirir_trava_instancia_unica(porta_trava: int = 47831) -> bool:
         return False
 
 
-def _montar_system_prompt_com_personalidade() -> dict[str, str]:
+def _usuario_contexto_atual() -> str:
+    try:
+        from personalidade import usuario_ativo
+        ativo = usuario_ativo()
+        if ativo:
+            return str(ativo)
+    except Exception:
+        pass
+    app = _INSTANCIA_APP
+    if app is None:
+        return ""
+    try:
+        usuario = getattr(app, "usuario_atual", None) or {}
+        return str(usuario.get("id") or "")
+    except Exception:
+        return ""
+
+
+def _registrar_interacao_no_contexto(texto: str) -> None:
+    uid = _usuario_contexto_atual()
+    if uid:
+        registrar_interacao_personalidade(texto, usuario_id=uid)
+    else:
+        registrar_interacao_personalidade(texto)
+
+
+def _montar_system_prompt_com_personalidade(usuario_id: str | None = None) -> dict[str, str]:
     base = montar_prompt_sistema(modo_rapido=True)
-    perso = obter_prompt_personalidade()
+    uid = str(usuario_id or _usuario_contexto_atual() or "").strip() or None
+    perso = obter_prompt_personalidade(uid)
     if isinstance(base, dict) and "content" in base:
         return {"role": "system", "content": f"{str(base['content'])}\n\n{str(perso)}".strip()}
     return {"role": "system", "content": f"{str(base)}\n\n{str(perso)}".strip()}
@@ -206,7 +234,7 @@ def responder_alfred(mensagem: str, timeout_segundos: float = 90.0, origem: str 
             raise RuntimeError(str(capability.get("erro") or resposta_cap))
         return resposta_cap
 
-    registrar_interacao_personalidade(texto)
+    _registrar_interacao_no_contexto(texto)
     # Pedidos de estudo/pesquisa com deadline viram missões autônomas; o prazo é
     # um limite real para concluir o trabalho, não apenas um lembrete.
     try:
@@ -349,10 +377,22 @@ class AlfredApp(ctk.CTk):
         _INSTANCIA_APP = self
         ctk.set_appearance_mode("dark")
         self.title("ALFRED // NETRUNNER OS")
-        self.geometry("1340x820")
+        largura_tela = max(640, int(self.winfo_screenwidth() or 1340))
+        altura_tela = max(480, int(self.winfo_screenheight() or 820))
+        largura = min(1340, max(760, largura_tela - 24))
+        altura = min(820, max(560, altura_tela - 72))
+        pos_x = max(0, (largura_tela - largura) // 2)
+        pos_y = max(0, (altura_tela - altura) // 2)
+        self.geometry(f"{largura}x{altura}+{pos_x}+{pos_y}")
+        self.minsize(min(900, largura), min(600, altura))
         aplicar_icone_janela(self)
         self.configure(fg_color=CP_BG_DARK)
 
+        self.usuario_atual: dict | None = None
+        self.sessao_atual = ""
+        self._login_overlay = None
+        self._servicos_iniciados = False
+        self._auto_voice_pending = False
         self.notificar_pc_ao_terminar = True
         self.historico = [_montar_system_prompt_com_personalidade()]
         self._lock_chat = threading.Lock()
@@ -382,28 +422,28 @@ class AlfredApp(ctk.CTk):
         self.grid_rowconfigure(0, weight=1)
 
         # ---------------- SIDEBAR ----------------
-        self.sidebar = ctk.CTkFrame(self, width=250, fg_color=CP_PANEL, corner_radius=0, border_width=1, border_color=CP_BORDER)
+        self.sidebar = ctk.CTkFrame(self, width=226, fg_color=CP_PANEL, corner_radius=0, border_width=1, border_color=CP_BORDER)
         self.sidebar.grid(row=0, column=0, sticky="nsew")
         self.sidebar.grid_propagate(False)
         self.sidebar.grid_columnconfigure(0, weight=1)
         self.sidebar.grid_rowconfigure(3, weight=1)
 
         marca = ctk.CTkFrame(self.sidebar, fg_color="transparent")
-        marca.grid(row=0, column=0, padx=14, pady=(16, 10), sticky="ew")
+        marca.grid(row=0, column=0, padx=12, pady=(10, 6), sticky="ew")
         marca.grid_columnconfigure(1, weight=1)
         self._img_avatar_sidebar = None
         try:
-            self._img_avatar_sidebar = avatar_ctk(86, recortar_moldura=True)
-            ctk.CTkLabel(marca, image=self._img_avatar_sidebar, text="").grid(row=0, column=0, rowspan=2, padx=(0, 10))
+            self._img_avatar_sidebar = avatar_ctk(56, recortar_moldura=True)
+            ctk.CTkLabel(marca, image=self._img_avatar_sidebar, text="").grid(row=0, column=0, rowspan=2, padx=(0, 8))
         except Exception:
             pass
-        ctk.CTkLabel(marca, text="ALFRED", font=fonte_display(28), text_color=CP_YELLOW).grid(row=0, column=1, sticky="sw")
-        ctk.CTkLabel(marca, text="NETRUNNER OS", font=fonte_mono(9), text_color=CP_AQUA).grid(row=1, column=1, sticky="nw")
+        ctk.CTkLabel(marca, text="ALFRED", font=fonte_display(22), text_color=CP_YELLOW).grid(row=0, column=1, sticky="sw")
+        ctk.CTkLabel(marca, text="NETRUNNER OS", font=fonte_mono(8), text_color=CP_AQUA).grid(row=1, column=1, sticky="nw")
 
-        ctk.CTkFrame(self.sidebar, height=1, fg_color=CP_CRIMSON_DARK).grid(row=1, column=0, padx=12, sticky="ew")
+        ctk.CTkFrame(self.sidebar, height=1, fg_color=CP_CRIMSON_DARK).grid(row=1, column=0, padx=10, sticky="ew")
 
         nav = ctk.CTkFrame(self.sidebar, fg_color="transparent")
-        nav.grid(row=2, column=0, padx=10, pady=(10, 0), sticky="ew")
+        nav.grid(row=2, column=0, padx=8, pady=(6, 0), sticky="ew")
         nav.grid_columnconfigure(0, weight=1)
 
         self.botoes_nav = {}
@@ -417,6 +457,7 @@ class AlfredApp(ctk.CTk):
             ("memoria", "07 // MEMÓRIA & LOGS"),
             ("notificacoes", "08 // NOTIFICAÇÕES"),
             ("xadrez", "09 // ARENA XADREZ"),
+            ("perfil", "10 // PERFIL & CONTAS"),
         ]
 
         for idx, (chave, rotulo) in enumerate(abas):
@@ -424,61 +465,126 @@ class AlfredApp(ctk.CTk):
                 nav,
                 text=rotulo,
                 anchor="w",
-                height=34,
+                height=27,
                 corner_radius=0,
                 fg_color=CP_CARD,
                 hover_color=CP_CARD_HOVER,
                 border_width=1,
                 border_color=CP_BORDER,
                 text_color=CP_TEXT,
-                font=fonte_display(11),
+                font=fonte_display(10),
                 command=lambda c=chave: self.trocar_aba(c),
             )
-            btn.grid(row=idx, column=0, pady=2, sticky="ew")
+            btn.grid(row=idx, column=0, pady=1, sticky="ew")
             self.botoes_nav[chave] = btn
 
-        box_auto = ctk.CTkFrame(self.sidebar, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_BORDER)
-        box_auto.grid(row=4, column=0, padx=12, pady=12, sticky="ew")
-
-        ctk.CTkLabel(box_auto, text="// PESQUISA AUTÔNOMA", font=fonte_display(11), text_color=CP_YELLOW).pack(
-            anchor="w", padx=10, pady=(8, 4)
+        self.box_usuario = ctk.CTkFrame(
+            self.sidebar, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_CRIMSON
         )
-
-        self.btn_toggle_auto = ctk.CTkButton(
-            box_auto,
-            text="[ ATIVO ]",
-            height=28,
+        self.box_usuario.grid(row=4, column=0, padx=10, pady=(4, 3), sticky="ew")
+        self.box_usuario.grid_columnconfigure(1, weight=1)
+        self._img_sidebar_usuario = None
+        self.lbl_sidebar_avatar = ctk.CTkLabel(
+            self.box_usuario,
+            text="?",
+            width=32,
+            height=32,
+            fg_color=CP_BG_DARK,
+            text_color=CP_YELLOW,
+            font=fonte_display(14),
             corner_radius=0,
-            fg_color=CP_GREEN,
-            hover_color=CP_AQUA_HOVER,
-            text_color="#000000",
-            font=fonte_display(11),
-            command=self._alternar_motor,
         )
-        self.btn_toggle_auto.pack(fill="x", padx=10, pady=(0, 6))
-
-        self.btn_estudar_agora = ctk.CTkButton(
-            box_auto,
-            text=">> ESTUDAR AGORA",
-            height=28,
+        self.lbl_sidebar_avatar.grid(row=0, column=0, rowspan=2, padx=(6, 6), pady=(5, 2))
+        self.lbl_sidebar_nome = ctk.CTkLabel(
+            self.box_usuario,
+            text="SEM SESSÃO",
+            font=fonte_display(10),
+            text_color=CP_YELLOW,
+            anchor="w",
+        )
+        self.lbl_sidebar_nome.grid(row=0, column=1, padx=(0, 6), pady=(5, 0), sticky="sw")
+        self.lbl_sidebar_login = ctk.CTkLabel(
+            self.box_usuario,
+            text="// aguardando login",
+            font=fonte_mono(7),
+            text_color=CP_MUTED,
+            anchor="w",
+        )
+        self.lbl_sidebar_login.grid(row=1, column=1, padx=(0, 6), pady=(0, 2), sticky="nw")
+        botoes_usuario = ctk.CTkFrame(self.box_usuario, fg_color="transparent")
+        botoes_usuario.grid(row=2, column=0, columnspan=2, padx=6, pady=(0, 6), sticky="ew")
+        botoes_usuario.grid_columnconfigure((0, 1), weight=1)
+        self.btn_sidebar_perfil = ctk.CTkButton(
+            botoes_usuario,
+            text="PERFIL",
+            height=22,
             corner_radius=0,
             fg_color=CP_PANEL,
             hover_color=CP_CARD_HOVER,
             border_width=1,
             border_color=CP_AQUA,
             text_color=CP_AQUA,
-            font=fonte_display(11),
+            font=fonte_display(8),
+            command=lambda: self.trocar_aba("perfil"),
+        )
+        self.btn_sidebar_perfil.grid(row=0, column=0, padx=(0, 3), sticky="ew")
+        self.btn_sidebar_sair = ctk.CTkButton(
+            botoes_usuario,
+            text="SAIR",
+            height=22,
+            corner_radius=0,
+            fg_color=CP_PANEL,
+            hover_color=CP_CRIMSON_HOVER,
+            border_width=1,
+            border_color=CP_CRIMSON,
+            text_color=CP_CRIMSON,
+            font=fonte_display(8),
+            command=self._sair_conta_atual,
+        )
+        self.btn_sidebar_sair.grid(row=0, column=1, padx=(3, 0), sticky="ew")
+
+        box_auto = ctk.CTkFrame(self.sidebar, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_BORDER)
+        box_auto.grid(row=5, column=0, padx=10, pady=(3, 8), sticky="ew")
+
+        ctk.CTkLabel(box_auto, text="// PESQUISA AUTÔNOMA", font=fonte_display(10), text_color=CP_YELLOW).pack(
+            anchor="w", padx=8, pady=(6, 3)
+        )
+
+        self.btn_toggle_auto = ctk.CTkButton(
+            box_auto,
+            text="[ ATIVO ]",
+            height=24,
+            corner_radius=0,
+            fg_color=CP_GREEN,
+            hover_color=CP_AQUA_HOVER,
+            text_color="#000000",
+            font=fonte_display(10),
+            command=self._alternar_motor,
+        )
+        self.btn_toggle_auto.pack(fill="x", padx=8, pady=(0, 4))
+
+        self.btn_estudar_agora = ctk.CTkButton(
+            box_auto,
+            text=">> ESTUDAR AGORA",
+            height=24,
+            corner_radius=0,
+            fg_color=CP_PANEL,
+            hover_color=CP_CARD_HOVER,
+            border_width=1,
+            border_color=CP_AQUA,
+            text_color=CP_AQUA,
+            font=fonte_display(10),
             command=self._forcar_estudo,
         )
-        self.btn_estudar_agora.pack(fill="x", padx=10, pady=(0, 6))
+        self.btn_estudar_agora.pack(fill="x", padx=8, pady=(0, 4))
         self.lbl_estudo_tema = ctk.CTkLabel(
             box_auto,
             text="",
-            font=fonte_mono(8),
+            font=fonte_mono(7),
             text_color=CP_AQUA,
             anchor="w",
             justify="left",
-            wraplength=200,
+            wraplength=184,
         )
 
         # ---------------- COLUNA PRINCIPAL ----------------
@@ -488,38 +594,51 @@ class AlfredApp(ctk.CTk):
         self.coluna_conteudo.grid_rowconfigure(1, weight=1)
 
         barra_topo = ctk.CTkFrame(
-            self.coluna_conteudo, fg_color=CP_PANEL, corner_radius=0, height=38, border_width=1, border_color=CP_BORDER
+            self.coluna_conteudo, fg_color=CP_PANEL, corner_radius=0, height=34, border_width=1, border_color=CP_BORDER
         )
-        barra_topo.grid(row=0, column=0, sticky="ew", padx=8, pady=(8, 0))
+        barra_topo.grid(row=0, column=0, sticky="ew", padx=8, pady=(6, 0))
         barra_topo.grid_propagate(False)
         ctk.CTkLabel(
-            barra_topo, text="// NETRUNNER OS :: CENTRAL DE OPERAÇÕES", font=fonte_display(13), text_color=CP_YELLOW
-        ).pack(side="left", padx=12)
-        self.lbl_relogio_topo = ctk.CTkLabel(barra_topo, text="[ --:--:-- ]", font=fonte_mono(11), text_color=CP_AQUA)
-        self.lbl_relogio_topo.pack(side="right", padx=12)
-        self.lbl_status_topo = ctk.CTkLabel(barra_topo, text="[ LINK :: ONLINE ]", font=fonte_mono(11), text_color=CP_CRIMSON)
-        self.lbl_status_topo.pack(side="right", padx=12)
+            barra_topo, text="// NETRUNNER OS :: CENTRAL DE OPERAÇÕES", font=fonte_display(11), text_color=CP_YELLOW
+        ).pack(side="left", padx=8)
+        self.lbl_relogio_topo = ctk.CTkLabel(barra_topo, text="[ --:--:-- ]", font=fonte_mono(9), text_color=CP_AQUA)
+        self.lbl_relogio_topo.pack(side="right", padx=8)
+        self.lbl_status_topo = ctk.CTkLabel(barra_topo, text="[ LINK :: ONLINE ]", font=fonte_mono(9), text_color=CP_CRIMSON)
+        self.lbl_status_topo.pack(side="right", padx=8)
+        self.lbl_usuario_topo = ctk.CTkLabel(
+            barra_topo,
+            text="[ OPERADOR :: -- ]",
+            font=fonte_mono(9),
+            text_color=CP_YELLOW,
+        )
+        self.lbl_usuario_topo.pack(side="right", padx=6)
+        try:
+            self.lbl_usuario_topo.configure(cursor="hand2")
+        except Exception:
+            pass
+        self.lbl_usuario_topo.bind("<Button-1>", lambda _e: self.trocar_aba("perfil"))
 
         self.container = ctk.CTkFrame(self.coluna_conteudo, fg_color="transparent")
-        self.container.grid(row=1, column=0, padx=8, pady=8, sticky="nsew")
+        self.container.grid(row=1, column=0, padx=8, pady=6, sticky="nsew")
         self.container.grid_columnconfigure(0, weight=1)
         self.container.grid_rowconfigure(0, weight=1)
 
         rodape = ctk.CTkFrame(
-            self.coluna_conteudo, fg_color=CP_PANEL, corner_radius=0, height=26, border_width=1, border_color=CP_BORDER
+            self.coluna_conteudo, fg_color=CP_PANEL, corner_radius=0, height=24, border_width=1, border_color=CP_BORDER
         )
-        rodape.grid(row=2, column=0, sticky="ew", padx=8, pady=(0, 8))
+        rodape.grid(row=2, column=0, sticky="ew", padx=8, pady=(0, 6))
         rodape.grid_propagate(False)
         ctk.CTkLabel(
-            rodape, text="POWERED BY ALFRED CORE   //   PROTECTED BY NETRUNNER OS", font=fonte_mono(9), text_color=CP_CRIMSON
-        ).pack(side="left", padx=12)
-        ctk.CTkLabel(rodape, text="[ NETRUNNER FRONTEND :: v12.8 ]", font=fonte_mono(9), text_color=CP_MUTED).pack(side="right", padx=12)
+            rodape, text="POWERED BY ALFRED CORE   //   PROTECTED BY NETRUNNER OS", font=fonte_mono(8), text_color=CP_CRIMSON
+        ).pack(side="left", padx=10)
+        ctk.CTkLabel(rodape, text="[ NETRUNNER FRONTEND :: v12.8 ]", font=fonte_mono(8), text_color=CP_MUTED).pack(side="right", padx=10)
 
         self.telas = {}
         self._montar_tela_chat()
         self.trocar_aba("chat")
         self._atualizar_relogio_topo()
-        self.after(60, self._boot_servicos_background)
+        self._atualizar_card_usuario()
+        self._inicializar_autenticacao()
 
     def _atualizar_relogio_topo(self):
         try:
@@ -643,6 +762,9 @@ class AlfredApp(ctk.CTk):
         elif chave == "xadrez":
             from xadrez_alfred import TabuleiroXadrezUI
             t = TabuleiroXadrezUI(self.container)
+        elif chave == "perfil":
+            from perfil_contas_alfred import TelaPerfilContasUI
+            t = TelaPerfilContasUI(self.container, self)
         else:
             return None
 
@@ -683,6 +805,303 @@ class AlfredApp(ctk.CTk):
             self.atualizar_notificacoes_ui()
         elif chave == "multitarefa":
             self._atualizar_hud_multitarefa()
+        elif chave == "perfil" and hasattr(tela, "atualizar"):
+            tela.atualizar()
+
+    # ------------------------------------------------------------------ #
+    # Autenticação, perfil e contas do desktop
+    # ------------------------------------------------------------------ #
+    def _inicializar_autenticacao(self):
+        try:
+            cfg = sessao_desktop.obter_config()
+            self.notificar_pc_ao_terminar = bool(cfg.get("notificar_pc_ao_terminar", True))
+        except Exception:
+            pass
+        resultado = None
+        try:
+            resultado = sessao_desktop.sessao_ativa()
+        except Exception as exc:
+            registrar_log(f"Falha ao carregar sessão desktop: {exc}", "WARN")
+        if resultado:
+            self._aplicar_sessao(resultado, primeira=True)
+        else:
+            self._atualizar_card_usuario()
+            self._mostrar_login()
+
+    def _mensagem_boas_vindas(self) -> str:
+        usuario = self.usuario_atual or {}
+        nome = str(usuario.get("display_name") or "").strip()
+        if not nome:
+            return (
+                "NETRUNNER OS // Núcleo Neural & Guardião de Auto-Evolução em espera.\n"
+                "// Autentique-se para iniciar a sessão.\n\n"
+            )
+        return (
+            f"NETRUNNER OS // Núcleo Neural & Guardião de Auto-Evolução online, {nome}.\n"
+            "// Database SQLite  //  Patches Turbo & Dependências  //  Centro Multitarefa  //  Prazos & Missões.\n\n"
+        )
+
+    def _reiniciar_chat_usuario(self):
+        if not hasattr(self, "chat_box"):
+            return
+        try:
+            with self._lock_chat:
+                self.historico = [_montar_system_prompt_com_personalidade()]
+            self.chat_box.configure(state="normal")
+            self.chat_box.delete("1.0", "end")
+            self.chat_box.configure(state="disabled")
+            self._append_chat(self._mensagem_boas_vindas())
+        except Exception:
+            pass
+
+    def _aplicar_sessao(self, resultado: dict, *, primeira: bool = False):
+        usuario = dict((resultado or {}).get("usuario") or {})
+        if not usuario.get("id"):
+            return
+        try:
+            if getattr(self, "orquestrador", None) is not None and hasattr(self.orquestrador, "cancelar_todas"):
+                self.orquestrador.cancelar_todas()
+        except Exception:
+            pass
+        self.usuario_atual = usuario
+        self.sessao_atual = str((resultado or {}).get("session") or "")
+        try:
+            from personalidade import sincronizar_perfil_usuario
+            sincronizar_perfil_usuario(str(usuario.get("id")), str(usuario.get("display_name") or ""))
+        except Exception:
+            pass
+        self._atualizar_card_usuario()
+        self._reiniciar_chat_usuario()
+        self._fechar_login_overlay()
+        try:
+            tela_perfil = self.telas.get("perfil")
+            if tela_perfil is not None and hasattr(tela_perfil, "atualizar"):
+                tela_perfil.atualizar()
+        except Exception:
+            pass
+        try:
+            if "memoria" in self.telas:
+                self.atualizar_memoria_ui()
+        except Exception:
+            pass
+        if not self._servicos_iniciados:
+            self._servicos_iniciados = True
+            self.after(60, self._boot_servicos_background)
+        if self._auto_voice_pending:
+            self._auto_voice_pending = False
+            self.after(200, self._preparar_voice_call)
+            if os.environ.get("ALFRED_VOICE_ONLY") == "1":
+                try:
+                    self.after(250, self.iconify)
+                except Exception:
+                    pass
+        if not primeira and self.usuario_atual:
+            try:
+                registrar_log(f"Sessão desktop ativa para {usuario.get('display_name')}", "INFO")
+            except Exception:
+                pass
+
+    def _aplicar_usuario_atualizado(self, resultado: dict):
+        usuario = dict((resultado or {}).get("usuario") or {})
+        if not usuario:
+            return
+        self.usuario_atual = usuario
+        if (resultado or {}).get("session"):
+            self.sessao_atual = str(resultado.get("session"))
+        try:
+            from personalidade import sincronizar_perfil_usuario
+            sincronizar_perfil_usuario(str(usuario.get("id")), str(usuario.get("display_name") or ""))
+        except Exception:
+            pass
+        self._atualizar_card_usuario()
+        try:
+            with self._lock_chat:
+                if isinstance(self.historico, list) and self.historico:
+                    self.historico[0] = _montar_system_prompt_com_personalidade()
+                else:
+                    self.historico = [_montar_system_prompt_com_personalidade()]
+        except Exception:
+            pass
+        try:
+            tela_perfil = self.telas.get("perfil")
+            if tela_perfil is not None and hasattr(tela_perfil, "atualizar"):
+                tela_perfil.atualizar()
+        except Exception:
+            pass
+        try:
+            if "memoria" in self.telas:
+                self.atualizar_memoria_ui()
+        except Exception:
+            pass
+
+    def _atualizar_card_usuario(self):
+        usuario = getattr(self, "usuario_atual", None) or {}
+        if not hasattr(self, "lbl_sidebar_nome"):
+            return
+        if not usuario:
+            try:
+                self.lbl_sidebar_avatar.configure(image=None, text="?")
+                self._img_sidebar_usuario = None
+                self.lbl_sidebar_nome.configure(text="SEM SESSÃO")
+                self.lbl_sidebar_login.configure(text="// aguardando login")
+                self.lbl_usuario_topo.configure(text="[ OPERADOR :: -- ]")
+                self.btn_sidebar_sair.configure(state="disabled")
+                self.btn_sidebar_perfil.configure(state="normal")
+            except Exception:
+                pass
+            return
+        nome = str(usuario.get("display_name") or "Operador").strip() or "Operador"
+        is_admin = bool(usuario.get("is_admin"))
+        username = str(usuario.get("username") or "")
+        try:
+            from perfil_contas_alfred import avatar_img_de_data_url
+            img = avatar_img_de_data_url(str(usuario.get("avatar") or ""), 40)
+        except Exception:
+            img = None
+        try:
+            if img is not None:
+                self._img_sidebar_usuario = img
+                self.lbl_sidebar_avatar.configure(image=img, text="")
+            else:
+                self._img_sidebar_usuario = None
+                self.lbl_sidebar_avatar.configure(image=None, text=nome[:1].upper())
+            self.lbl_sidebar_nome.configure(text=nome[:22])
+            self.lbl_sidebar_login.configure(
+                text="ADMIN // protegido" if is_admin else f"@{username}"
+            )
+            self.lbl_usuario_topo.configure(text=f"[ OPERADOR :: {nome[:18]} ]")
+            self.btn_sidebar_sair.configure(state="normal")
+            self.btn_sidebar_perfil.configure(state="normal")
+        except Exception:
+            pass
+
+    def _mostrar_login(
+        self,
+        *,
+        modo_adicionar: bool = False,
+        abrir_cadastro: bool = False,
+        usuario_prefill: str = "",
+        mensagem: str = "",
+    ):
+        from perfil_contas_alfred import OverlayLoginUI
+
+        self._fechar_login_overlay()
+        self._login_overlay = OverlayLoginUI(
+            self,
+            self,
+            modo_adicionar=modo_adicionar,
+            abrir_cadastro=abrir_cadastro,
+            usuario_prefill=usuario_prefill,
+            mensagem=mensagem,
+        )
+        self._login_overlay.place(relx=0, rely=0, relwidth=1, relheight=1)
+        self._login_overlay.lift()
+
+    def _fechar_login_overlay(self):
+        overlay = getattr(self, "_login_overlay", None)
+        self._login_overlay = None
+        if overlay is not None:
+            try:
+                overlay.destroy()
+            except Exception:
+                pass
+
+    def _cancelar_login_adicionar(self):
+        if self.usuario_atual and self.sessao_atual:
+            self._fechar_login_overlay()
+        else:
+            self._mostrar_login()
+
+    def _abrir_login_adicionar(self):
+        self._mostrar_login(modo_adicionar=bool(self.usuario_atual and self.sessao_atual))
+
+    def _abrir_login_conta_salva(self, username: str = ""):
+        if self.usuario_atual and self.sessao_atual:
+            self._mostrar_login(
+                modo_adicionar=True,
+                usuario_prefill=username,
+                mensagem="Digite a senha desta conta para entrar novamente.",
+            )
+        else:
+            self._mostrar_login(
+                usuario_prefill=username,
+                mensagem="Digite a senha desta conta para entrar novamente.",
+            )
+
+    def _trocar_conta_rapida(self, user_id: str):
+        try:
+            resultado = sessao_desktop.trocar_conta(user_id)
+        except Exception as exc:
+            username = ""
+            try:
+                for conta in sessao_desktop.listar_contas_salvas():
+                    if conta.get("user_id") == user_id and not conta.get("is_admin"):
+                        username = str(conta.get("username") or "")
+                        break
+            except Exception:
+                pass
+            self._mostrar_login(
+                modo_adicionar=bool(self.usuario_atual and self.sessao_atual),
+                usuario_prefill=username,
+                mensagem=str(exc),
+            )
+            return False
+        self._aplicar_sessao(resultado)
+        return True
+
+    def _sair_conta_atual(self):
+        if not self.usuario_atual and not self.sessao_atual:
+            return
+        from tkinter import messagebox
+        if not messagebox.askyesno(
+            "Sair da conta",
+            "Sair da conta atual? Ela ficará salva neste dispositivo, mas pedirá senha novamente.",
+            parent=self,
+        ):
+            return
+        username_anterior = ""
+        try:
+            usuario = self.usuario_atual or {}
+            if not usuario.get("is_admin"):
+                username_anterior = str(usuario.get("username") or "")
+        except Exception:
+            pass
+        try:
+            self._encerrar_voice_call()
+        except Exception:
+            pass
+        try:
+            if getattr(self, "orquestrador", None) is not None and hasattr(self.orquestrador, "cancelar_todas"):
+                self.orquestrador.cancelar_todas()
+        except Exception:
+            pass
+        try:
+            sessao_desktop.sair_conta_atual()
+        except Exception as exc:
+            registrar_log(f"Falha ao sair da conta desktop: {exc}", "WARN")
+        self.usuario_atual = None
+        self.sessao_atual = ""
+        self._atualizar_card_usuario()
+        self._reiniciar_chat_usuario()
+        self._mostrar_login(
+            usuario_prefill=username_anterior,
+            mensagem="Você saiu. A conta ficou salva neste dispositivo, mas pede senha novamente.",
+        )
+
+    def _conta_excluida(self):
+        try:
+            if getattr(self, "orquestrador", None) is not None and hasattr(self.orquestrador, "cancelar_todas"):
+                self.orquestrador.cancelar_todas()
+        except Exception:
+            pass
+        self.usuario_atual = None
+        self.sessao_atual = ""
+        self._atualizar_card_usuario()
+        self._reiniciar_chat_usuario()
+        self._mostrar_login(
+            abrir_cadastro=True,
+            mensagem="Conta excluída. É necessário criar uma nova conta para continuar.",
+        )
 
     def _montar_tela_chat(self):
         frame = ctk.CTkFrame(self.container, fg_color=CP_PANEL, corner_radius=0, border_width=1, border_color=CP_BORDER)
@@ -697,15 +1116,15 @@ class AlfredApp(ctk.CTk):
         ctk.CTkLabel(
             header,
             text="// TERMINAL NEURAL :: PERSONALIDADE ADAPTATIVA + EXECUÇÃO TURBO",
-            font=fonte_display(13),
+            font=fonte_display(10),
             text_color=CP_YELLOW,
-        ).pack(side="left", padx=12, pady=8)
+        ).pack(side="left", padx=10, pady=6)
 
-        self.lbl_ultimo_tempo = ctk.CTkLabel(header, text="[TEMPO :: --]", font=fonte_mono(11), text_color=CP_YELLOW)
-        self.lbl_ultimo_tempo.pack(side="right", padx=(6, 12))
+        self.lbl_ultimo_tempo = ctk.CTkLabel(header, text="[TEMPO :: --]", font=fonte_mono(9), text_color=CP_YELLOW)
+        self.lbl_ultimo_tempo.pack(side="right", padx=(4, 10))
 
-        self.lbl_latencia = ctk.CTkLabel(header, text="[FILA :: 0 ATIVAS]", font=fonte_mono(11), text_color=CP_AQUA)
-        self.lbl_latencia.pack(side="right", padx=8)
+        self.lbl_latencia = ctk.CTkLabel(header, text="[FILA :: 0 ATIVAS]", font=fonte_mono(9), text_color=CP_AQUA)
+        self.lbl_latencia.pack(side="right", padx=6)
 
         self.chat_box = ctk.CTkTextbox(
             frame,
@@ -729,10 +1148,7 @@ class AlfredApp(ctk.CTk):
         )
         self.lbl_status_ia.grid(row=2, column=0, padx=14, pady=(0, 4), sticky="ew")
         self.lbl_status_ia.grid_remove()
-        self._append_chat(
-            "NETRUNNER OS // Núcleo Neural & Guardião de Auto-Evolução online, Criador.\n"
-            "// Database SQLite  //  Patches Turbo & Dependências  //  Centro Multitarefa  //  Prazos & Missões.\n\n"
-        )
+        self._append_chat(self._mensagem_boas_vindas())
 
         barra_input = ctk.CTkFrame(frame, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_CRIMSON)
         barra_input.grid(row=3, column=0, padx=12, pady=(0, 12), sticky="ew")
@@ -876,12 +1292,15 @@ class AlfredApp(ctk.CTk):
             pass
 
     def enviar_mensagem(self):
+        if not self.usuario_atual:
+            self._mostrar_login()
+            return
         msg = self.entry_chat.get().strip()
         if not msg:
             return
         self.entry_chat.delete(0, "end")
         self._append_chat(f"CRIADOR > {msg}\n")
-        registrar_interacao_personalidade(msg)
+        _registrar_interacao_no_contexto(msg)
         self._iniciar_status_ia(msg)
 
         with self._lock_chat:
@@ -959,24 +1378,25 @@ class AlfredApp(ctk.CTk):
         frame.grid_rowconfigure(2, weight=1)
 
         header = ctk.CTkFrame(frame, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_YELLOW)
-        header.grid(row=0, column=0, padx=12, pady=(12, 8), sticky="ew")
+        header.grid(row=0, column=0, padx=10, pady=(10, 6), sticky="ew")
 
         ctk.CTkLabel(
             header,
             text="// GESTOR DE PRAZOS & MISSÕES",
-            font=fonte_display(12),
+            font=fonte_display(11),
             text_color=CP_YELLOW,
-        ).pack(side="left", padx=12, pady=8)
+        ).pack(side="left", padx=10, pady=6)
 
         ctk.CTkLabel(
             header,
             text="[WORKER :: BACKGROUND]",
-            font=(FONTE_MONO, 10, "bold"),
+            font=(FONTE_MONO, 9, "bold"),
             text_color=CP_GREEN,
-        ).pack(side="right", padx=12)
+        ).pack(side="right", padx=10)
 
         form = ctk.CTkFrame(frame, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_CYAN)
-        form.grid(row=1, column=0, padx=12, pady=(0, 8), sticky="ew")
+        form.grid(row=1, column=0, padx=10, pady=(0, 6), sticky="ew")
+        form.grid_columnconfigure(0, weight=1)
 
         self.entry_prazo_titulo = ctk.CTkEntry(
             form,
@@ -985,55 +1405,54 @@ class AlfredApp(ctk.CTk):
             fg_color=CP_BG_DARK,
             border_color=CP_BORDER,
         )
-        self.entry_prazo_titulo.pack(side="left", fill="x", expand=True, padx=(10, 6), pady=10)
+        self.entry_prazo_titulo.grid(row=0, column=0, columnspan=5, sticky="ew", padx=(10, 10), pady=(10, 4))
 
         self.entry_prazo_obs = ctk.CTkEntry(
             form,
             placeholder_text="Especificações / requisitos...",
-            width=150,
             font=(FONTE_MONO, 11),
             fg_color=CP_BG_DARK,
             border_color=CP_BORDER,
         )
-        self.entry_prazo_obs.pack(side="left", padx=(0, 6), pady=10)
+        self.entry_prazo_obs.grid(row=1, column=0, sticky="ew", padx=(10, 6), pady=(0, 10))
 
         self.combo_prazo_tempo = ctk.CTkComboBox(
             form,
             values=["15 min", "30 min", "1 hora", "3 horas", "6 horas", "24 horas"],
             width=96,
-            font=(FONTE_MONO, 11),
+            font=(FONTE_MONO, 10),
             fg_color=CP_BG_DARK,
             border_color=CP_YELLOW,
             button_color=CP_YELLOW,
             text_color=CP_TEXT,
         )
         self.combo_prazo_tempo.set("1 hora")
-        self.combo_prazo_tempo.pack(side="left", padx=(0, 6), pady=10)
+        self.combo_prazo_tempo.grid(row=1, column=1, padx=(0, 6), pady=(0, 10))
 
         self.combo_prazo_prio = ctk.CTkComboBox(
             form,
             values=["Alta", "Normal", "Baixa"],
             width=84,
-            font=(FONTE_MONO, 11),
+            font=(FONTE_MONO, 10),
             fg_color=CP_BG_DARK,
             border_color=CP_CYAN,
             button_color=CP_CYAN,
             text_color=CP_TEXT,
         )
         self.combo_prazo_prio.set("Normal")
-        self.combo_prazo_prio.pack(side="left", padx=(0, 6), pady=10)
+        self.combo_prazo_prio.grid(row=1, column=2, padx=(0, 6), pady=(0, 10))
 
         ctk.CTkButton(
             form,
             text="+ NOVO PRAZO",
-            width=132,
+            width=124,
             height=30,
             corner_radius=0,
             fg_color=CP_GREEN,
             text_color="#000000",
             font=fonte_display(10),
             command=self._criar_novo_prazo_ui,
-        ).pack(side="left", padx=(0, 6), pady=10)
+        ).grid(row=1, column=3, padx=(0, 6), pady=(0, 10))
 
         ctk.CTkButton(
             form,
@@ -1047,7 +1466,7 @@ class AlfredApp(ctk.CTk):
             text_color=CP_YELLOW,
             font=fonte_display(12),
             command=self.atualizar_prazos_ui,
-        ).pack(side="right", padx=(0, 10), pady=10)
+        ).grid(row=1, column=4, padx=(0, 10), pady=(0, 10))
 
         painel_lista = ctk.CTkFrame(frame, fg_color=CP_BG_DARK, corner_radius=0, border_width=1, border_color=CP_BORDER)
         painel_lista.grid(row=2, column=0, padx=12, pady=(0, 12), sticky="nsew")
@@ -1117,48 +1536,50 @@ class AlfredApp(ctk.CTk):
         frame.grid_rowconfigure(1, weight=1)
 
         header = ctk.CTkFrame(frame, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_YELLOW)
-        header.grid(row=0, column=0, padx=12, pady=(12, 8), sticky="ew")
+        header.grid(row=0, column=0, padx=10, pady=(10, 6), sticky="ew")
+        header.grid_columnconfigure(0, weight=1)
 
         ctk.CTkLabel(
             header,
             text="// MONITOR MULTITAREFA v12.8 :: PIPELINES CONCORRENTES",
-            font=fonte_display(12),
+            font=fonte_display(11),
             text_color=CP_YELLOW,
-        ).pack(side="left", padx=12, pady=8)
+        ).grid(row=0, column=0, padx=10, pady=(6, 0), sticky="w")
 
-        ctk.CTkButton(
+        self.lbl_resumo_multitarefa = ctk.CTkLabel(
             header,
-            text=">> ATUALIZAR",
-            width=110,
-            height=28,
-            corner_radius=0,
-            fg_color=CP_CYAN,
-            text_color="#000000",
-            font=fonte_display(10),
-            command=self._atualizar_hud_multitarefa,
-        ).pack(side="right", padx=(6, 12), pady=6)
+            text="[ATIVAS: 0 | CHAT: 0 | CODE: 0 | WEB: 0]",
+            font=(FONTE_MONO, 9, "bold"),
+            text_color=CP_GREEN,
+        )
+        self.lbl_resumo_multitarefa.grid(row=1, column=0, padx=10, pady=(0, 6), sticky="w")
 
+        botoes_multi = ctk.CTkFrame(header, fg_color="transparent")
+        botoes_multi.grid(row=0, column=1, rowspan=2, padx=(4, 10), pady=6, sticky="e")
         ctk.CTkButton(
-            header,
+            botoes_multi,
             text="X LIMPAR CONCLUÍDAS",
-            width=155,
-            height=28,
+            width=145,
+            height=26,
             corner_radius=0,
             fg_color=CP_PANEL,
             border_width=1,
             border_color=CP_BORDER,
             text_color=CP_TEXT,
-            font=fonte_display(10),
+            font=fonte_display(9),
             command=self._limpar_tarefas_concluidas,
-        ).pack(side="right", padx=(0, 6), pady=6)
-
-        self.lbl_resumo_multitarefa = ctk.CTkLabel(
-            header,
-            text="[ATIVAS: 0 | CHAT: 0 | CODE: 0 | WEB: 0]",
-            font=(FONTE_MONO, 11, "bold"),
-            text_color=CP_GREEN,
-        )
-        self.lbl_resumo_multitarefa.pack(side="right", padx=8)
+        ).pack(side="left", padx=(0, 6))
+        ctk.CTkButton(
+            botoes_multi,
+            text=">> ATUALIZAR",
+            width=105,
+            height=26,
+            corner_radius=0,
+            fg_color=CP_CYAN,
+            text_color="#000000",
+            font=fonte_display(9),
+            command=self._atualizar_hud_multitarefa,
+        ).pack(side="left")
 
         self.box_multitarefa = ctk.CTkTextbox(
             frame,
@@ -1223,6 +1644,9 @@ class AlfredApp(ctk.CTk):
 
     def _preparar_voice_call(self):
         """Abre a UI de voice call ou a tela de instalação quando a pilha ainda não está pronta."""
+        if not getattr(self, "usuario_atual", None):
+            self._mostrar_login()
+            return
         from ferramentas_alfred import preparar_voice_call_sessao
 
         status = preparar_voice_call_sessao(canal="desktop_voice_call", idioma="pt-BR")
@@ -1868,15 +2292,31 @@ class AlfredApp(ctk.CTk):
     def atualizar_memoria_ui(self):
         if not hasattr(self, "box_anotacoes"):
             return
+        usuario = getattr(self, "usuario_atual", None) or {}
+        uid = str(usuario.get("id") or "")
+        if uid:
+            try:
+                from usuarios_alfred import (
+                    carregar_anotacoes_usuario,
+                    carregar_pensamentos_usuario,
+                )
+                anotacoes = carregar_anotacoes_usuario(uid)
+                pensamentos = carregar_pensamentos_usuario(uid)
+            except Exception:
+                anotacoes = carregar_anotacoes()
+                pensamentos = carregar_pensamentos()
+        else:
+            anotacoes = carregar_anotacoes()
+            pensamentos = carregar_pensamentos()
         self.box_anotacoes.configure(state="normal")
         self.box_anotacoes.delete("1.0", "end")
-        for a in reversed(carregar_anotacoes()[-30:]):
+        for a in reversed(anotacoes[-30:]):
             self.box_anotacoes.insert("end", f"#{a.get('id')} [{a.get('categoria')}] {a.get('titulo')}\n{a.get('conteudo')}\n{'-'*40}\n")
         self.box_anotacoes.configure(state="disabled")
 
         self.box_pensamentos.configure(state="normal")
         self.box_pensamentos.delete("1.0", "end")
-        for p in reversed(carregar_pensamentos()[-30:]):
+        for p in reversed(pensamentos[-30:]):
             self.box_pensamentos.insert("end", f"[{p.get('data')}] {p.get('titulo')}\n{p.get('detalhes')}\n{'-'*40}\n")
         self.box_pensamentos.configure(state="disabled")
 
@@ -1969,7 +2409,7 @@ class AlfredApp(ctk.CTk):
             try:
                 self.lbl_estudo_tema.configure(text=f"// {tema}")
                 if not self.lbl_estudo_tema.winfo_ismapped():
-                    self.lbl_estudo_tema.pack(fill="x", padx=10, pady=(0, 10))
+                    self.lbl_estudo_tema.pack(fill="x", padx=8, pady=(0, 7))
             except Exception:
                 pass
         self._agendar_timer_estudo()

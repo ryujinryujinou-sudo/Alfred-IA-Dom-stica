@@ -14,7 +14,14 @@ if str(_RAIZ_PROJETO) not in sys.path:
 
 import caminhos_alfred  # noqa: E402
 
-from server_controller import get_status, restart_server, start_server, stop_server, tail_log  # noqa: E402
+from server_controller import (  # noqa: E402
+    _token_parece_palavras,
+    get_status,
+    restart_server,
+    start_server,
+    stop_server,
+    tail_log,
+)
 
 PASTA_BASE = caminhos_alfred.PASTA_BASE
 MANAGER_HTML_PATH = caminhos_alfred.PASTA_WEB / "manager_ui.html"
@@ -26,8 +33,8 @@ CTRL_TOKEN = os.environ.get("ALFRED_CTRL_TOKEN", os.environ.get("ALFRED_API_TOKE
 def _is_loopback_host(host: str) -> bool:
     return host in {"127.0.0.1", "localhost", "::1"}
 
-if not _is_loopback_host(CTRL_HOST) and len(CTRL_TOKEN) < 24:
-    raise RuntimeError("ALFRED_CTRL_TOKEN/ALFRED_API_TOKEN deve ter pelo menos 24 caracteres para controle remoto.")
+if not _is_loopback_host(CTRL_HOST) and not _token_parece_palavras(CTRL_TOKEN):
+    raise RuntimeError("ALFRED_CTRL_TOKEN/ALFRED_API_TOKEN deve conter exatamente 3 palavras válidas para controle remoto.")
 
 _origins = [x.strip() for x in os.environ.get("ALFRED_CORS_ORIGINS", "").split(",") if x.strip()]
 if not _origins:

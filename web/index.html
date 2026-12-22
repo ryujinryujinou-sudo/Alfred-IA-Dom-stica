@@ -319,7 +319,6 @@
     .avatar-edit input[type=file] { flex: 1; min-width: 0; font-size: 0.7rem; }
     .card textarea, .card input[type=text], .card input[type=password] { width: 100%; }
     .card .btn-primary, .card .btn-cyan, .card .btn-danger { margin-top: 8px; }
-    .token-area { width: 100%; min-height: 84px; font-size: 0.68rem; line-height: 1.35; resize: vertical; word-break: break-all; }
     .user-admin-card { display: flex; gap: 10px; align-items: flex-start; }
     .user-admin-card .dados { flex: 1; min-width: 0; }
     .badge-role { display: inline-block; border: 1px solid var(--yellow); color: var(--yellow); font-size: 0.62rem; padding: 1px 5px; margin-left: 4px; }
@@ -557,16 +556,6 @@
           <hr />
           <button type="button" id="btn-excluir-conta" class="btn-danger" style="display:none;" onclick="excluirMinhaConta()">EXCLUIR MINHA CONTA</button>
           <p id="perfil-excluir-ajuda" class="meta">Excluir a conta remove permanentemente seus dados e exige criar outra conta depois.</p>
-        </div>
-        <div class="card">
-          <h3>// TOKEN INDIVIDUAL DO SERVIDOR</h3>
-          <p class="meta">Token exclusivo deste usuário (100 palavras aleatórias + frase curta). Use no CFG de outro dispositivo ou na voz.</p>
-          <textarea id="perfil-token" class="token-area" readonly placeholder="Entre com uma conta para gerar seu token."></textarea>
-          <div class="row">
-            <button type="button" class="btn-cyan" onclick="copiarTokenPerfil()">COPIAR TOKEN</button>
-            <button type="button" class="btn-danger" onclick="regenerarTokenPerfil()">REGENERAR</button>
-          </div>
-          <p id="perfil-token-status" class="status-msg"></p>
         </div>
       </div>
     </section>
@@ -1056,7 +1045,6 @@
       const papel = document.getElementById("perfil-papel");
       const nome = document.getElementById("perfil-nome");
       const bio = document.getElementById("perfil-bio");
-      const token = document.getElementById("perfil-token");
       const preview = document.getElementById("perfil-avatar-preview");
       const username = document.getElementById("perfil-username");
       const senhaAtual = document.getElementById("perfil-senha-atual");
@@ -1080,7 +1068,6 @@
         [senhaAtual, senhaNova, senhaConfirmar].forEach(el => { if (el) el.disabled = true; });
         if (btnExcluir) btnExcluir.style.display = "none";
         if (ajudaExcluir) ajudaExcluir.textContent = "Entre com uma conta para gerenciar suas credenciais.";
-        if (token) token.value = TOKEN || "";
         if (preview) preview.src = "/icons/icon-192.png";
         return;
       }
@@ -1100,7 +1087,6 @@
       }
       [senhaAtual, senhaNova, senhaConfirmar].forEach(el => { if (el) el.disabled = false; });
       if (preview) preview.src = AVATAR_PERFIL_NOVO || USUARIO_ATUAL.avatar || "/icons/icon-192.png";
-      if (token) token.value = USUARIO_ATUAL.token_servidor || TOKEN || "";
       if (btnExcluir) btnExcluir.style.display = USUARIO_ATUAL.is_admin ? "none" : "inline-block";
       if (ajudaExcluir) {
         ajudaExcluir.textContent = USUARIO_ATUAL.is_admin
@@ -1262,35 +1248,6 @@
         abrirCadastroConta();
       } catch (e) {
         _msgStatus("perfil-credenciais-status", "Erro: " + e.message, true);
-      }
-    }
-
-    async function copiarTokenPerfil() {
-      const el = document.getElementById("perfil-token");
-      const valor = (el && el.value || "").trim();
-      if (!valor) { _msgStatus("perfil-token-status", "Nenhum token disponível.", true); return; }
-      try {
-        await navigator.clipboard.writeText(valor);
-        _msgStatus("perfil-token-status", "Token copiado.");
-      } catch (e) {
-        try { el.select(); document.execCommand("copy"); _msgStatus("perfil-token-status", "Token copiado."); }
-        catch (e2) { _msgStatus("perfil-token-status", "Copie manualmente o texto do campo.", true); }
-      }
-    }
-
-    async function regenerarTokenPerfil() {
-      if (!USUARIO_ATUAL) return;
-      if (!confirm("Regenerar o token? O token anterior deixará de funcionar.")) return;
-      _msgStatus("perfil-token-status", "GERANDO...");
-      try {
-        const res = await fetch("/api/usuarios/me/token", {method:"POST", headers: headersAuth()});
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.detail || "HTTP " + res.status);
-        USUARIO_ATUAL.token_servidor = data.token;
-        document.getElementById("perfil-token").value = data.token;
-        _msgStatus("perfil-token-status", "Novo token gerado.");
-      } catch (e) {
-        _msgStatus("perfil-token-status", "Erro: " + e.message, true);
       }
     }
 

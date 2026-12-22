@@ -65,20 +65,12 @@ def normalizar_token(valor: str) -> str:
 
 def _token_parece_palavras(token: str) -> bool:
     partes = normalizar_token(token).split("-")
-    return len(partes) >= 3 and all(parte in _PALAVRAS_TOKEN_SET for parte in partes)
+    return len(partes) == 3 and all(parte in _PALAVRAS_TOKEN_SET for parte in partes)
 
 
-def _gerar_token_palavras(tamanho_minimo: int = 24) -> str:
+def _gerar_token_palavras() -> str:
     rng = secrets.SystemRandom()
-    partes = rng.sample(PALAVRAS_TOKEN, 3)
-    token = "-".join(partes)
-    while len(token) < tamanho_minimo:
-        restantes = [p for p in PALAVRAS_TOKEN if p not in partes]
-        if not restantes:
-            break
-        partes.append(rng.choice(restantes))
-        token = "-".join(partes)
-    return token
+    return "-".join(rng.sample(PALAVRAS_TOKEN, 3))
 
 
 def obter_api_token(criar: bool = True) -> str:
@@ -99,7 +91,7 @@ def obter_api_token(criar: bool = True) -> str:
         pass
     if not criar:
         return ""
-    token = _gerar_token_palavras(24)
+    token = _gerar_token_palavras()
     try:
         TOKEN_FILE.parent.mkdir(parents=True, exist_ok=True)
         TOKEN_FILE.write_text(token, encoding="utf-8")
@@ -113,8 +105,8 @@ def preparar_ambiente_servidor(host: str, port: int, base_env: dict | None = Non
     env = dict(os.environ if base_env is None else base_env)
     token = (env.get("ALFRED_API_TOKEN") or "").strip()
     if not _is_loopback_host(host):
-        if token and len(normalizar_token(token)) < 24:
-            return {}, "ALFRED_API_TOKEN deve ter pelo menos 24 caracteres para acesso remoto."
+        if token and not _token_parece_palavras(token):
+            return {}, "ALFRED_API_TOKEN deve conter exatamente 3 palavras aleatórias do vocabulário do servidor para acesso remoto."
         if not token:
             try:
                 token = obter_api_token(criar=True)

@@ -33,9 +33,11 @@ def test_controlador_gera_token_forte_persistido_e_monta_ambiente_remoto(monkeyp
     env, erro = sc.preparar_ambiente_servidor("0.0.0.0", 8000, {})
     assert erro is None
     token = env["ALFRED_API_TOKEN"]
-    assert len(token) >= 24
-    assert re.fullmatch(r"[a-z]+(?:-[a-z]+){2,}", token)
-    assert all(parte in sc.PALAVRAS_TOKEN for parte in token.split("-"))
+    partes_token = token.split("-")
+    assert len(partes_token) == 3
+    assert re.fullmatch(r"[a-z]+(?:-[a-z]+){2}", token)
+    assert len(set(partes_token)) == 3
+    assert all(parte in sc.PALAVRAS_TOKEN for parte in partes_token)
     assert env["ALFRED_HOST"] == "0.0.0.0"
     assert env["ALFRED_PORT"] == "8000"
     assert token_file.read_text(encoding="utf-8").strip() == token
@@ -43,16 +45,22 @@ def test_controlador_gera_token_forte_persistido_e_monta_ambiente_remoto(monkeyp
     assert sc.obter_api_token(criar=False) == token
 
     env_custom, erro_custom = sc.preparar_ambiente_servidor(
-        "0.0.0.0", 8000, {"ALFRED_API_TOKEN": "TOKEN: Avião Baunilha Macaco Nuvem"}
+        "0.0.0.0", 8000, {"ALFRED_API_TOKEN": "TOKEN: Avião Baunilha Macaco"}
     )
     assert erro_custom is None
-    assert env_custom["ALFRED_API_TOKEN"] == "aviao-baunilha-macaco-nuvem"
+    assert env_custom["ALFRED_API_TOKEN"] == "aviao-baunilha-macaco"
 
     env_curto, erro_curto = sc.preparar_ambiente_servidor(
         "0.0.0.0", 8000, {"ALFRED_API_TOKEN": "curto"}
     )
     assert env_curto == {}
-    assert "24 caracteres" in erro_curto
+    assert "3 palavras" in erro_curto
+
+    env_longo, erro_longo = sc.preparar_ambiente_servidor(
+        "0.0.0.0", 8000, {"ALFRED_API_TOKEN": "aviao-baunilha-macaco-nuvem"}
+    )
+    assert env_longo == {}
+    assert "3 palavras" in erro_longo
 
     assert sc._listeners_atendem_host([{"ip": "127.0.0.1"}], "0.0.0.0") is False
     assert sc._listeners_atendem_host([{"ip": "0.0.0.0"}], "0.0.0.0") is True
@@ -114,8 +122,9 @@ def test_start_server_migra_token_antigo_quando_servidor_esta_online(monkeypatch
     assert resultado["ok"] is True
     token = capturado["kwargs"]["env"]["ALFRED_API_TOKEN"]
     assert token != antigo
-    assert len(token) >= 24
-    assert all(parte in sc.PALAVRAS_TOKEN for parte in token.split("-"))
+    partes_token = token.split("-")
+    assert len(partes_token) == 3 and len(set(partes_token)) == 3
+    assert all(parte in sc.PALAVRAS_TOKEN for parte in partes_token)
     assert token_file.read_text(encoding="utf-8").strip() == token
 
 
@@ -131,8 +140,9 @@ def test_controlador_migra_token_antigo_para_palavras(monkeypatch, tmp_path):
     assert sc.obter_api_token(criar=False) == ""
     novo = sc.obter_api_token(criar=True)
     assert novo != antigo
-    assert len(novo) >= 24
-    assert all(parte in sc.PALAVRAS_TOKEN for parte in novo.split("-"))
+    partes_novo = novo.split("-")
+    assert len(partes_novo) == 3 and len(set(partes_novo)) == 3
+    assert all(parte in sc.PALAVRAS_TOKEN for parte in partes_novo)
     assert token_file.read_text(encoding="utf-8").strip() == novo
     assert token_file.stat().st_mode & 0o777 == 0o600
 
@@ -142,17 +152,17 @@ def test_servidor_aceita_token_normalizado_em_variacoes(monkeypatch):
     import server_alfred
 
     importlib.reload(server_alfred)
-    monkeypatch.setattr(server_alfred, "API_TOKEN", "aviao-baunilha-macaco-nuvem")
+    monkeypatch.setattr(server_alfred, "API_TOKEN", "aviao-baunilha-macaco")
     monkeypatch.setattr(server_alfred, "SERVER_HOST", "0.0.0.0")
     from fastapi.testclient import TestClient
 
     client = TestClient(server_alfred.app)
-    assert server_alfred._normalizar_token("AVIÃO BAUNILHA MACACO NUVEM") == "aviao-baunilha-macaco-nuvem"
+    assert server_alfred._normalizar_token("AVIÃO BAUNILHA MACACO") == "aviao-baunilha-macaco"
     variacoes = (
-        "aviao-baunilha-macaco-nuvem",
-        "AVIAO BAUNILHA MACACO NUVEM",
-        "TOKEN: aviao_baunilha_macaco_nuvem",
-        "  Aviao - Baunilha - Macaco - Nuvem  ",
+        "aviao-baunilha-macaco",
+        "AVIAO BAUNILHA MACACO",
+        "TOKEN: aviao_baunilha_macaco",
+        "  Aviao - Baunilha - Macaco  ",
     )
     for variacao in variacoes:
         resp = client.get("/api/estado-vivo", headers={"x-token": variacao})
@@ -160,7 +170,7 @@ def test_servidor_aceita_token_normalizado_em_variacoes(monkeypatch):
 
     resp_alt = client.get(
         "/api/estado-vivo",
-        headers={"x-alfred-token": "TOKEN: aviao baunilha macaco nuvem"},
+        headers={"x-alfred-token": "TOKEN: aviao baunilha macaco"},
     )
     assert resp_alt.status_code == 200
     assert client.get("/api/estado-vivo", headers={"x-token": "outra-coisa-longa-aqui"}).status_code == 401
@@ -221,7 +231,7 @@ def test_start_server_reinicia_bind_loopback_e_passa_host_token_ao_processo(monk
     assert capturado["args"][1] == str(pasta_servidor / "server_alfred.py")
     env = capturado["kwargs"]["env"]
     assert env["ALFRED_HOST"] == "0.0.0.0"
-    assert len(env["ALFRED_API_TOKEN"]) >= 24
+    assert len(env["ALFRED_API_TOKEN"].split("-")) == 3
     assert env["ALFRED_API_TOKEN"] == token_file.read_text(encoding="utf-8").strip()
     assert "STOP" in log_file.read_text(encoding="utf-8")
 

@@ -69,14 +69,28 @@ def test_admin_oculto_senha_com_hash_e_token_individual(tmp_path, monkeypatch):
     assert len(users.listar_publicos()) == 1
     assert users.listar_publicos()[0]["username"] == "maria"
     assert maria["token"] != admin["token"]
+    import server_controller as sc
     partes = maria["token"].split("-")
-    assert len(partes) >= 100
-    assert all(partes)
+    assert len(partes) == 3 and len(set(partes)) == 3
+    assert all(parte in sc.PALAVRAS_TOKEN for parte in partes)
     assert users.obter_token_usuario(maria["id"]) == maria["token"]
 
     novo = users.regenerar_token(maria["id"])
     assert novo != maria["token"]
-    assert len(novo.split("-")) >= 100
+    partes_novo = novo.split("-")
+    assert len(partes_novo) == 3 and len(set(partes_novo)) == 3
+    assert all(parte in sc.PALAVRAS_TOKEN for parte in partes_novo)
+
+    banco = json.loads(pasta.joinpath("usuarios.json").read_text(encoding="utf-8"))
+    for usuario in banco["usuarios"]:
+        if usuario.get("id") == maria["id"]:
+            usuario["token"] = "token-antigo-com-muitas-palavras-extensas"
+    pasta.joinpath("usuarios.json").write_text(json.dumps(banco), encoding="utf-8")
+    migrado = users.obter_token_usuario(maria["id"])
+    partes_migrado = migrado.split("-")
+    assert len(partes_migrado) == 3 and len(set(partes_migrado)) == 3
+    assert all(parte in sc.PALAVRAS_TOKEN for parte in partes_migrado)
+    assert migrado != "token-antigo-com-muitas-palavras-extensas"
 
     with pytest.raises(ValueError):
         users.criar_usuario("outro_admin", "senha-ficticia", "Outro", papel="admin")
@@ -278,16 +292,22 @@ def test_site_tem_login_perfil_usuarios_e_sem_prefill():
         'id="tab-perfil"',
         'id="tab-usuarios"',
         "function salvarPerfil",
-        "function regenerarTokenPerfil",
         "function criarUsuario",
         "function trocarParaUsuario",
         "function voltarPerfilAdmin",
         "perfil-avatar-file",
         "perfil-bio",
-        "perfil-token",
         "novo-user-senha",
     ):
         assert trecho in html, trecho
+    for ausente in (
+        "function regenerarTokenPerfil",
+        "function copiarTokenPerfil",
+        "perfil-token",
+        "TOKEN INDIVIDUAL DO SERVIDOR",
+        "100 palavras",
+    ):
+        assert ausente not in html, ausente
     assert 'id="login-usuario" value=' not in html
     assert 'id="login-senha" value=' not in html
     assert 'id="perfil-nome" value=' not in html

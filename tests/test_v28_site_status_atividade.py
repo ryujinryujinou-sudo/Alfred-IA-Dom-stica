@@ -38,10 +38,10 @@ def test_endpoint_atividade_retorna_frases_do_status_alfred(monkeypatch):
     import server_alfred
     from fastapi.testclient import TestClient
 
-    monkeypatch.setattr(server_alfred, "API_TOKEN", "aviao-baunilha-macaco-nuvem")
+    monkeypatch.setattr(server_alfred, "API_TOKEN", "aviao-baunilha-macaco")
     monkeypatch.setattr(server_alfred, "SERVER_HOST", "0.0.0.0")
     client = TestClient(server_alfred.app)
-    headers = {"x-token": "aviao-baunilha-macaco-nuvem"}
+    headers = {"x-token": "aviao-baunilha-macaco"}
 
     resp = client.post(
         "/api/atividade",

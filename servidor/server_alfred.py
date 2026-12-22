@@ -84,9 +84,19 @@ TOOL_REGISTRY = ToolRegistry(ferramentas_alfred.MAPA_FERRAMENTAS)
 def _is_loopback_host(host: str) -> bool:
     return host in {"127.0.0.1", "localhost", "::1"}
 
-if not _is_loopback_host(SERVER_HOST) and len(API_TOKEN) < 24:
+def _token_remoto_valido(valor: str) -> bool:
+    try:
+        from server_controller import _token_parece_palavras
+
+        return _token_parece_palavras(valor)
+    except Exception:
+        partes = _normalizar_token(valor).split("-")
+        return len(partes) == 3 and all(len(parte) >= 3 for parte in partes)
+
+
+if not _is_loopback_host(SERVER_HOST) and not _token_remoto_valido(API_TOKEN):
     raise RuntimeError(
-        "ALFRED_API_TOKEN deve ter pelo menos 24 caracteres quando ALFRED_HOST não é localhost."
+        "ALFRED_API_TOKEN deve conter exatamente 3 palavras aleatórias quando ALFRED_HOST não é localhost."
     )
 
 _cors_raw = os.environ.get("ALFRED_CORS_ORIGINS", "").strip()

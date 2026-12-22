@@ -27,21 +27,6 @@ ARQUIVO_USUARIOS = PASTA_USUARIOS / "usuarios.json"
 ITERACOES_SENHA = 180_000
 _TAMANHO_MAX_AVATAR = 350_000
 
-FRASES_TOKEN_USUARIO = (
-    "lobo de ferro",
-    "fogo que canta",
-    "rio sem margem",
-    "olho da tormenta",
-    "lua sobre aço",
-    "chave do silencio",
-    "passaro de vidro",
-    "porta do norte",
-    "sinal na neblina",
-    "corvo azul",
-    "caminho das brasas",
-    "noite de cobre",
-)
-
 _USUARIO_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{2,31}$")
 _AVATAR_RE = re.compile(r"^data:image/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\s]+$", re.I)
 _LOCK = threading.RLock()
@@ -181,10 +166,31 @@ def _escrever_json_privado(caminho: Path, dados: Any) -> None:
         pass
 
 
+def _token_usuario_valido(token: str) -> bool:
+    try:
+        from server_controller import _token_parece_palavras
+
+        return bool(_token_parece_palavras(token))
+    except Exception:
+        partes = normalizar_token(token).split("-")
+        return len(partes) == 3 and all(len(parte) >= 3 for parte in partes)
+
+
 def _carregar_banco() -> dict[str, Any]:
     dados = _ler_json(Path(ARQUIVO_USUARIOS), {"versao": 1, "usuarios": []})
     if not isinstance(dados, dict) or not isinstance(dados.get("usuarios"), list):
         return {"versao": 1, "usuarios": []}
+    alterado = False
+    for usuario in dados["usuarios"]:
+        if isinstance(usuario, dict) and not _token_usuario_valido(str(usuario.get("token") or "")):
+            usuario["token"] = gerar_token_usuario()
+            usuario["atualizado_em"] = _agora_iso()
+            alterado = True
+    if alterado:
+        try:
+            _salvar_banco(dados)
+        except Exception:
+            pass
     return dados
 
 
@@ -197,15 +203,7 @@ def gerar_token_usuario() -> str:
     from server_controller import PALAVRAS_TOKEN
 
     rng = secrets.SystemRandom()
-    base = list(PALAVRAS_TOKEN)
-    if len(base) >= 100:
-        palavras = rng.sample(base, 100)
-    else:
-        palavras = [rng.choice(base) for _ in range(100)]
-    frase = _normalizar_texto(rng.choice(FRASES_TOKEN_USUARIO)).lower()
-    extras = [re.sub(r"[^a-z]+", "", parte) for parte in frase.split()]
-    extras = [parte for parte in extras if parte]
-    return "-".join([str(p).lower() for p in palavras] + extras)
+    return "-".join(rng.sample(list(PALAVRAS_TOKEN), 3))
 
 
 def _publico(usuario: dict[str, Any], *, proprio: bool = False) -> dict[str, Any]:

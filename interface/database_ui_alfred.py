@@ -55,29 +55,30 @@ class DatabaseNeuralUI(ctk.CTkFrame):
 
         # Header
         header = ctk.CTkFrame(self, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_CYAN)
-        header.grid(row=0, column=0, padx=12, pady=(12, 8), sticky="ew")
+        header.grid(row=0, column=0, padx=10, pady=(10, 6), sticky="ew")
 
         ctk.CTkLabel(
             header,
             text="// DATABASE NEURAL SQLITE v12.8 :: ÍNDICE, CATEGORIAS & AUTO-ORGANIZAÇÃO",
-            font=fonte_display(12),
+            font=fonte_display(10),
             text_color=CP_CYAN,
-        ).pack(side="left", padx=12, pady=8)
+        ).pack(side="left", padx=10, pady=6)
 
         self.lbl_status_db = ctk.CTkLabel(
-            header, text="[DB :: PRONTO]", font=(FONTE_MONO, 11, "bold"), text_color=CP_GREEN
+            header, text="[DB :: PRONTO]", font=(FONTE_MONO, 9, "bold"), text_color=CP_GREEN
         )
-        self.lbl_status_db.pack(side="right", padx=12)
+        self.lbl_status_db.pack(side="right", padx=10)
 
         # Barra de Filtros e Organização
         barra = ctk.CTkFrame(self, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_BORDER)
-        barra.grid(row=1, column=0, padx=12, pady=(0, 8), sticky="ew")
+        barra.grid(row=1, column=0, padx=10, pady=(0, 6), sticky="ew")
+        barra.grid_columnconfigure(1, weight=1)
 
         self.combo_cat = ctk.CTkComboBox(
             barra,
             values=["Todas"] + CATEGORIAS_PADRAO,
-            width=195,
-            font=(FONTE_MONO, 11),
+            width=165,
+            font=(FONTE_MONO, 10),
             fg_color=CP_BG_DARK,
             border_color=CP_YELLOW,
             button_color=CP_YELLOW,
@@ -85,58 +86,61 @@ class DatabaseNeuralUI(ctk.CTkFrame):
             command=self._ao_mudar_categoria,
         )
         self.combo_cat.set("Todas")
-        self.combo_cat.pack(side="left", padx=(8, 6), pady=8)
+        self.combo_cat.grid(row=0, column=0, padx=(8, 6), pady=(8, 4), sticky="w")
 
         self.entry_busca = ctk.CTkEntry(
             barra,
             placeholder_text="Filtrar por título, tag ou conteúdo...",
-            font=(FONTE_MONO, 11),
+            font=(FONTE_MONO, 10),
             fg_color=CP_BG_DARK,
             border_color=CP_BORDER,
             text_color=CP_TEXT,
         )
-        self.entry_busca.pack(side="left", fill="x", expand=True, padx=(0, 6), pady=8)
+        self.entry_busca.grid(row=0, column=1, padx=(0, 6), pady=(8, 4), sticky="ew")
         self.entry_busca.bind("<Return>", lambda e: self.atualizar_lista_async())
 
         ctk.CTkButton(
             barra,
             text="BUSCAR",
-            width=90,
-            height=30,
+            width=84,
+            height=28,
             corner_radius=0,
             fg_color=CP_CYAN,
             text_color="#000000",
-            font=(FONTE_MONO, 11, "bold"),
+            font=(FONTE_MONO, 10, "bold"),
             command=self.atualizar_lista_async,
-        ).pack(side="left", padx=(0, 6), pady=8)
+        ).grid(row=0, column=2, padx=(0, 8), pady=(8, 4))
+
+        acoes_db = ctk.CTkFrame(barra, fg_color="transparent")
+        acoes_db.grid(row=1, column=0, columnspan=3, padx=8, pady=(0, 8), sticky="ew")
 
         ctk.CTkButton(
-            barra,
+            acoes_db,
             text="ORGANIZAR COM IA",
-            width=155,
-            height=30,
+            width=150,
+            height=28,
             corner_radius=0,
             fg_color=CP_GREEN,
             text_color="#000000",
-            font=(FONTE_MONO, 11, "bold"),
+            font=(FONTE_MONO, 10, "bold"),
             command=self._organizar_categorias_com_ia,
-        ).pack(side="left", padx=(0, 6), pady=8)
+        ).pack(side="left", padx=(0, 6))
 
         ctk.CTkButton(
-            barra,
+            acoes_db,
             text="SINCRONIZAR",
-            width=120,
-            height=30,
+            width=116,
+            height=28,
             corner_radius=0,
             fg_color=CP_YELLOW,
             text_color="#000000",
-            font=(FONTE_MONO, 11, "bold"),
+            font=(FONTE_MONO, 10, "bold"),
             command=self._sincronizar_e_recarregar,
-        ).pack(side="left", padx=(0, 8), pady=8)
+        ).pack(side="left")
 
         # Área principal
         corpo = ctk.CTkFrame(self, fg_color="transparent")
-        corpo.grid(row=2, column=0, padx=12, pady=(0, 12), sticky="nsew")
+        corpo.grid(row=2, column=0, padx=10, pady=(0, 8), sticky="nsew")
         corpo.grid_columnconfigure(0, weight=3)
         corpo.grid_columnconfigure(1, weight=2)
         corpo.grid_rowconfigure(0, weight=1)
@@ -176,19 +180,19 @@ class DatabaseNeuralUI(ctk.CTkFrame):
         linha_mover.grid_columnconfigure(1, weight=1)
 
         self.entry_mover_id = ctk.CTkEntry(
-            linha_mover, placeholder_text="ID", width=65, font=(FONTE_MONO, 11), fg_color=CP_BG_DARK, border_color=CP_BORDER
+            linha_mover, placeholder_text="ID", width=56, font=(FONTE_MONO, 10), fg_color=CP_BG_DARK, border_color=CP_BORDER
         )
         self.entry_mover_id.grid(row=0, column=0, padx=(0, 6))
 
         self.entry_mover_cat = ctk.CTkEntry(
-            linha_mover, placeholder_text="Nova categoria...", font=(FONTE_MONO, 11), fg_color=CP_BG_DARK, border_color=CP_BORDER
+            linha_mover, placeholder_text="Nova categoria...", font=(FONTE_MONO, 10), fg_color=CP_BG_DARK, border_color=CP_BORDER
         )
         self.entry_mover_cat.grid(row=0, column=1, padx=(0, 6), sticky="ew")
 
         ctk.CTkButton(
             linha_mover,
             text="MOVER",
-            width=72,
+            width=64,
             height=28,
             corner_radius=0,
             fg_color=CP_CYAN,

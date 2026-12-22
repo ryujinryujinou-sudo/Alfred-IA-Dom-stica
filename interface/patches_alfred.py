@@ -74,7 +74,7 @@ class PopupDependenciaAutoEvolucao(ctk.CTkToplevel):
             text=f"Sugestão #{sugestao_id}: {titulo}  •  Alvo: {arquivo_alvo}",
             font=(FONTE_MONO, 11),
             text_color=CP_CYAN,
-            wraplength=700,
+            wraplength=520,
             justify="left",
         ).grid(row=1, column=0, padx=14, pady=(0, 10), sticky="w")
 
@@ -238,84 +238,88 @@ class PainelPatchesUI(ctk.CTkFrame):
         self.grid_rowconfigure(2, weight=1)
 
         header = ctk.CTkFrame(self, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_YELLOW)
-        header.grid(row=0, column=0, padx=12, pady=(12, 8), sticky="ew")
+        header.grid(row=0, column=0, padx=10, pady=(10, 6), sticky="ew")
         header.grid_columnconfigure(0, weight=1)
 
         ctk.CTkLabel(
             header,
             text="// AUTO-EVOLUÇÃO BLINDADA :: PATCHES & LIÇÕES",
-            font=fonte_display(12),
+            font=fonte_display(11),
             text_color=CP_YELLOW,
-        ).grid(row=0, column=0, padx=12, pady=8, sticky="w")
+        ).grid(row=0, column=0, padx=10, pady=6, sticky="w")
 
         self.lbl_status_patches = ctk.CTkLabel(
             header,
             text="[ESCUDO AST + GUARDIÃO DE DEPENDÊNCIAS ATIVO]",
-            font=(FONTE_MONO, 11, "bold"),
+            font=(FONTE_MONO, 9, "bold"),
             text_color=CP_GREEN,
         )
-        self.lbl_status_patches.grid(row=0, column=1, padx=12, pady=8, sticky="e")
+        self.lbl_status_patches.grid(row=0, column=1, padx=(4, 10), pady=6, sticky="e")
 
         barra_abas = ctk.CTkFrame(self, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_BORDER)
-        barra_abas.grid(row=1, column=0, padx=12, pady=(0, 8), sticky="ew")
+        barra_abas.grid(row=1, column=0, padx=10, pady=(0, 6), sticky="ew")
+        barra_abas.grid_columnconfigure(0, weight=3, uniform="subabas")
+        barra_abas.grid_columnconfigure(1, weight=4, uniform="subabas")
+        barra_abas.grid_columnconfigure(2, weight=3, uniform="subabas")
+        barra_abas.grid_columnconfigure(3, weight=0)
 
         self.btn_aba_patches = ctk.CTkButton(
             barra_abas,
             text="PATCHES APLICADOS",
-            width=185,
-            height=32,
+            width=10,
+            height=30,
             corner_radius=0,
             fg_color=CP_YELLOW,
             text_color="#000000",
-            font=(FONTE_MONO, 11, "bold"),
+            font=(FONTE_MONO, 10, "bold"),
             command=lambda: self._alternar_subaba("patches"),
         )
-        self.btn_aba_patches.pack(side="left", padx=(8, 6), pady=8)
+        self.btn_aba_patches.grid(row=0, column=0, padx=(8, 4), pady=6, sticky="ew")
 
         self.btn_aba_sugestoes = ctk.CTkButton(
             barra_abas,
             text="SUGESTÕES DE MELHORIA",
-            width=205,
-            height=32,
+            width=10,
+            height=30,
             corner_radius=0,
             fg_color=CP_PANEL,
             border_width=1,
             border_color=CP_CYAN,
             text_color=CP_CYAN,
-            font=(FONTE_MONO, 11, "bold"),
+            font=(FONTE_MONO, 10, "bold"),
             command=lambda: self._alternar_subaba("sugestoes"),
         )
-        self.btn_aba_sugestoes.pack(side="left", padx=(0, 6), pady=8)
+        self.btn_aba_sugestoes.grid(row=0, column=1, padx=(0, 4), pady=6, sticky="ew")
 
         self.btn_aba_licoes = ctk.CTkButton(
             barra_abas,
             text="LIÇÕES DE ERROS",
-            width=170,
-            height=32,
+            width=10,
+            height=30,
             corner_radius=0,
             fg_color=CP_PANEL,
             border_width=1,
             border_color=CP_GREEN,
             text_color=CP_GREEN,
-            font=(FONTE_MONO, 11, "bold"),
+            font=(FONTE_MONO, 10, "bold"),
             command=lambda: self._alternar_subaba("licoes"),
         )
-        self.btn_aba_licoes.pack(side="left", padx=(0, 6), pady=8)
+        self.btn_aba_licoes.grid(row=0, column=2, padx=(0, 4), pady=6, sticky="ew")
 
         ctk.CTkButton(
             barra_abas,
             text=">> ATUALIZAR",
-            width=115,
-            height=32,
+            width=102,
+            height=30,
             corner_radius=0,
             fg_color=CP_CYAN,
             text_color="#000000",
-            font=(FONTE_MONO, 11, "bold"),
+            font=(FONTE_MONO, 10, "bold"),
             command=self.atualizar_dados,
-        ).pack(side="right", padx=(0, 8), pady=8)
+        ).grid(row=0, column=3, padx=(0, 8), pady=6)
 
         self.sub_container = ctk.CTkFrame(self, fg_color="transparent")
-        self.sub_container.grid(row=2, column=0, padx=12, pady=(0, 12), sticky="nsew")
+        self.sub_container.grid(row=2, column=0, padx=10, pady=(0, 8), sticky="nsew")
         self.sub_container.grid_columnconfigure(0, weight=1)
         self.sub_container.grid_rowconfigure(0, weight=1)
 
@@ -367,19 +371,19 @@ class PainelPatchesUI(ctk.CTkFrame):
         self.entry_filtro_patch = ctk.CTkEntry(
             barra,
             placeholder_text="Filtrar patch por ID, arquivo ou descrição...",
-            width=320,
-            font=(FONTE_MONO, 11),
+            width=140,
+            font=(FONTE_MONO, 10),
             fg_color=CP_BG_DARK,
             border_color=CP_BORDER,
             text_color=CP_TEXT,
         )
-        self.entry_filtro_patch.pack(side="left", padx=(8, 6), pady=8)
+        self.entry_filtro_patch.pack(side="left", fill="x", expand=True, padx=(8, 6), pady=8)
         self.entry_filtro_patch.bind("<Return>", lambda e: self.atualizar_dados())
 
         ctk.CTkButton(
             barra,
             text="FILTRAR",
-            width=95,
+            width=88,
             height=30,
             corner_radius=0,
             fg_color=CP_CYAN,
@@ -389,7 +393,7 @@ class PainelPatchesUI(ctk.CTkFrame):
         ).pack(side="left", padx=(0, 6), pady=8)
 
         self.lbl_total_patches = ctk.CTkLabel(
-            barra, text="PATCHES: 0", font=(FONTE_MONO, 11, "bold"), text_color=CP_YELLOW
+            barra, text="PATCHES: 0", font=(FONTE_MONO, 10, "bold"), text_color=CP_YELLOW
         )
         self.lbl_total_patches.pack(side="right", padx=12)
 
@@ -456,9 +460,11 @@ class PainelPatchesUI(ctk.CTkFrame):
         ctk.CTkLabel(
             barra,
             text="Causas raiz e regras deduplicadas injetadas automaticamente nos prompts de auto-evolução",
-            font=(FONTE_MONO, 11),
+            font=(FONTE_MONO, 10),
             text_color=CP_TEXT,
-        ).pack(side="left", padx=10, pady=8)
+            wraplength=480,
+            justify="left",
+        ).pack(side="left", padx=8, pady=6)
 
         self.lbl_total_licoes = ctk.CTkLabel(
             barra, text="LIÇÕES: 0", font=(FONTE_MONO, 11, "bold"), text_color=CP_GREEN
@@ -540,7 +546,7 @@ class PainelPatchesUI(ctk.CTkFrame):
                 text=f"Erro bloqueado: {l.get('erro_detectado', '')}",
                 font=(FONTE_MONO, 10),
                 text_color=CP_MAGENTA,
-                wraplength=920,
+                wraplength=520,
                 justify="left",
             ).grid(row=1, column=0, padx=12, pady=(0, 2), sticky="w")
 
@@ -550,7 +556,7 @@ class PainelPatchesUI(ctk.CTkFrame):
                     text=f"Causa raiz: {l.get('causa_raiz', '')}",
                     font=(FONTE_MONO, 10),
                     text_color=CP_CYAN,
-                    wraplength=920,
+                    wraplength=520,
                     justify="left",
                 ).grid(row=2, column=0, padx=12, pady=(0, 2), sticky="w")
 
@@ -559,7 +565,7 @@ class PainelPatchesUI(ctk.CTkFrame):
                 text=f"Regra aprendida: {l.get('regra_aprendida', '')}",
                 font=(FONTE_MONO, 11),
                 text_color=CP_TEXT,
-                wraplength=920,
+                wraplength=520,
                 justify="left",
             ).grid(row=3, column=0, padx=12, pady=(0, 8), sticky="w")
 
@@ -640,7 +646,7 @@ class PainelPatchesUI(ctk.CTkFrame):
                 text=f"Descrição: {desc}",
                 font=(FONTE_MONO, 11),
                 text_color=CP_TEXT,
-                wraplength=920,
+                wraplength=520,
                 justify="left",
             ).grid(row=1, column=0, padx=12, pady=(0, 8), sticky="w")
 
@@ -718,7 +724,7 @@ class PainelPatchesUI(ctk.CTkFrame):
                 text=f"SUGESTÃO #{sid}  •  {titulo}",
                 font=(FONTE_MONO, 12, "bold"),
                 text_color=CP_CYAN,
-                wraplength=680,
+                wraplength=460,
                 justify="left",
             ).grid(row=0, column=0, sticky="w")
 
@@ -735,7 +741,7 @@ class PainelPatchesUI(ctk.CTkFrame):
                     text=f"Detalhes: {detalhe}",
                     font=(FONTE_MONO, 11),
                     text_color=CP_TEXT,
-                    wraplength=920,
+                    wraplength=520,
                     justify="left",
                 ).grid(row=1, column=0, padx=12, pady=(0, 6), sticky="w")
 
@@ -751,7 +757,7 @@ class PainelPatchesUI(ctk.CTkFrame):
 
             entry_arq = ctk.CTkEntry(
                 rodape,
-                width=230,
+                width=120,
                 height=28,
                 font=(FONTE_MONO, 10),
                 fg_color=CP_BG_DARK,
@@ -759,14 +765,14 @@ class PainelPatchesUI(ctk.CTkFrame):
                 text_color=CP_TEXT,
             )
             entry_arq.insert(0, arq_padrao)
-            entry_arq.pack(side="left", padx=(0, 8))
+            entry_arq.pack(side="left", fill="x", expand=True, padx=(0, 8))
 
             is_pendente = status == "pendente" and not self._ocupado
 
             ctk.CTkButton(
                 rodape,
                 text="APROVAR & AUTOIMPLEMENTAR",
-                width=215,
+                width=196,
                 height=28,
                 corner_radius=0,
                 fg_color=CP_GREEN if is_pendente else CP_PANEL,
@@ -781,7 +787,7 @@ class PainelPatchesUI(ctk.CTkFrame):
             ctk.CTkButton(
                 rodape,
                 text="DESCARTAR",
-                width=115,
+                width=100,
                 height=28,
                 corner_radius=0,
                 fg_color=CP_MAGENTA if is_pendente else CP_PANEL,
