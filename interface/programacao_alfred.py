@@ -5,6 +5,8 @@ import queue
 import threading
 import time
 import tkinter as tk
+from pathlib import Path
+from tkinter import filedialog
 
 import customtkinter as ctk
 
@@ -15,7 +17,11 @@ from tema_netrunner import (
     CP_BG_DARK, CP_PANEL, CP_CARD, CP_BORDER, CP_GREEN, CP_TEXT, CP_MUTED,
     FONTE_MONO, fonte_display,
 )
-from agente_programacao_alfred import SessaoProgramacao
+from agente_programacao_alfred import (
+    SessaoProgramacao,
+    preparar_anexos_chat,
+    preparar_projeto_para_pedido,
+)
 
 _PROMPTS_CHAT_PADRAO = {
     "explicar": "Explique a estrutura, o fluxo e os pontos importantes do projeto.",
@@ -55,6 +61,7 @@ class EstudioProgramacaoUI(ctk.CTkFrame):
         self._chat_status_frases = []
         self._chat_status_inicio = 0.0
         self._chat_ultimo_status_log = ""
+        self._anexos_chat = []
 
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(0, weight=1)
@@ -79,10 +86,11 @@ class EstudioProgramacaoUI(ctk.CTkFrame):
         ctk.CTkLabel(
             cab, text="// ALFRED CHAT", font=fonte_display(11), text_color=CP_YELLOW, anchor="w",
         ).grid(row=0, column=0, sticky="w")
-        ctk.CTkLabel(
+        self.lbl_subtitulo_chat = ctk.CTkLabel(
             cab, text="PEDIDOS DE PROGRAMAÇÃO // CONTEXTO DO PROJETO", font=(FONTE_MONO, 8),
             text_color=CP_AQUA, anchor="w",
-        ).grid(row=1, column=0, sticky="w")
+        )
+        self.lbl_subtitulo_chat.grid(row=1, column=0, sticky="w")
         self.btn_limpar_chat = ctk.CTkButton(
             cab, text="[C]", width=28, height=22, corner_radius=0,
             fg_color=CP_CARD, hover_color=CP_CARD_HOVER, border_width=1, border_color=CP_BORDER,
@@ -163,29 +171,106 @@ class EstudioProgramacaoUI(ctk.CTkFrame):
 
         rodape = ctk.CTkFrame(self.agente, fg_color="transparent")
         rodape.grid(row=6, column=0, padx=8, pady=(0, 8), sticky="ew")
-        rodape.grid_columnconfigure(0, weight=1)
+        rodape.grid_columnconfigure(1, weight=1)
 
+        self.btn_anexar_chat = ctk.CTkButton(
+            rodape, text="ANEXAR", width=64, height=30, corner_radius=0,
+            fg_color=CP_CARD, hover_color=CP_CARD_HOVER, border_width=1, border_color=CP_BORDER,
+            text_color=CP_YELLOW, font=fonte_display(8), command=self._selecionar_anexos_chat,
+        )
+        self.btn_anexar_chat.grid(row=0, column=0, sticky="ew")
         self.btn_gerar_code = ctk.CTkButton(
             rodape, text="ENVIAR >>", height=30, corner_radius=0,
             fg_color=CP_YELLOW, hover_color=CP_YELLOW_HOVER, text_color="#000000",
             font=fonte_display(9), command=lambda: self.enviar_prompt_chat("auto"),
         )
-        self.btn_gerar_code.grid(row=0, column=0, sticky="ew")
+        self.btn_gerar_code.grid(row=0, column=1, padx=(4, 0), sticky="ew")
         self.btn_parar_chat = ctk.CTkButton(
             rodape, text="PARAR", width=54, height=30, corner_radius=0,
             fg_color=CP_CARD, hover_color=CP_CARD_HOVER, border_width=1, border_color=CP_CRIMSON,
             text_color=CP_CRIMSON, font=fonte_display(8),
             state="disabled", command=self.cancelar_geracao_chat,
         )
-        self.btn_parar_chat.grid(row=0, column=1, padx=(4, 0), sticky="ew")
+        self.btn_parar_chat.grid(row=0, column=2, padx=(4, 0), sticky="ew")
         self.btn_reverter_chat = ctk.CTkButton(
             rodape, text="REVERTER", width=74, height=30, corner_radius=0,
             fg_color=CP_CARD, hover_color=CP_CARD_HOVER, border_width=1, border_color=CP_BORDER,
             text_color=CP_AQUA, font=fonte_display(8),
             state="disabled", command=self.reverter_ultima_alteracao_chat,
         )
-        self.btn_reverter_chat.grid(row=0, column=2, padx=(4, 0), sticky="ew")
+        self.btn_reverter_chat.grid(row=0, column=3, padx=(4, 0), sticky="ew")
+        self._atualizar_rotulo_projeto_chat()
+        self._atualizar_hint_anexos_chat()
         self._log_chat_intro()
+
+    # ------------------------------------------------------------------ #
+    # Projeto e anexos
+    # ------------------------------------------------------------------ #
+    def _atualizar_rotulo_projeto_chat(self):
+        try:
+            nome = Path(str(self.projeto_atual or "")).name or str(self.projeto_atual or "")
+            self.lbl_subtitulo_chat.configure(text=f"PEDIDOS DE PROGRAMAÇÃO // PROJETO: {nome}")
+        except Exception:
+            pass
+
+    def _atualizar_hint_anexos_chat(self):
+        try:
+            anexos = list(getattr(self, "_anexos_chat", []) or [])
+            if anexos:
+                nomes = [Path(p).name for p in anexos[:3]]
+                extra = f" (+{len(anexos) - 3})" if len(anexos) > 3 else ""
+                texto = (
+                    "// PROMPT :: Enter envia // Shift+Enter linha // "
+                    f"ANEXOS ({len(anexos)}): {', '.join(nomes)}{extra}"
+                )
+            else:
+                texto = "// PROMPT :: Enter envia // Shift+Enter linha"
+            self.lbl_prompt_hint.configure(text=texto)
+            if hasattr(self, "btn_anexar_chat"):
+                self.btn_anexar_chat.configure(text=f"ANEXAR [{len(anexos)}]" if anexos else "ANEXAR")
+        except Exception:
+            pass
+
+    def _selecionar_anexos_chat(self):
+        if self.gerando:
+            return
+        try:
+            caminhos = filedialog.askopenfilenames(
+                title="Anexar arquivos ao Alfred Code",
+                filetypes=[
+                    ("Todos os arquivos", "*"),
+                    ("Imagens e GIFs", "*.png *.jpg *.jpeg *.webp *.gif *.bmp *.svg *.ico"),
+                    ("Vídeos", "*.mp4 *.mkv *.webm *.mov *.avi *.m4v"),
+                    ("Código e texto", "*.py *.pyw *.js *.mjs *.ts *.tsx *.jsx *.json *.html *.css *.md *.txt *.sh *.bash *.yml *.yaml *.toml *.ini *.cfg *.sql *.rs *.go *.c *.h *.cpp *.java *.csv *.xml"),
+                ],
+            )
+        except Exception as exc:
+            self._log_chat("ANEXOS // ERRO", f"Não foi possível abrir o seletor de arquivos: {exc}", "erro")
+            return
+        if not caminhos:
+            return
+        if isinstance(caminhos, str):
+            caminhos = (caminhos,)
+        adicionados = 0
+        for caminho in caminhos:
+            bruto = str(caminho or "").strip()
+            if not bruto:
+                continue
+            try:
+                absoluto = os.path.abspath(os.path.expanduser(bruto))
+            except Exception:
+                continue
+            if not os.path.isfile(absoluto):
+                continue
+            if absoluto in self._anexos_chat:
+                continue
+            self._anexos_chat.append(absoluto)
+            adicionados += 1
+        if adicionados:
+            self._atualizar_hint_anexos_chat()
+            self._definir_status_chat(f"{len(self._anexos_chat)} ANEXO(S) PRONTO(S)", CP_AQUA)
+            nomes = ", ".join(Path(p).name for p in self._anexos_chat[-adicionados:])
+            self._log_console(f"[CHAT] Anexos adicionados: {nomes}")
 
     # ------------------------------------------------------------------ #
     # Composer
@@ -276,7 +361,8 @@ class EstudioProgramacaoUI(ctk.CTkFrame):
         self._log_chat(
             "ALFRED",
             "Pronto. Envie um pedido de programação; eu leio o contexto do projeto, "
-            "aplico patches reversíveis e rodo os testes quando existirem.",
+            "aplico patches reversíveis e rodo os testes quando existirem. "
+            "Use ANEXAR para enviar imagens, vídeos, GIFs, arquivos de código e textos.",
             "alfred",
         )
 
@@ -399,6 +485,10 @@ class EstudioProgramacaoUI(ctk.CTkFrame):
             self.btn_limpar_chat.configure(state="disabled" if ocupado else "normal")
         except Exception:
             pass
+        try:
+            self.btn_anexar_chat.configure(state="disabled" if ocupado else "normal")
+        except Exception:
+            pass
 
     # ------------------------------------------------------------------ #
     # Sessão do agente
@@ -432,6 +522,24 @@ class EstudioProgramacaoUI(ctk.CTkFrame):
                     self._log_chat_bloco("// ATIVIDADE", texto_status, "timeline")
             elif tipo == "ferramenta":
                 self._ao_evento_ferramenta_chat(evento)
+            elif tipo == "anexos":
+                linhas = []
+                for item in evento.get("anexos") or []:
+                    if not isinstance(item, dict):
+                        continue
+                    nome = str(item.get("nome") or "anexo")
+                    categoria = str(item.get("categoria") or "arquivo")
+                    caminho = str(item.get("caminho") or "").strip()
+                    if caminho:
+                        linhas.append(f"- {nome} [{categoria}] -> salvo em {caminho}")
+                    elif item.get("texto_incluido"):
+                        linhas.append(f"- {nome} [{categoria}] -> conteúdo enviado ao modelo")
+                    else:
+                        linhas.append(f"- {nome} [{categoria}]")
+                if linhas:
+                    self._log_chat_bloco("// ANEXOS", "\n".join(linhas), "status")
+                for erro in evento.get("erros") or []:
+                    self._log_chat("ANEXOS // ERRO", str(erro), "erro")
             elif tipo == "plano":
                 passos = [str(p).strip() for p in (evento.get("passos") or []) if str(p).strip()]
                 if passos:
@@ -613,6 +721,36 @@ class EstudioProgramacaoUI(ctk.CTkFrame):
             prompt = _PROMPTS_CHAT_PADRAO.get(modo_norm, "")
         if not prompt:
             return
+
+        preparo_projeto = preparar_projeto_para_pedido(prompt, self.projeto_atual)
+        if not preparo_projeto.get("ok"):
+            erro_pasta = str(preparo_projeto.get("erro") or "pasta bloqueada pela política de segurança")
+            self._log_chat("ERRO", erro_pasta, "erro")
+            self._definir_status_chat("PASTA BLOQUEADA", CP_CRIMSON)
+            return
+        orientacao = ""
+        if preparo_projeto.get("mudou"):
+            self.projeto_atual = str(preparo_projeto.get("projeto") or self.projeto_atual)
+            self.sessao_programacao = None
+            self._sessao_projeto = None
+            self._checkpoints_pedido = []
+            self._atualizar_rotulo_projeto_chat()
+            acao = "criada" if preparo_projeto.get("criado") else "ativada"
+            self._log_chat_bloco(
+                "// PROJETO",
+                f"Pasta {acao}: {self.projeto_atual}\nOs próximos pedidos serão relativos a esta pasta.",
+                "status",
+            )
+            orientacao = (
+                f"\n\n[PROJETO ATIVO: {self.projeto_atual}. "
+                "A pasta solicitada já está pronta; use caminhos relativos a partir dela.]"
+            )
+        elif preparo_projeto.get("atual"):
+            orientacao = (
+                f"\n\n[PROJETO ATIVO: {self.projeto_atual}. "
+                "Use caminhos relativos a partir dele.]"
+            )
+
         sessao = self._obter_sessao_programacao()
         if sessao is None:
             return
@@ -620,8 +758,16 @@ class EstudioProgramacaoUI(ctk.CTkFrame):
         self._cancelar_chat.clear()
         self._checkpoints_pedido = []
         self._chat_ultimo_status_log = ""
+        anexos_pendentes = list(self._anexos_chat or [])
+        self._anexos_chat = []
+        self._atualizar_hint_anexos_chat()
+        projeto_sessao = str(self._sessao_projeto or self.projeto_atual)
         rotulo_modo = modo_norm.upper() if modo_norm not in {"", "auto"} else "AUTO"
-        self._log_chat(f"VOCÊ [{rotulo_modo}]", prompt, "user")
+        texto_usuario = prompt
+        if anexos_pendentes:
+            nomes_anexos = ", ".join(Path(p).name for p in anexos_pendentes)
+            texto_usuario += f"\n[ANEXOS: {nomes_anexos}]"
+        self._log_chat(f"VOCÊ [{rotulo_modo}]", texto_usuario, "user")
         self.entry_prompt_code.delete("1.0", "end")
         self._botoes_chat_ocupado(True)
         self._iniciar_status_chat(prompt)
@@ -631,8 +777,31 @@ class EstudioProgramacaoUI(ctk.CTkFrame):
         def _worker():
             try:
                 with self._lock_ia:
+                    prompt_modelo = prompt + orientacao
+                    if anexos_pendentes:
+                        self._chat_fila.put(("evento", {"tipo": "status", "texto": "Alfred está preparando os anexos..."}))
+                        prep = preparar_anexos_chat(projeto_sessao, anexos_pendentes)
+                        self._chat_fila.put(("evento", {
+                            "tipo": "anexos",
+                            "anexos": list(prep.get("anexos") or []),
+                            "erros": list(prep.get("erros") or []),
+                        }))
+                        if prep.get("prompt"):
+                            prompt_modelo = f"{prompt_modelo}\n\n{prep['prompt']}"
+                        if not prep.get("ok"):
+                            erro_anexo = str(prep.get("erro") or "anexos inválidos")
+                            self._chat_fila.put(("resultado", {
+                                "ok": False,
+                                "cancelado": False,
+                                "erro": erro_anexo,
+                                "resposta": f"Não foi possível preparar os anexos: {erro_anexo}",
+                                "arquivos_alterados": [],
+                                "checkpoints": [],
+                                "duracao_s": 0,
+                            }))
+                            return
                     resultado = sessao.processar(
-                        prompt,
+                        prompt_modelo,
                         modo=modo_norm,
                         cancelar=self._cancelar_chat.is_set,
                         on_evento=lambda ev: self._chat_fila.put(("evento", dict(ev))),
@@ -722,6 +891,8 @@ class EstudioProgramacaoUI(ctk.CTkFrame):
         self.sessao_programacao = None
         self._sessao_projeto = None
         self._checkpoints_pedido = []
+        self._anexos_chat = []
+        self._atualizar_hint_anexos_chat()
         self._chat_ultimo_status_log = ""
         self._parar_animacao_status_chat()
         self._definir_status_chat("PRONTO", CP_AQUA)

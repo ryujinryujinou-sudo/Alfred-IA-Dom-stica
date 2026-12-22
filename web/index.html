@@ -269,6 +269,63 @@
     }
     .modal-box h3 { font-family: var(--display); font-weight: normal; letter-spacing: 0.5px; }
 
+
+    .user-chip {
+      display: none; align-items: center; gap: 5px; background: var(--card);
+      border: 1px solid var(--aqua); color: var(--aqua); padding: 4px 8px;
+      font-size: 0.68rem; cursor: pointer; max-width: 130px; overflow: hidden;
+      text-overflow: ellipsis; white-space: nowrap;
+    }
+    .user-chip img { width: 18px; height: 18px; object-fit: cover; border: 1px solid var(--aqua); }
+    #login-overlay {
+      display: none; position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,0.96);
+      overflow-y: auto; padding: 18px; align-items: flex-start; justify-content: center;
+    }
+    #login-overlay.active { display: flex; }
+    .login-box {
+      width: 100%; max-width: 430px; margin: 6vh auto 24px; background: var(--panel);
+      border: 1px solid var(--crimson); padding: 16px;
+      box-shadow: 0 0 0 1px rgba(197,0,60,0.25), 0 12px 40px rgba(0,0,0,0.7);
+    }
+    .login-box .brand { margin-bottom: 12px; }
+    .login-box h2 {
+      margin: 0; font-family: var(--display); font-weight: normal; color: var(--yellow);
+      font-size: 1.15rem; letter-spacing: 1px;
+    }
+    .login-box .sub { color: var(--aqua); font-size: 0.68rem; margin-top: 2px; }
+    .login-box label, .card label { display: block; font-size: 0.68rem; color: var(--aqua); margin: 8px 0 3px; letter-spacing: 0.5px; }
+    .login-box input, .login-box textarea { width: 100%; }
+    .login-box .btn-primary { width: 100%; margin-top: 10px; }
+    .link-btn {
+      background: transparent; border: 1px solid var(--border); color: var(--muted);
+      padding: 6px 8px; font-size: 0.68rem; cursor: pointer; margin-top: 8px; width: 100%;
+    }
+    .link-btn:hover { color: var(--aqua); border-color: var(--aqua); }
+    .login-perfis-title { color: var(--muted); font-size: 0.66rem; margin: 14px 0 6px; letter-spacing: 0.5px; }
+    .perfil-card {
+      display: flex; align-items: center; gap: 9px; background: var(--card);
+      border: 1px solid var(--border); padding: 8px; margin-bottom: 6px; cursor: pointer;
+    }
+    .perfil-card:hover { border-color: var(--yellow); }
+    .perfil-card img, .avatar-circle {
+      width: 38px; height: 38px; object-fit: cover; border: 1px solid var(--aqua);
+      background: var(--bg); flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+      color: var(--yellow); font-family: var(--display); font-size: 0.9rem;
+    }
+    .perfil-card .nome { color: var(--text); font-size: 0.8rem; }
+    .perfil-card .user { color: var(--muted); font-size: 0.66rem; }
+    .avatar-edit { display: flex; gap: 12px; align-items: center; margin: 6px 0 4px; }
+    .avatar-edit img { width: 84px; height: 84px; object-fit: cover; border: 2px solid var(--aqua); background: var(--bg); }
+    .avatar-edit input[type=file] { flex: 1; min-width: 0; font-size: 0.7rem; }
+    .card textarea, .card input[type=text], .card input[type=password] { width: 100%; }
+    .card .btn-primary, .card .btn-cyan, .card .btn-danger { margin-top: 8px; }
+    .token-area { width: 100%; min-height: 84px; font-size: 0.68rem; line-height: 1.35; resize: vertical; word-break: break-all; }
+    .user-admin-card { display: flex; gap: 10px; align-items: flex-start; }
+    .user-admin-card .dados { flex: 1; min-width: 0; }
+    .badge-role { display: inline-block; border: 1px solid var(--yellow); color: var(--yellow); font-size: 0.62rem; padding: 1px 5px; margin-left: 4px; }
+    .status-msg { min-height: 15px; font-size: 0.7rem; color: var(--aqua); margin: 5px 0 0; }
+    .status-msg.erro { color: #FF9EB5; }
+
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: var(--bg); }
     ::-webkit-scrollbar-thumb { background: var(--border); }
@@ -282,6 +339,9 @@
       <small>LIVE SYNC v12.8 :: PC / MOBILE</small>
     </div>
     <div class="header-right">
+      <button type="button" id="usuario-chip" class="user-chip" onclick="abrirPerfil()" title="Perfil"></button>
+      <button type="button" id="btn-voltar-admin" class="btn-icon" style="display:none;" onclick="voltarPerfilAdmin()" title="Voltar ao perfil administrativo">VOLTAR</button>
+      <button type="button" id="btn-trocar-perfil" class="btn-icon" style="display:none;" onclick="sairPerfil()" title="Trocar de perfil">TROCAR</button>
       <div id="status-badge" class="status-badge offline">
         <span class="status-dot"></span>
         <span id="status-text">VERIFICANDO</span>
@@ -303,6 +363,8 @@
     <button type="button" class="tab-btn" onclick="trocarAba('patches', this)">PATCHES</button>
     <button type="button" class="tab-btn" onclick="trocarAba('database', this)">DATABASE</button>
     <button type="button" class="tab-btn" onclick="trocarAba('memoria', this)">MEMORIA</button>
+    <button type="button" class="tab-btn" id="tab-btn-perfil" onclick="trocarAba('perfil', this)">PERFIL</button>
+    <button type="button" class="tab-btn" id="tab-btn-usuarios" style="display:none;" onclick="trocarAba('usuarios', this)">USUARIOS</button>
     <button type="button" class="tab-btn" onclick="trocarAba('logs', this)">LOGS</button>
   </nav>
 
@@ -442,6 +504,62 @@
       </div>
     </section>
 
+    <section id="tab-perfil" class="tab-pane">
+      <div class="scroll-area">
+        <div class="card">
+          <h3>// PERFIL DO USUÁRIO <span id="perfil-papel" class="badge-role" style="display:none;"></span></h3>
+          <p id="perfil-legado" class="meta" style="display:none;">Modo legado: entre com uma conta para editar seu perfil e ter personalidade e registros próprios.</p>
+          <div class="avatar-edit">
+            <img id="perfil-avatar-preview" alt="Foto de perfil" src="/icons/icon-192.png" />
+            <input type="file" id="perfil-avatar-file" accept="image/png,image/jpeg,image/webp,image/gif" onchange="selecionarAvatarPerfil(this)" />
+          </div>
+          <label>NOME DE EXIBIÇÃO</label>
+          <input type="text" id="perfil-nome" maxlength="60" placeholder="Como o Alfred deve te chamar" />
+          <label>BREVE DESCRIÇÃO / COMO O ALFRED DEVE TE TRATAR</label>
+          <textarea id="perfil-bio" rows="4" maxlength="800" placeholder="Ex.: Prefiro respostas diretas; sou estudante de programação; gosto de explicações com exemplos práticos."></textarea>
+          <button type="button" class="btn-primary" onclick="salvarPerfil()">SALVAR PERFIL</button>
+          <p id="perfil-status" class="status-msg"></p>
+        </div>
+        <div class="card">
+          <h3>// TOKEN INDIVIDUAL DO SERVIDOR</h3>
+          <p class="meta">Token exclusivo deste usuário (100 palavras aleatórias + frase curta). Use no CFG de outro dispositivo ou na voz.</p>
+          <textarea id="perfil-token" class="token-area" readonly placeholder="Entre com uma conta para gerar seu token."></textarea>
+          <div class="row">
+            <button type="button" class="btn-cyan" onclick="copiarTokenPerfil()">COPIAR TOKEN</button>
+            <button type="button" class="btn-danger" onclick="regenerarTokenPerfil()">REGENERAR</button>
+          </div>
+          <p id="perfil-token-status" class="status-msg"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-usuarios" class="tab-pane">
+      <div class="scroll-area">
+        <div class="card">
+          <h3>// CRIAR NOVO USUÁRIO</h3>
+          <label>NOME DE USUÁRIO</label>
+          <input type="text" id="novo-user-username" maxlength="32" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="login do novo usuário" />
+          <label>NOME DE EXIBIÇÃO</label>
+          <input type="text" id="novo-user-nome" maxlength="60" placeholder="Nome exibido no perfil" />
+          <label>SENHA</label>
+          <input type="password" id="novo-user-senha" maxlength="200" autocomplete="new-password" placeholder="mínimo 6 caracteres" />
+          <label>DESCRIÇÃO / ORIENTAÇÕES PARA O ALFRED</label>
+          <textarea id="novo-user-bio" rows="3" maxlength="800" placeholder="Como o Alfred deve tratar este usuário e informações adicionais."></textarea>
+          <label>FOTO DE PERFIL (OPCIONAL)</label>
+          <input type="file" id="novo-user-avatar-file" accept="image/png,image/jpeg,image/webp,image/gif" onchange="selecionarAvatarNovoUsuario(this)" />
+          <button type="button" class="btn-green" onclick="criarUsuario()">CRIAR USUÁRIO</button>
+          <p id="novo-user-status" class="status-msg"></p>
+        </div>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3>// USUÁRIOS CADASTRADOS</h3>
+            <button type="button" class="btn-cyan" onclick="carregarUsuarios()">>></button>
+          </div>
+        </div>
+        <div id="lista-usuarios"></div>
+      </div>
+    </section>
+
     <section id="tab-logs" class="tab-pane">
       <div class="scroll-area">
         <div class="card">
@@ -454,6 +572,24 @@
       </div>
     </section>
   </main>
+
+  <div id="login-overlay">
+    <div class="login-box">
+      <div class="brand">
+        <h2>ALFRED // ACESSO</h2>
+        <div class="sub">NETRUNNER OS v12.8 :: AUTENTICAÇÃO LOCAL</div>
+      </div>
+      <label>USUÁRIO</label>
+      <input type="text" id="login-usuario" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Digite seu usuário" onkeydown="if(event.key==='Enter'){event.preventDefault();fazerLogin();}" />
+      <label>SENHA</label>
+      <input type="password" id="login-senha" autocomplete="current-password" placeholder="Digite sua senha" onkeydown="if(event.key==='Enter'){event.preventDefault();fazerLogin();}" />
+      <button type="button" id="btn-login" class="btn-primary" onclick="fazerLogin()">ENTRAR</button>
+      <p id="login-status" class="status-msg"></p>
+      <div id="login-perfis-title" class="login-perfis-title" style="display:none;">TROCAR DE PERFIL</div>
+      <div id="login-perfis"></div>
+      <button type="button" class="link-btn" onclick="abrirConfig()">ACESSAR COM TOKEN</button>
+    </div>
+  </div>
 
   <div id="modal-config">
     <div class="modal-box">
@@ -476,6 +612,10 @@
     }
 
     let TOKEN = normalizarToken(localStorage.getItem("alfred_token") || "");
+    let SESSAO = localStorage.getItem("alfred_session") || "";
+    let USUARIO_ATUAL = null;
+    let AVATAR_PERFIL_NOVO = null;
+    let AVATAR_NOVO_USUARIO = null;
     let abaAtual = "chat";
     let ultimoBootId = null;
     let ultimaAtualizacaoPc = null;
@@ -494,7 +634,9 @@
     }
 
     function headersTokenOnly() {
-      return {"x-token": TOKEN, "x-alfred-token": TOKEN};
+      const h = {"x-token": TOKEN, "x-alfred-token": TOKEN};
+      if (SESSAO) h["x-alfred-session"] = SESSAO;
+      return h;
     }
 
     function formatarRestante(iso) {
@@ -507,11 +649,13 @@
     }
 
     function headersAuth() {
-      return {
+      const h = {
         "Content-Type": "application/json",
         "x-token": TOKEN,
         "x-alfred-token": TOKEN
       };
+      if (SESSAO) h["x-alfred-session"] = SESSAO;
+      return h;
     }
 
     function abrirConfig() {
@@ -553,7 +697,8 @@
         window._tokenPromptShown = false;
         status.textContent = "Token válido.";
         fecharConfig();
-        syncEstadoVivo();
+        ocultarLogin();
+        inicializarSessao();
       } catch (e) {
         status.style.color = "#FF9EB5";
         status.textContent = "Falha ao validar token: " + e.message;
@@ -578,6 +723,8 @@
       if (abaAtual === "patches") carregarPatches();
       if (abaAtual === "database") carregarDatabase();
       if (abaAtual === "memoria") carregarMemoria();
+      if (abaAtual === "perfil") preencherPerfil();
+      if (abaAtual === "usuarios") carregarUsuarios();
       if (abaAtual === "logs") carregarLogs();
     }
 
@@ -600,9 +747,10 @@
           info.textContent = TOKEN
             ? "TOKEN inválido: toque em CFG e valide o token exibido no Manager do Servidor."
             : "TOKEN necessário: toque em CFG e cole o token exibido no Manager do Servidor.";
-          if (!TOKEN && !window._tokenPromptShown) {
-            window._tokenPromptShown = true;
-            abrirConfig();
+          if (!TOKEN && !SESSAO && !window._loginPromptShown) {
+            window._loginPromptShown = true;
+            mostrarLogin();
+            carregarPerfisLogin();
           }
           return;
         }
@@ -613,6 +761,9 @@
         txt.textContent = "ONLINE";
         bar.classList.remove("warn");
         clock.textContent = data.hora_host || "";
+        if (data.usuario && !USUARIO_ATUAL) {
+          aplicarUsuario(data.usuario);
+        }
 
         const ev = data.evento_pc || {};
         const evTxt = ev.acao ? ("Último: [" + (ev.origem || "PC") + "] " + ev.acao + " (" + (ev.hora || "") + ")") : "Sincronizado com o PC";
@@ -640,8 +791,407 @@
       }
     }
 
-    syncEstadoVivo();
+    inicializarSessao();
     setInterval(syncEstadoVivo, 2500);
+
+
+    function _msgStatus(id, texto, erro) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = texto || "";
+      el.classList.toggle("erro", !!erro);
+    }
+
+    function mostrarLogin() {
+      const ov = document.getElementById("login-overlay");
+      if (ov) ov.classList.add("active");
+      document.getElementById("login-senha").value = "";
+      _msgStatus("login-status", "");
+    }
+
+    function ocultarLogin() {
+      const ov = document.getElementById("login-overlay");
+      if (ov) ov.classList.remove("active");
+      window._loginPromptShown = false;
+    }
+
+    function abrirPerfil() {
+      const btn = document.getElementById("tab-btn-perfil");
+      trocarAba("perfil", btn);
+    }
+
+    function aplicarUsuario(usuario) {
+      USUARIO_ATUAL = usuario || null;
+      AVATAR_PERFIL_NOVO = null;
+      const chip = document.getElementById("usuario-chip");
+      const btnTrocar = document.getElementById("btn-trocar-perfil");
+      const btnVoltar = document.getElementById("btn-voltar-admin");
+      const btnUsuarios = document.getElementById("tab-btn-usuarios");
+      if (USUARIO_ATUAL) {
+        chip.innerHTML = (USUARIO_ATUAL.avatar ? '<img src="' + esc(USUARIO_ATUAL.avatar) + '" alt="">' : '') + esc(USUARIO_ATUAL.display_name || "Perfil");
+        chip.style.display = "inline-flex";
+        if (btnTrocar) btnTrocar.style.display = "inline-block";
+        if (btnVoltar) btnVoltar.style.display = USUARIO_ATUAL.pode_retornar ? "inline-block" : "none";
+        if (btnUsuarios) btnUsuarios.style.display = USUARIO_ATUAL.is_admin ? "inline-block" : "none";
+      } else {
+        chip.style.display = "none";
+        if (btnTrocar) btnTrocar.style.display = (TOKEN || SESSAO) ? "inline-block" : "none";
+        if (btnVoltar) btnVoltar.style.display = "none";
+        if (btnUsuarios) btnUsuarios.style.display = "none";
+      }
+      preencherPerfil();
+    }
+
+    function preencherPerfil() {
+      const legado = document.getElementById("perfil-legado");
+      const papel = document.getElementById("perfil-papel");
+      const nome = document.getElementById("perfil-nome");
+      const bio = document.getElementById("perfil-bio");
+      const token = document.getElementById("perfil-token");
+      const preview = document.getElementById("perfil-avatar-preview");
+      if (!nome || !bio) return;
+      if (!USUARIO_ATUAL) {
+        if (legado) legado.style.display = "block";
+        if (papel) papel.style.display = "none";
+        nome.value = "";
+        bio.value = "";
+        nome.disabled = true;
+        bio.disabled = true;
+        if (token) token.value = TOKEN || "";
+        if (preview) preview.src = "/icons/icon-192.png";
+        return;
+      }
+      if (legado) legado.style.display = "none";
+      if (papel) {
+        papel.style.display = "inline-block";
+        papel.textContent = USUARIO_ATUAL.is_admin ? "ADMIN" : "USUÁRIO";
+      }
+      nome.disabled = false;
+      bio.disabled = false;
+      nome.value = USUARIO_ATUAL.display_name || "";
+      bio.value = USUARIO_ATUAL.bio || "";
+      if (preview) preview.src = AVATAR_PERFIL_NOVO || USUARIO_ATUAL.avatar || "/icons/icon-192.png";
+      if (token) token.value = USUARIO_ATUAL.token_servidor || TOKEN || "";
+    }
+
+    function _processarImagemArquivo(file, cb) {
+      if (!file) return;
+      if (!/^image\/(png|jpeg|jpg|webp|gif)$/i.test(file.type || "")) {
+        cb(null, "Formato de imagem não suportado.");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const lado = 256;
+            const canvas = document.createElement("canvas");
+            canvas.width = lado;
+            canvas.height = lado;
+            const ctx = canvas.getContext("2d");
+            const escala = Math.max(lado / img.width, lado / img.height);
+            const w = Math.round(img.width * escala);
+            const h = Math.round(img.height * escala);
+            ctx.drawImage(img, Math.round((lado - w) / 2), Math.round((lado - h) / 2), w, h);
+            cb(canvas.toDataURL("image/jpeg", 0.84), "");
+          } catch (e) {
+            cb(null, "Não foi possível processar a imagem.");
+          }
+        };
+        img.onerror = () => cb(null, "Imagem inválida.");
+        img.src = String(reader.result || "");
+      };
+      reader.onerror = () => cb(null, "Falha ao ler a imagem.");
+      reader.readAsDataURL(file);
+    }
+
+    function selecionarAvatarPerfil(input) {
+      const file = input.files && input.files[0];
+      _processarImagemArquivo(file, (dataUrl, erro) => {
+        if (erro) { _msgStatus("perfil-status", erro, true); return; }
+        AVATAR_PERFIL_NOVO = dataUrl;
+        const preview = document.getElementById("perfil-avatar-preview");
+        if (preview) preview.src = dataUrl;
+        _msgStatus("perfil-status", "Foto pronta. Clique em SALVAR PERFIL.");
+      });
+    }
+
+    function selecionarAvatarNovoUsuario(input) {
+      const file = input.files && input.files[0];
+      _processarImagemArquivo(file, (dataUrl, erro) => {
+        if (erro) { _msgStatus("novo-user-status", erro, true); return; }
+        AVATAR_NOVO_USUARIO = dataUrl;
+        _msgStatus("novo-user-status", "Foto do novo usuário pronta.");
+      });
+    }
+
+    async function salvarPerfil() {
+      if (!USUARIO_ATUAL) { _msgStatus("perfil-status", "Entre com uma conta para salvar o perfil.", true); return; }
+      const body = {
+        display_name: document.getElementById("perfil-nome").value.trim(),
+        bio: document.getElementById("perfil-bio").value.trim()
+      };
+      if (AVATAR_PERFIL_NOVO !== null) body.avatar = AVATAR_PERFIL_NOVO;
+      _msgStatus("perfil-status", "SALVANDO...");
+      try {
+        const res = await fetch("/api/usuarios/me/perfil", {method:"POST", headers: headersAuth(), body: JSON.stringify(body)});
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "HTTP " + res.status);
+        aplicarUsuario(data.usuario);
+        _msgStatus("perfil-status", "Perfil atualizado.");
+        syncEstadoVivo();
+      } catch (e) {
+        _msgStatus("perfil-status", "Erro: " + e.message, true);
+      }
+    }
+
+    async function copiarTokenPerfil() {
+      const el = document.getElementById("perfil-token");
+      const valor = (el && el.value || "").trim();
+      if (!valor) { _msgStatus("perfil-token-status", "Nenhum token disponível.", true); return; }
+      try {
+        await navigator.clipboard.writeText(valor);
+        _msgStatus("perfil-token-status", "Token copiado.");
+      } catch (e) {
+        try { el.select(); document.execCommand("copy"); _msgStatus("perfil-token-status", "Token copiado."); }
+        catch (e2) { _msgStatus("perfil-token-status", "Copie manualmente o texto do campo.", true); }
+      }
+    }
+
+    async function regenerarTokenPerfil() {
+      if (!USUARIO_ATUAL) return;
+      if (!confirm("Regenerar o token? O token anterior deixará de funcionar.")) return;
+      _msgStatus("perfil-token-status", "GERANDO...");
+      try {
+        const res = await fetch("/api/usuarios/me/token", {method:"POST", headers: headersAuth()});
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "HTTP " + res.status);
+        USUARIO_ATUAL.token_servidor = data.token;
+        document.getElementById("perfil-token").value = data.token;
+        _msgStatus("perfil-token-status", "Novo token gerado.");
+      } catch (e) {
+        _msgStatus("perfil-token-status", "Erro: " + e.message, true);
+      }
+    }
+
+    async function inicializarSessao() {
+      try {
+        if (SESSAO) {
+          const res = await fetch("/api/auth/sessao", {headers: headersTokenOnly(), cache: "no-store"});
+          if (res.ok) {
+            const data = await res.json();
+            if (data.usuario) {
+              aplicarUsuario(data.usuario);
+              ocultarLogin();
+              syncEstadoVivo();
+              return;
+            }
+          }
+          SESSAO = "";
+          localStorage.removeItem("alfred_session");
+        }
+        if (TOKEN) {
+          const res = await fetch("/api/auth/sessao", {headers: headersTokenOnly(), cache: "no-store"});
+          if (res.ok) {
+            const data = await res.json();
+            aplicarUsuario(data.usuario || null);
+            ocultarLogin();
+            syncEstadoVivo();
+            return;
+          }
+        }
+      } catch (e) {}
+      mostrarLogin();
+      carregarPerfisLogin();
+      syncEstadoVivo();
+    }
+
+    async function carregarPerfisLogin() {
+      const box = document.getElementById("login-perfis");
+      const titulo = document.getElementById("login-perfis-title");
+      if (!box) return;
+      try {
+        const res = await fetch("/api/auth/perfis", {cache: "no-store"});
+        const data = await res.json();
+        const perfis = Array.isArray(data.perfis) ? data.perfis : [];
+        if (!perfis.length) {
+          box.innerHTML = "";
+          if (titulo) titulo.style.display = "none";
+          return;
+        }
+        if (titulo) titulo.style.display = "block";
+        box.innerHTML = perfis.map(p => (
+          "<div class='perfil-card' onclick='escolherPerfilLogin(" + JSON.stringify(String(p.username || "")) + ")'>" +
+          (p.avatar ? "<img src='" + esc(p.avatar) + "' alt=''>" : "<div class='avatar-circle'>" + esc((p.display_name || "?").slice(0,1).toUpperCase()) + "</div>") +
+          "<div><div class='nome'>" + esc(p.display_name || "Perfil") + "</div><div class='user'>@" + esc(p.username || "") + "</div></div>" +
+          "</div>"
+        )).join("");
+      } catch (e) {
+        box.innerHTML = "";
+        if (titulo) titulo.style.display = "none";
+      }
+    }
+
+    function escolherPerfilLogin(username) {
+      const inp = document.getElementById("login-usuario");
+      if (inp) inp.value = username || "";
+      const senha = document.getElementById("login-senha");
+      if (senha) senha.focus();
+    }
+
+    async function fazerLogin() {
+      const username = document.getElementById("login-usuario").value.trim();
+      const password = document.getElementById("login-senha").value;
+      const btn = document.getElementById("btn-login");
+      if (!username || !password) {
+        _msgStatus("login-status", "Informe usuário e senha.", true);
+        return;
+      }
+      btn.disabled = true;
+      _msgStatus("login-status", "AUTENTICANDO...");
+      try {
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({username, password})
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Usuário ou senha inválidos.");
+        SESSAO = data.session || "";
+        localStorage.setItem("alfred_session", SESSAO);
+        TOKEN = "";
+        localStorage.removeItem("alfred_token");
+        aplicarUsuario(data.usuario);
+        ocultarLogin();
+        _msgStatus("login-status", "");
+        document.getElementById("login-senha").value = "";
+        syncEstadoVivo();
+        atualizarDadosAbaAtual();
+      } catch (e) {
+        _msgStatus("login-status", e.message || "Falha no login.", true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function sairPerfil() {
+      try {
+        if (SESSAO) await fetch("/api/auth/logout", {method:"POST", headers: {"x-alfred-session": SESSAO}});
+      } catch (e) {}
+      SESSAO = "";
+      TOKEN = "";
+      localStorage.removeItem("alfred_session");
+      localStorage.removeItem("alfred_token");
+      aplicarUsuario(null);
+      const log = document.getElementById("chat-log");
+      if (log) log.innerHTML = "<div class='msg alfred'>Sessão encerrada. Entre novamente para continuar.</div>";
+      mostrarLogin();
+      carregarPerfisLogin();
+    }
+
+    async function voltarPerfilAdmin() {
+      if (!SESSAO) return;
+      try {
+        const res = await fetch("/api/auth/retornar", {method:"POST", headers: {"x-alfred-session": SESSAO}});
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "HTTP " + res.status);
+        aplicarUsuario(data.usuario);
+        syncEstadoVivo();
+      } catch (e) {
+        _msgStatus("perfil-status", "Erro: " + e.message, true);
+      }
+    }
+
+    async function carregarUsuarios() {
+      const box = document.getElementById("lista-usuarios");
+      if (!box) return;
+      if (!USUARIO_ATUAL || !USUARIO_ATUAL.is_admin) {
+        box.innerHTML = "";
+        return;
+      }
+      try {
+        const res = await fetch("/api/usuarios", {headers: headersAuth(), cache: "no-store"});
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "HTTP " + res.status);
+        const lista = Array.isArray(data.usuarios) ? data.usuarios : [];
+        if (!lista.length) {
+          box.innerHTML = "<div class='card'><p>Nenhum usuário adicional cadastrado.</p></div>";
+          return;
+        }
+        box.innerHTML = lista.map(u => (
+          "<div class='card'><div class='user-admin-card'>" +
+          (u.avatar ? "<img class='avatar-circle' src='" + esc(u.avatar) + "' alt=''>" : "<div class='avatar-circle'>" + esc((u.display_name || "?").slice(0,1).toUpperCase()) + "</div>") +
+          "<div class='dados'><div class='meta'>@" + esc(u.username || "") + " • ID " + esc(u.id || "") + "</div>" +
+          "<h3>" + esc(u.display_name || "") + "</h3>" +
+          "<p>" + esc(u.bio || "Sem descrição.") + "</p>" +
+          "<div class='row'>" +
+          "<button type='button' class='btn-cyan' onclick='trocarParaUsuario(" + JSON.stringify(String(u.id || "")) + ")'>TROCAR PERFIL</button>" +
+          "<button type='button' class='btn-danger' onclick='removerUsuario(" + JSON.stringify(String(u.id || "")) + ")'>REMOVER</button>" +
+          "</div></div></div></div>"
+        )).join("");
+      } catch (e) {
+        box.innerHTML = "<div class='card'><p>Erro: " + esc(e.message) + "</p></div>";
+      }
+    }
+
+    async function criarUsuario() {
+      const username = document.getElementById("novo-user-username").value.trim();
+      const display_name = document.getElementById("novo-user-nome").value.trim();
+      const password = document.getElementById("novo-user-senha").value;
+      const bio = document.getElementById("novo-user-bio").value.trim();
+      if (!username || !display_name || !password) {
+        _msgStatus("novo-user-status", "Preencha usuário, nome e senha.", true);
+        return;
+      }
+      _msgStatus("novo-user-status", "CRIANDO...");
+      try {
+        const body = {username, display_name, password, bio};
+        if (AVATAR_NOVO_USUARIO) body.avatar = AVATAR_NOVO_USUARIO;
+        const res = await fetch("/api/usuarios", {method:"POST", headers: headersAuth(), body: JSON.stringify(body)});
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "HTTP " + res.status);
+        AVATAR_NOVO_USUARIO = null;
+        ["novo-user-username", "novo-user-nome", "novo-user-senha", "novo-user-bio"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+        const file = document.getElementById("novo-user-avatar-file");
+        if (file) file.value = "";
+        _msgStatus("novo-user-status", "Usuário criado.");
+        carregarUsuarios();
+        carregarPerfisLogin();
+      } catch (e) {
+        _msgStatus("novo-user-status", "Erro: " + e.message, true);
+      }
+    }
+
+    async function trocarParaUsuario(id) {
+      if (!id) return;
+      try {
+        const res = await fetch("/api/usuarios/" + encodeURIComponent(id) + "/entrar", {method:"POST", headers: headersAuth()});
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "HTTP " + res.status);
+        SESSAO = data.session || "";
+        localStorage.setItem("alfred_session", SESSAO);
+        aplicarUsuario(data.usuario);
+        _msgStatus("perfil-status", "");
+        syncEstadoVivo();
+        trocarAba("chat", document.querySelector(".tab-btn"));
+      } catch (e) {
+        alert("Erro: " + e.message);
+      }
+    }
+
+    async function removerUsuario(id) {
+      if (!id || !confirm("Remover este usuário e seus dados locais?")) return;
+      try {
+        const res = await fetch("/api/usuarios/" + encodeURIComponent(id) + "/remover", {method:"POST", headers: headersAuth()});
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "HTTP " + res.status);
+        carregarUsuarios();
+        carregarPerfisLogin();
+      } catch (e) {
+        alert("Erro: " + e.message);
+      }
+    }
 
     function addChat(texto, classe) {
       const log = document.getElementById("chat-log");

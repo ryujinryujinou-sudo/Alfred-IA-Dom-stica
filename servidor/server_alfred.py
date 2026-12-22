@@ -1,9 +1,11 @@
 import os
 os.environ["ALFRED_SUBPROCESSO_REMOTO"] = "1"
 
+import hmac
 import importlib
 import json
 import re
+import secrets
 import sqlite3
 import subprocess
 import sys
@@ -40,6 +42,12 @@ ESTADO_PC_FILE = caminhos_alfred.ESTADO_PC_FILE
 
 import banco_alfred
 import ferramentas_alfred
+import usuarios_alfred as usuarios
+from personalidade import (
+    contexto_usuario,
+    obter_prompt_personalidade,
+    registrar_interacao_personalidade,
+)
 from tool_registry import ToolRegistry
 from sandbox_alfred import capacidades_sandbox
 
@@ -95,7 +103,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=_CORS_ORIGINS,
     allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "X-Token", "X-Alfred-Token"],
+    allow_headers=["Authorization", "Content-Type", "X-Token", "X-Alfred-Token", "X-Alfred-Session"],
 )
 
 BOOT_ID = f"{int(time.time())}"
@@ -194,18 +202,168 @@ class DatabaseRegistroRequest(BaseModel):
     conteudo: str
 
 
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+
+class UsuarioCreateRequest(BaseModel):
+    username: str
+    password: str
+    display_name: str
+    bio: str = ""
+    avatar: str = ""
+
+
+class PerfilUpdateRequest(BaseModel):
+    display_name: str | None = None
+    bio: str | None = None
+    avatar: str | None = None
+    senha_atual: str = ""
+    nova_senha: str | None = None
+
+
+class TrocarPerfilRequest(BaseModel):
+    usuario_id: str = ""
+
+
+SESSOES: dict[str, dict[str, Any]] = {}
+_SESSOES_LOCK = threading.RLock()
+_SESSAO_TTL_S = 30 * 24 * 3600
+
+
+def _agora_ts() -> float:
+    return time.time()
+
+
+def _limpar_sessoes() -> None:
+    agora = _agora_ts()
+    for token in list(SESSOES.keys()):
+        if float(SESSOES.get(token, {}).get("expira_em", 0)) <= agora:
+            SESSOES.pop(token, None)
+
+
+def _criar_sessao(user_id: str, retorno_admin: str = "") -> str:
+    token = secrets.token_urlsafe(32)
+    with _SESSOES_LOCK:
+        _limpar_sessoes()
+        SESSOES[token] = {
+            "user_id": user_id,
+            "criada_em": _agora_ts(),
+            "expira_em": _agora_ts() + _SESSAO_TTL_S,
+            "retorno_admin": retorno_admin,
+        }
+    return token
+
+
+def _meta_sessao(token: str) -> dict[str, Any] | None:
+    if not token:
+        return None
+    with _SESSOES_LOCK:
+        _limpar_sessoes()
+        return SESSOES.get(token)
+
+
+def _remover_sessao(token: str) -> None:
+    if not token:
+        return
+    with _SESSOES_LOCK:
+        SESSOES.pop(token, None)
+
+
+def _autenticar_headers(
+    x_token: str | None = None,
+    x_alfred_token: str | None = None,
+    x_alfred_session: str | None = None,
+) -> dict[str, Any] | None:
+    sessao = str(x_alfred_session or "").strip()
+    if sessao:
+        meta = _meta_sessao(sessao)
+        if not meta:
+            raise HTTPException(status_code=401, detail="Sessão inválida ou expirada.")
+        usuario = usuarios.obter_usuario(str(meta.get("user_id") or ""))
+        if not usuario:
+            _remover_sessao(sessao)
+            raise HTTPException(status_code=401, detail="Sessão inválida ou expirada.")
+        return usuario
+
+    recebido = _normalizar_token(x_token or "") or _normalizar_token(x_alfred_token or "")
+    if API_TOKEN and recebido and hmac.compare_digest(recebido, API_TOKEN):
+        return None
+    if recebido:
+        usuario = usuarios.autenticar_token(recebido)
+        if usuario:
+            return usuario
+    if not API_TOKEN:
+        # Sem token global, o servidor só deve estar exposto em loopback.
+        if not _is_loopback_host(SERVER_HOST):
+            raise HTTPException(status_code=503, detail="Servidor remoto sem ALFRED_API_TOKEN configurado.")
+        return None
+    raise HTTPException(status_code=401, detail="Token inválido ou ausente.")
+
+
 def _validar_token(
     x_token: str | None = None,
     x_alfred_token: str | None = None,
-) -> None:
-    if not API_TOKEN:
-        # Sem token, o servidor só deve estar exposto em loopback.
-        if not _is_loopback_host(SERVER_HOST):
-            raise HTTPException(status_code=503, detail="Servidor remoto sem ALFRED_API_TOKEN configurado.")
+    x_alfred_session: str | None = None,
+) -> dict[str, Any] | None:
+    return _autenticar_headers(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
+
+
+def _exigir_login(usuario: dict[str, Any] | None) -> dict[str, Any]:
+    if not usuario:
+        raise HTTPException(status_code=401, detail="Faça login para continuar.")
+    return usuario
+
+
+def _exigir_admin(usuario: dict[str, Any] | None) -> None:
+    if usuario is None:
         return
-    recebido = _normalizar_token(x_token) or _normalizar_token(x_alfred_token)
-    if recebido != API_TOKEN:
-        raise HTTPException(status_code=401, detail="Token inválido ou ausente.")
+    if usuario.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Apenas o administrador pode executar esta ação.")
+
+
+def _payload_usuario(usuario: dict[str, Any] | None, *, proprio: bool = False, sessao: str = "") -> dict[str, Any] | None:
+    if not usuario:
+        return None
+    dados = usuarios.dados_publicos(usuario, proprio=proprio) or {}
+    meta = _meta_sessao(sessao) if sessao else None
+    dados["pode_retornar"] = bool(meta and meta.get("retorno_admin"))
+    return dados
+
+
+def _anotacoes_do_usuario(usuario: dict[str, Any] | None) -> list[dict[str, Any]]:
+    if usuario:
+        return usuarios.carregar_anotacoes_usuario(str(usuario["id"]))
+    anotacoes = ferramentas_alfred.carregar_anotacoes()
+    if not anotacoes:
+        anotacoes = _ler_json_seguro(ARQUIVO_ANOTACOES_2, [])
+    return anotacoes
+
+
+def _pensamentos_do_usuario(usuario: dict[str, Any] | None) -> list[dict[str, Any]]:
+    if usuario:
+        return usuarios.carregar_pensamentos_usuario(str(usuario["id"]))
+    return ferramentas_alfred.carregar_pensamentos()
+
+
+def _fatos_do_usuario(usuario: dict[str, Any] | None) -> list[Any]:
+    if usuario:
+        return usuarios.carregar_fatos_usuario(str(usuario["id"]))
+    fatos = _ler_json_seguro(ARQUIVO_MEMORIA, [])
+    return fatos if isinstance(fatos, list) else []
+
+
+def _salvar_anotacao_do_usuario(usuario: dict[str, Any] | None, titulo: str, conteudo: str, categoria: str) -> dict[str, Any]:
+    if usuario:
+        return usuarios.salvar_anotacao_usuario(str(usuario["id"]), titulo, conteudo, categoria)
+    item = ferramentas_alfred.salvar_anotacao(titulo, conteudo, categoria)
+    if ARQUIVO_ANOTACOES_2.exists():
+        lista2 = _ler_json_seguro(ARQUIVO_ANOTACOES_2, [])
+        if isinstance(lista2, list):
+            lista2.append(item)
+            ARQUIVO_ANOTACOES_2.write_text(json.dumps(lista2, ensure_ascii=False, indent=2), encoding="utf-8")
+    return item
 
 
 def _encontrar_index_html() -> Path | None:
@@ -246,19 +404,226 @@ def _registrar_acao_live(origem: str, acao: str, detalhe: str = "") -> None:
         pass
 
 
-def _chamar_responder_alfred(mensagem: str, timeout: float = 90.0) -> str:
-    if mod_alfred is not None and hasattr(mod_alfred, "responder_alfred"):
-        return mod_alfred.responder_alfred(mensagem, timeout_segundos=timeout)
-    resp = ferramentas_alfred.chat_ollama_seguro(
-        modelo=ferramentas_alfred.MODELO_TEXTO,
-        messages=[
-            {"role": "system", "content": ferramentas_alfred.montar_prompt_sistema(modo_rapido=True)},
-            {"role": "user", "content": mensagem},
-        ],
-        options=ferramentas_alfred.OPCOES_ULTRA_RAPIDAS,
-        keep_alive=ferramentas_alfred.KEEP_ALIVE_PADRAO,
-    )
-    return resp.message.content if hasattr(resp, "message") else resp["message"]["content"]
+def _chamar_responder_alfred(
+    mensagem: str,
+    timeout: float = 90.0,
+    usuario: dict[str, Any] | None = None,
+) -> str:
+    user_id = str(usuario.get("id") or "") if usuario else ""
+    with contexto_usuario(user_id or None):
+        if mod_alfred is not None and hasattr(mod_alfred, "responder_alfred"):
+            resposta = mod_alfred.responder_alfred(mensagem, timeout_segundos=timeout)
+        else:
+            base = ferramentas_alfred.montar_prompt_sistema(modo_rapido=True)
+            base_txt = str(base.get("content", "")) if isinstance(base, dict) else str(base)
+            system_text = f"{base_txt}\n\n{obter_prompt_personalidade()}".strip()
+            resp = ferramentas_alfred.chat_ollama_seguro(
+                modelo=ferramentas_alfred.MODELO_TEXTO,
+                messages=[
+                    {"role": "system", "content": system_text},
+                    {"role": "user", "content": mensagem},
+                ],
+                options=ferramentas_alfred.OPCOES_ULTRA_RAPIDAS,
+                keep_alive=ferramentas_alfred.KEEP_ALIVE_PADRAO,
+            )
+            resposta = resp.message.content if hasattr(resp, "message") else resp["message"]["content"]
+            try:
+                registrar_interacao_personalidade(mensagem)
+            except Exception:
+                pass
+        if user_id:
+            try:
+                usuarios.registrar_interacao_usuario(user_id, mensagem)
+            except Exception:
+                pass
+        return resposta
+
+
+@app.post("/api/auth/login")
+def auth_login(req: LoginRequest):
+    usuario = usuarios.autenticar(req.username, req.password)
+    if not usuario:
+        raise HTTPException(status_code=401, detail="Usuário ou senha inválidos.")
+    sessao = _criar_sessao(str(usuario["id"]))
+    return {"ok": True, "session": sessao, "usuario": _payload_usuario(usuario, proprio=True, sessao=sessao)}
+
+
+@app.post("/api/auth/logout")
+def auth_logout(x_alfred_session: str | None = Header(default=None)):
+    _remover_sessao(str(x_alfred_session or "").strip())
+    return {"ok": True}
+
+
+@app.get("/api/auth/sessao")
+def auth_sessao(
+    x_token: str | None = Header(default=None),
+    x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
+):
+    usuario = _validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
+    if not usuario:
+        if x_alfred_session:
+            raise HTTPException(status_code=401, detail="Sessão inválida ou expirada.")
+        return {"ok": True, "usuario": None, "legado": True}
+    return {
+        "ok": True,
+        "usuario": _payload_usuario(usuario, proprio=True, sessao=str(x_alfred_session or "")),
+    }
+
+
+@app.get("/api/auth/perfis")
+def auth_perfis():
+    return {"ok": True, "perfis": usuarios.listar_publicos()}
+
+
+@app.post("/api/auth/retornar")
+def auth_retornar(x_alfred_session: str | None = Header(default=None)):
+    sessao = str(x_alfred_session or "").strip()
+    meta = _meta_sessao(sessao)
+    if not meta:
+        raise HTTPException(status_code=401, detail="Sessão inválida ou expirada.")
+    admin_id = str(meta.get("retorno_admin") or "")
+    if not admin_id:
+        raise HTTPException(status_code=400, detail="Nenhum perfil administrativo para retornar.")
+    admin = usuarios.obter_usuario(admin_id)
+    if not admin or admin.get("role") != "admin":
+        raise HTTPException(status_code=401, detail="Perfil administrativo indisponível.")
+    with _SESSOES_LOCK:
+        meta["user_id"] = admin_id
+        meta["retorno_admin"] = ""
+        meta["expira_em"] = _agora_ts() + _SESSAO_TTL_S
+    return {"ok": True, "usuario": _payload_usuario(admin, proprio=True, sessao=sessao)}
+
+
+@app.get("/api/usuarios/me")
+def usuario_me(
+    x_token: str | None = Header(default=None),
+    x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
+):
+    usuario = _validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
+    if not usuario:
+        raise HTTPException(status_code=401, detail="Faça login para acessar o perfil.")
+    return {"ok": True, "usuario": _payload_usuario(usuario, proprio=True, sessao=str(x_alfred_session or ""))}
+
+
+@app.post("/api/usuarios/me/perfil")
+def atualizar_meu_perfil(
+    req: PerfilUpdateRequest,
+    x_token: str | None = Header(default=None),
+    x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
+):
+    usuario = _exigir_login(_validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session))
+    nova_senha = (req.nova_senha or "").strip()
+    if nova_senha:
+        if not usuarios.verificar_senha(req.senha_atual or "", usuario):
+            raise HTTPException(status_code=400, detail="Senha atual incorreta.")
+    try:
+        atualizado = usuarios.atualizar_perfil(
+            str(usuario["id"]),
+            display_name=req.display_name,
+            bio=req.bio,
+            avatar=req.avatar,
+            nova_senha=nova_senha or None,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if req.display_name is not None:
+        try:
+            from personalidade import sincronizar_perfil_usuario
+            sincronizar_perfil_usuario(str(atualizado["id"]), str(atualizado.get("display_name") or ""))
+        except Exception:
+            pass
+    return {"ok": True, "usuario": _payload_usuario(atualizado, proprio=True, sessao=str(x_alfred_session or ""))}
+
+
+@app.post("/api/usuarios/me/token")
+def regenerar_meu_token(
+    x_token: str | None = Header(default=None),
+    x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
+):
+    usuario = _exigir_login(_validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session))
+    token = usuarios.regenerar_token(str(usuario["id"]))
+    return {"ok": True, "token": token}
+
+
+@app.get("/api/usuarios")
+def listar_usuarios_api(
+    x_token: str | None = Header(default=None),
+    x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
+):
+    usuario = _validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
+    _exigir_admin(usuario)
+    lista = [usuarios.dados_publicos(u) for u in usuarios.listar_usuarios(incluir_admin=False)]
+    return {"ok": True, "usuarios": [u for u in lista if u]}
+
+
+@app.post("/api/usuarios")
+def criar_usuario_api(
+    req: UsuarioCreateRequest,
+    x_token: str | None = Header(default=None),
+    x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
+):
+    usuario = _validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
+    _exigir_admin(usuario)
+    try:
+        criado = usuarios.criar_usuario(
+            req.username,
+            req.password,
+            req.display_name,
+            papel="user",
+            bio=req.bio,
+            avatar=req.avatar,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"ok": True, "usuario": usuarios.dados_publicos(criado)}
+
+
+@app.post("/api/usuarios/{user_id}/entrar")
+def trocar_perfil_admin(
+    user_id: str,
+    x_token: str | None = Header(default=None),
+    x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
+):
+    usuario = _validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
+    _exigir_admin(usuario)
+    alvo = usuarios.obter_usuario(user_id)
+    if not alvo:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+    if alvo.get("role") == "admin":
+        raise HTTPException(status_code=400, detail="Não é possível alternar para esta conta.")
+    admin_id = str(usuario.get("id") or "") if usuario else ""
+    sessao = _criar_sessao(str(alvo["id"]), retorno_admin=admin_id)
+    return {"ok": True, "session": sessao, "usuario": _payload_usuario(alvo, proprio=True, sessao=sessao)}
+
+
+@app.post("/api/usuarios/{user_id}/remover")
+def remover_usuario_api(
+    user_id: str,
+    x_token: str | None = Header(default=None),
+    x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
+):
+    usuario = _validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
+    _exigir_admin(usuario)
+    alvo = usuarios.obter_usuario(user_id)
+    if not alvo:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+    if alvo.get("role") == "admin":
+        raise HTTPException(status_code=400, detail="A conta administrativa não pode ser removida.")
+    if not usuarios.remover_usuario(user_id):
+        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+    with _SESSOES_LOCK:
+        for token, meta in list(SESSOES.items()):
+            if meta.get("user_id") == user_id or meta.get("retorno_admin") == user_id:
+                SESSOES.pop(token, None)
+    return {"ok": True}
 
 
 NO_CACHE_HEADERS = {
@@ -332,8 +697,9 @@ def icon_512():
 def health(
     x_token: str | None = Header(default=None),
     x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
 ):
-    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token)
+    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
     return {
         "status": "online",
         "agente": "ALFRED",
@@ -351,8 +717,9 @@ def health(
 def listar_ferramentas(
     x_token: str | None = Header(default=None),
     x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
 ):
-    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token)
+    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
     return {"ok": True, "total": len(TOOL_REGISTRY.names()), "ferramentas": TOOL_REGISTRY.all_descriptions()}
 
 
@@ -360,8 +727,9 @@ def listar_ferramentas(
 def obter_observabilidade(
     x_token: str | None = Header(default=None),
     x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
 ):
-    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token)
+    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
     instancia = getattr(mod_alfred, "_INSTANCIA_APP", None) if mod_alfred else None
     if instancia is not None and hasattr(instancia, "runtime"):
         snap = instancia.runtime.snapshot()
@@ -374,8 +742,9 @@ def obter_observabilidade(
 def estado_vivo(
     x_token: str | None = Header(default=None),
     x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
 ):
-    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token)
+    usuario = _validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
     instancia = getattr(mod_alfred, "_INSTANCIA_APP", None) if mod_alfred else None
     pc_ui_ativa = False
     if instancia is not None:
@@ -393,7 +762,7 @@ def estado_vivo(
 
     prazos = banco_alfred.db_listar_prazos()
     db_itens = banco_alfred.db_listar_aprendizados_ia(limite=200)
-    notas = ferramentas_alfred.carregar_anotacoes()
+    notas = _anotacoes_do_usuario(usuario)
     evento_pc = _ler_json_seguro(ESTADO_PC_FILE, {})
 
     return {
@@ -409,6 +778,7 @@ def estado_vivo(
             "anotacoes": len(notas),
         },
         "evento_pc": evento_pc,
+        "usuario": _payload_usuario(usuario, sessao=str(x_alfred_session or "")),
         "hora_host": datetime.now().strftime("%H:%M:%S"),
     }
 
@@ -419,11 +789,12 @@ def executar_comando(
     req: ComandoRequest,
     x_token: str | None = Header(default=None),
     x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
 ):
-    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token)
+    usuario = _validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
     _registrar_acao_live("CELULAR", "CHAT", req.mensagem[:120])
     try:
-        resposta = _chamar_responder_alfred(req.mensagem, timeout=req.timeout)
+        resposta = _chamar_responder_alfred(req.mensagem, timeout=req.timeout, usuario=usuario)
         return {"ok": True, "resposta": resposta}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -434,8 +805,9 @@ def atividade_alfred(
     req: AtividadeRequest,
     x_token: str | None = Header(default=None),
     x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
 ):
-    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token)
+    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
     from nucleo.status_alfred import classificar_solicitacao, detalhe_atividade, sequencia_atividade
     mensagem = (req.mensagem or "")[:500]
     return {
@@ -451,20 +823,21 @@ def executar_atalho(
     acao: str,
     x_token: str | None = Header(default=None),
     x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
 ):
-    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token)
+    usuario = _validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
     cmd = acao.strip().lower()
     _registrar_acao_live("CELULAR", "ATALHO", cmd.upper())
     instancia = getattr(mod_alfred, "_INSTANCIA_APP", None) if mod_alfred else None
     try:
         if cmd == "status":
-            resp = _chamar_responder_alfred("Relatório rápido de status do sistema e tarefas ativas.", timeout=35.0)
+            resp = _chamar_responder_alfred("Relatório rápido de status do sistema e tarefas ativas.", timeout=35.0, usuario=usuario)
             return {"ok": True, "resposta": resp}
         if cmd == "estudar":
             if instancia is not None and getattr(instancia, "motor", None):
                 instancia.motor.disparar_agora()
                 return {"ok": True, "resposta": "[PESQUISA AUTÔNOMA] Ciclo disparado no PC."}
-            resp = _chamar_responder_alfred("Faça uma pesquisa autônoma rápida sobre Python e salve resumo.", timeout=45.0)
+            resp = _chamar_responder_alfred("Faça uma pesquisa autônoma rápida sobre Python e salve resumo.", timeout=45.0, usuario=usuario)
             return {"ok": True, "resposta": resp}
         if cmd == "spotify":
             if os.name == "nt":
@@ -489,8 +862,9 @@ def executar_atalho(
 def listar_prazos(
     x_token: str | None = Header(default=None),
     x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
 ):
-    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token)
+    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
     return {"ok": True, "prazos": banco_alfred.db_listar_prazos()}
 
 
@@ -499,8 +873,9 @@ def criar_prazo(
     req: PrazoRequest,
     x_token: str | None = Header(default=None),
     x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
 ):
-    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token)
+    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
     _registrar_acao_live("CELULAR", "PRAZO", req.titulo)
     instancia = getattr(mod_alfred, "_INSTANCIA_APP", None) if mod_alfred else None
     if tempo_alfred is not None and hasattr(tempo_alfred, "registrar_pedido_com_prazo"):
@@ -535,8 +910,9 @@ def cancelar_prazo(
     prazo_id: int,
     x_token: str | None = Header(default=None),
     x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
 ):
-    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token)
+    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
     ok = banco_alfred.db_cancelar_prazo(prazo_id)
     return {"ok": ok, "mensagem": "Missão cancelada." if ok else "Missão não encontrada ou já finalizada."}
 
@@ -546,8 +922,9 @@ def concluir_prazo_manual(
     prazo_id: int,
     x_token: str | None = Header(default=None),
     x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
 ):
-    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token)
+    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
     ok = banco_alfred.db_concluir_prazo(prazo_id, resultado_final="Concluída manualmente pelo Criador.", no_prazo=True)
     return {"ok": ok, "mensagem": "Missão concluída." if ok else "Missão não encontrada."}
 
@@ -556,8 +933,9 @@ def concluir_prazo_manual(
 def status_multitarefa(
     x_token: str | None = Header(default=None),
     x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
 ):
-    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token)
+    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
     instancia = getattr(mod_alfred, "_INSTANCIA_APP", None) if mod_alfred else None
     if instancia is not None and hasattr(instancia, "orquestrador"):
         orq = instancia.orquestrador
@@ -577,8 +955,9 @@ def status_multitarefa(
 def listar_patches(
     x_token: str | None = Header(default=None),
     x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
 ):
-    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token)
+    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
     patches = []
     for db_file in (DB_MEMORIA, DB_PRINCIPAL):
         conn = _conectar(db_file)
@@ -600,8 +979,9 @@ def acao_patch(
     acao: str,
     x_token: str | None = Header(default=None),
     x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
 ):
-    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token)
+    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
     _registrar_acao_live("CELULAR", f"PATCH_{acao.upper()}", f"#{patch_id}")
     if acao == "aplicar":
         return ferramentas_alfred.implementar_sugestao_aceita(patch_id)
@@ -617,8 +997,9 @@ def consultar_database(
     categoria: str = Query(default="Todas"),
     x_token: str | None = Header(default=None),
     x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
 ):
-    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token)
+    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
     try:
         banco_alfred.db_sincronizar_aprendizados_legados(str(PASTA_BASE))
     except Exception:
@@ -632,8 +1013,9 @@ def inserir_database(
     req: DatabaseRegistroRequest,
     x_token: str | None = Header(default=None),
     x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
 ):
-    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token)
+    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
     _registrar_acao_live("CELULAR", "DB_INSERT", req.titulo)
     banco_alfred.inicializar_banco(str(DB_PRINCIPAL))
     banco_alfred.db_inserir_aprendizado_ia(
@@ -650,15 +1032,16 @@ def inserir_database(
 def obter_memoria(
     x_token: str | None = Header(default=None),
     x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
 ):
-    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token)
-    anotacoes = ferramentas_alfred.carregar_anotacoes()
-    if not anotacoes:
-        anotacoes = _ler_json_seguro(ARQUIVO_ANOTACOES_2, [])
-    pensamentos = ferramentas_alfred.carregar_pensamentos()
-    fatos = _ler_json_seguro(ARQUIVO_MEMORIA, [])
+    usuario = _validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
+    anotacoes = _anotacoes_do_usuario(usuario)
+    pensamentos = _pensamentos_do_usuario(usuario)
+    fatos = _fatos_do_usuario(usuario)
+    item_usuario = _payload_usuario(usuario)
     return {
         "ok": True,
+        "usuario_id": item_usuario.get("id") if item_usuario else None,
         "anotacoes": list(reversed(anotacoes[-30:])),
         "pensamentos": list(reversed(pensamentos[-30:])),
         "fatos": list(reversed(fatos[-25:])) if isinstance(fatos, list) else [],
@@ -670,21 +1053,18 @@ def criar_anotacao_remota(
     req: AnotacaoRequest,
     x_token: str | None = Header(default=None),
     x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
 ):
-    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token)
+    usuario = _validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
     _registrar_acao_live("CELULAR", "NOTA", req.titulo)
-    item = ferramentas_alfred.salvar_anotacao(req.titulo, req.conteudo, req.categoria)
-    if ARQUIVO_ANOTACOES_2.exists():
-        lista2 = _ler_json_seguro(ARQUIVO_ANOTACOES_2, [])
-        if isinstance(lista2, list):
-            lista2.append(item)
-            ARQUIVO_ANOTACOES_2.write_text(json.dumps(lista2, ensure_ascii=False, indent=2), encoding="utf-8")
-    instancia = getattr(mod_alfred, "_INSTANCIA_APP", None) if mod_alfred else None
-    if instancia is not None:
-        try:
-            instancia.after(0, instancia.atualizar_memoria_ui)
-        except Exception:
-            pass
+    item = _salvar_anotacao_do_usuario(usuario, req.titulo, req.conteudo, req.categoria)
+    if usuario is None:
+        instancia = getattr(mod_alfred, "_INSTANCIA_APP", None) if mod_alfred else None
+        if instancia is not None:
+            try:
+                instancia.after(0, instancia.atualizar_memoria_ui)
+            except Exception:
+                pass
     return {"ok": True, "item": item}
 
 
@@ -692,8 +1072,9 @@ def criar_anotacao_remota(
 def obter_notificacoes_e_logs(
     x_token: str | None = Header(default=None),
     x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
 ):
-    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token)
+    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
     notifs = banco_alfred.db_listar_notificacoes(limite=35)
     logs = ferramentas_alfred.carregar_log(40)
     return {"ok": True, "notificacoes": notifs, "logs": logs}
@@ -716,8 +1097,9 @@ def voice_chat(
     audio: UploadFile = File(...),
     x_token: str | None = Header(default=None),
     x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
 ):
-    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token)
+    usuario = _validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
     content_type = (audio.content_type or "").lower()
     if content_type and not (content_type.startswith("audio/") or "webm" in content_type):
         raise HTTPException(status_code=415, detail="Formato de áudio não suportado.")
@@ -732,7 +1114,7 @@ def voice_chat(
         if not texto:
             return {"ok": True, "texto": "", "resposta": "Não consegui identificar fala no áudio.", "audio_base64": ""}
         t0 = time.perf_counter()
-        resposta = _chamar_responder_alfred(texto, timeout=90.0)
+        resposta = _chamar_responder_alfred(texto, timeout=90.0, usuario=usuario)
         audio_out = engine.sintetizar_base64(resposta)
         return {
             "ok": True,
@@ -752,8 +1134,9 @@ def voice_chat(
 def status_voice_call(
     x_token: str | None = Header(default=None),
     x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
 ):
-    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token)
+    _validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
     return ferramentas_alfred.preparar_voice_call_sessao(canal="api_voice_call", idioma="pt-BR")
 
 if __name__ == "__main__":

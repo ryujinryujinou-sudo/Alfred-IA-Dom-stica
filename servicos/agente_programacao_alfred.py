@@ -6,6 +6,7 @@ import inspect
 import json
 import os
 import re
+import shutil
 import time
 import unicodedata
 import uuid
@@ -20,7 +21,6 @@ from codigo_studio_alfred import (
     executar_comando_terminal_detalhado,
     executar_testes,
     git_diff,
-    git_status,
 )
 from diagnostico_pc_alfred import (
     coletar_diagnostico_pc,
@@ -34,7 +34,7 @@ _DIRS_PROIBIDOS = {
     "backups", ".backups_alfred", ".ssh", ".gnupg", ".aws", ".config", ".local",
 }
 _DIRS_IGNORADOS_CONTEXTO = _DIRS_PROIBIDOS | {
-    ".mypy_cache", ".pytest_cache", "dist", "build", "dados", "logs", "payload",
+    ".mypy_cache", ".pytest_cache", "dist", "build", "dados", "logs", "payload", "anexos",
 }
 _SUFIXOS_SENSIVEIS = (".pem", ".key", ".p12", ".pfx", ".crt")
 _NOMES_SENSIVEIS = {
@@ -46,6 +46,11 @@ _EXTENSOES_CONTEXTO = {
     ".md", ".txt", ".sh", ".bash", ".css", ".html", ".htm", ".yml", ".yaml",
     ".toml", ".ini", ".cfg", ".sql", ".rs", ".go", ".c", ".h", ".cpp", ".java",
 }
+_EXTENSOES_TEXTO_ANEXO = _EXTENSOES_CONTEXTO | {".csv", ".xml", ".log", ".conf", ".properties", ".gitignore"}
+_EXTENSOES_IMAGEM_ANEXO = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".svg", ".tiff", ".tif", ".ico"}
+_EXTENSOES_VIDEO_ANEXO = {".mp4", ".mkv", ".webm", ".mov", ".avi", ".m4v", ".gifv"}
+_ANEXO_MAX_MB_PADRAO = 80
+_ANEXO_TEXTO_CHARS_PADRAO = 6000
 _PADROES_SEGREDO = (
     re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----"),
     re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
@@ -87,7 +92,10 @@ _PROMPT_SISTEMA = (
     "Responda em português do Brasil, de forma objetiva e técnica. "
     "Use o contexto fornecido para localizar símbolos e trechos reais; não invente arquivos ou APIs. "
     "Preserve o comportamento existente e faça mudanças mínimas e seguras. "
-    "Só proponha ações em arquivos relativos dentro do projeto informado. "
+    "A pasta do projeto informada no contexto já é a raiz ativa: use sempre caminhos relativos a ela, nunca caminhos absolutos. "
+    "Quando o projeto estiver vazio e o pedido for criar um app completo, crie os arquivos completos e executáveis de uma vez, "
+    "sem placeholders (até 8 ações por rodada; divida em mais rodadas apenas se necessário). "
+    "Para criar uma pasta vazia dentro do projeto, use uma ação comando com mkdir nome_da_pasta. "
     "Quando o pedido envolver execução no terminal ou diagnóstico do PC, use as ações de ferramenta do formato JSON. "
     + _FORMATO_JSON
 )
@@ -166,6 +174,417 @@ def _resolver_projeto(caminho: str | Path | None) -> tuple[bool, Path | str]:
     if not raiz.exists() or not raiz.is_dir():
         return False, f"pasta do projeto não encontrada: {raiz}"
     return True, raiz
+
+
+_RE_CRIACAO_INTENCAO = re.compile(
+    r"\b(?:cri(?:e|ar|a|asse|arem|ando)|ger(?:e|ar|a|asse|ando)|mont(?:e|ar|a|asse|ando)|"
+    r"faz(?:er|a|endo)?|faca|desenvolv(?:a|er|esse|endo)|constru(?:a|ir|isse|indo)|"
+    r"inici(?:e|ar|a|asse|ando)|comec(?:e|ar|a|asse|ando))\b"
+)
+_RE_PASTA_PROJETO = re.compile(r"\b(?:pasta|diretorio|folder|projeto)\b")
+_RE_CAMINHO_ASPAS = re.compile(r"""["'“”‘’]([^"'“”‘’\n]+)["'“”‘’]""")
+_RE_CAMINHO_ABSOLUTO = re.compile(r"""(?<![\w/])((?:~|/)[^\s"'“”‘’,;:!?()<>]+)""")
+_RE_CAMINHO_COMUM = re.compile(
+    r"""(?<![\w/])((?:Documentos|Downloads|Desktop|Área de Trabalho|Area de Trabalho|Projetos|Projects)(?:/[^\s"'“”‘’,;:!?()<>]*)?)""",
+    re.I,
+)
+_RE_PREPOSICAO_DESTINO = re.compile(
+    r"\b(?:em|dentro\s+de|no|na|para|pra|como|ate|chamad[ao]|nome)\s*(?:o\s+|a\s+|um\s+|uma\s+)?[\"'“”‘’]?$"
+)
+_RE_NOME_PASTA = (
+    re.compile(r"""\bchamad[ao]\s+["'“”‘’]?([^"'“”‘’\s,;:!?()]+)"""),
+    re.compile(r"""\bcom\s+(?:o\s+)?nome\s+["'“”‘’]?([^"'“”‘’\s,;:!?()]+)"""),
+    re.compile(r"""\bnomead[ao]\s+["'“”‘’]?([^"'“”‘’\s,;:!?()]+)"""),
+    re.compile(r"""\bpasta\s+["'“”‘’]?([^"'“”‘’\s,;:!?()]+)"""),
+)
+_NOMES_NAO_PASTA = {
+    "em", "no", "na", "para", "pra", "pro", "de", "do", "da", "com", "sem", "chamada",
+    "chamado", "dentro", "que", "e", "ou", "a", "o", "um", "uma", "desta", "desse",
+}
+_LINGUAGEM_POR_EXT = {
+    ".py": "python", ".pyw": "python", ".js": "javascript", ".mjs": "javascript",
+    ".cjs": "javascript", ".ts": "typescript", ".tsx": "tsx", ".jsx": "jsx",
+    ".json": "json", ".md": "markdown", ".txt": "text", ".sh": "bash", ".bash": "bash",
+    ".css": "css", ".html": "html", ".htm": "html", ".yml": "yaml", ".yaml": "yaml",
+    ".toml": "toml", ".ini": "ini", ".cfg": "ini", ".sql": "sql", ".rs": "rust",
+    ".go": "go", ".c": "c", ".h": "c", ".cpp": "cpp", ".java": "java", ".csv": "csv",
+    ".xml": "xml",
+}
+
+
+def _candidatos_caminho_pedido(prompt: str) -> list[str]:
+    texto = str(prompt or "")
+    achados: list[tuple[int, str]] = []
+
+    def _adicionar(inicio: int, bruto: str) -> None:
+        token = str(bruto or "").strip().rstrip(".,;:!?)]}")
+        if not token or token in {"~", "/"} or token.startswith("//") or "://" in token:
+            return
+        if not (token.startswith("~") or token.startswith("/") or re.match(
+            r"^(?:Documentos|Downloads|Desktop|Área de Trabalho|Area de Trabalho|Projetos|Projects)(?:/|$)",
+            token,
+            flags=re.I,
+        )):
+            return
+        # Só considera caminho usado como destino explícito de criação.
+        antes = _norm(texto[max(0, inicio - 70):inicio])
+        if not _RE_PREPOSICAO_DESTINO.search(antes):
+            return
+        for pos, existente in achados:
+            if existente.rstrip("/") == token.rstrip("/") and abs(pos - inicio) <= 4:
+                return
+        achados.append((inicio, token))
+
+    for m in _RE_CAMINHO_ASPAS.finditer(texto):
+        _adicionar(m.start(1), m.group(1))
+    for m in _RE_CAMINHO_ABSOLUTO.finditer(texto):
+        _adicionar(m.start(1), m.group(1))
+    for m in _RE_CAMINHO_COMUM.finditer(texto):
+        _adicionar(m.start(1), m.group(1))
+    achados.sort(key=lambda item: item[0])
+    return [token for _pos, token in achados]
+
+
+def _extrair_nome_pasta_pedido(prompt: str) -> str:
+    texto = str(prompt or "")
+    for padrao in _RE_NOME_PASTA:
+        for m in padrao.finditer(texto):
+            bruto = str(m.group(1) or "").strip().rstrip(".,;:!?")
+            if not bruto:
+                continue
+            norm = _norm(bruto)
+            if norm in _NOMES_NAO_PASTA:
+                continue
+            if re.search(r"[\\/]", bruto) or bruto in {".", ".."}:
+                continue
+            if len(bruto) > 80:
+                continue
+            if re.fullmatch(r"[\w .\-]+", bruto, flags=re.UNICODE):
+                return bruto.strip()
+    return ""
+
+
+def _nome_pasta_seguro(nome: str) -> bool:
+    texto = str(nome or "").strip()
+    if not texto or texto in {".", ".."} or texto.startswith("."):
+        return False
+    if re.search(r"[\\/]", texto):
+        return False
+    return bool(re.fullmatch(r"[\w .\-]+", texto, flags=re.UNICODE))
+
+
+def preparar_projeto_para_pedido(prompt: str, projeto_atual: str | Path | None) -> dict[str, Any]:
+    """Prepara uma pasta/projeto permitido solicitado explicitamente fora da raiz atual.
+
+    Retorna ok=False somente quando há um destino explícito bloqueado/inválido; pedidos
+    normais dentro do projeto atual retornam ok=True com mudou=False.
+    """
+    texto = str(prompt or "")
+    norm = _norm(texto)
+    resultado_base = {
+        "ok": True, "mudou": False, "criado": False, "atual": False,
+        "projeto": str(Path(projeto_atual).expanduser()) if projeto_atual else "",
+        "alvo": "", "erro": "",
+    }
+    if not texto.strip():
+        return resultado_base
+    if not _RE_CRIACAO_INTENCAO.search(norm) or not _RE_PASTA_PROJETO.search(norm):
+        return resultado_base
+    caminhos = _candidatos_caminho_pedido(texto)
+    if not caminhos:
+        return resultado_base
+    nome_extra = _extrair_nome_pasta_pedido(texto)
+    if nome_extra and not _nome_pasta_seguro(nome_extra):
+        return {
+            **resultado_base,
+            "ok": False,
+            "erro": f"nome de pasta inválido ou sensível bloqueado pela política de segurança: {nome_extra}",
+        }
+
+    bruto = caminhos[0]
+    try:
+        p = Path(bruto).expanduser()
+        if not p.is_absolute():
+            p = Path("~").expanduser() / p
+        alvo = p.resolve(strict=False)
+    except Exception as exc:
+        return {**resultado_base, "ok": False, "erro": f"pasta inválida no pedido: {exc}"}
+
+    raizes = []
+    try:
+        raizes = [Path(r).resolve() for r in fa._raizes_escrita_permitidas()]
+    except Exception:
+        raizes = []
+    if not raizes:
+        return {**resultado_base, "ok": False, "erro": "nenhuma raiz de escrita permitida configurada"}
+
+    # Quando o caminho aponta uma raiz ampla (ex.: ~/Documentos), usa o nome informado.
+    raiz_ampla = any(alvo == r for r in raizes) or alvo == getattr(fa, "_RAIZ_USUARIO", Path.home())
+    if raiz_ampla:
+        if not nome_extra:
+            return {
+                **resultado_base,
+                "ok": False,
+                "erro": f"informe o nome da nova pasta dentro de {alvo}",
+            }
+        alvo = (alvo / nome_extra).resolve(strict=False)
+    elif nome_extra and alvo.exists() and alvo.is_dir() and nome_extra.lower() != alvo.name.lower():
+        # "crie uma pasta em ~/Documentos existente chamada teste" -> cria subpasta.
+        alvo = (alvo / nome_extra).resolve(strict=False)
+    elif nome_extra and not alvo.exists() and nome_extra.lower() != alvo.name.lower():
+        # Caminho direto sem o nome final: mantém o caminho explícito do usuário.
+        pass
+
+    try:
+        atual = Path(str(projeto_atual or "")).expanduser().resolve(strict=False) if projeto_atual else None
+    except Exception:
+        atual = None
+    if atual is not None:
+        try:
+            alvo.relative_to(atual)
+            if alvo == atual:
+                return {**resultado_base, "ok": True, "atual": True, "alvo": str(alvo), "projeto": str(atual)}
+            return {**resultado_base, "ok": True, "mudou": False, "alvo": str(alvo)}
+        except ValueError:
+            pass
+
+    raiz_mae = None
+    for r in raizes:
+        try:
+            alvo.relative_to(r)
+            raiz_mae = r
+            break
+        except ValueError:
+            continue
+    if raiz_mae is None:
+        return {
+            **resultado_base,
+            "ok": False,
+            "alvo": str(alvo),
+            "erro": f"pasta fora das áreas de escrita permitidas pela política de segurança: {alvo}",
+        }
+    rel_parts = alvo.relative_to(raiz_mae).parts
+    if not rel_parts:
+        return {**resultado_base, "ok": False, "alvo": str(alvo), "erro": f"selecione uma pasta específica, não {alvo}"}
+    if any(parte.startswith(".") for parte in rel_parts):
+        return {
+            **resultado_base,
+            "ok": False,
+            "alvo": str(alvo),
+            "erro": f"pasta oculta ou sensível bloqueada pela política de segurança: {alvo}",
+        }
+    try:
+        if fa._parte_bloqueada(alvo) or _nome_sensivel(PurePosixPath(*rel_parts)):
+            return {
+                **resultado_base,
+                "ok": False,
+                "alvo": str(alvo),
+                "erro": f"pasta sensível bloqueada pela política de segurança: {alvo}",
+            }
+    except Exception:
+        pass
+    if alvo.exists() and not alvo.is_dir():
+        return {**resultado_base, "ok": False, "alvo": str(alvo), "erro": f"o caminho informado é um arquivo, não uma pasta: {alvo}"}
+
+    criado = False
+    try:
+        if not alvo.exists():
+            alvo.mkdir(parents=True, exist_ok=True)
+            criado = True
+        alvo_real = alvo.resolve()
+        alvo_real.relative_to(raiz_mae.resolve())
+    except Exception as exc:
+        return {**resultado_base, "ok": False, "alvo": str(alvo), "erro": f"não foi possível preparar a pasta {alvo}: {exc}"}
+    return {
+        "ok": True,
+        "mudou": True,
+        "criado": criado,
+        "atual": False,
+        "projeto": str(alvo_real),
+        "alvo": str(alvo_real),
+        "erro": "",
+    }
+
+
+def _tamanho_legivel(tamanho: int) -> str:
+    valor = float(max(0, int(tamanho or 0)))
+    for unidade in ("B", "KB", "MB", "GB"):
+        if valor < 1024 or unidade == "GB":
+            return f"{int(valor)} B" if unidade == "B" else f"{valor:.1f} {unidade}"
+        valor /= 1024.0
+    return f"{valor:.1f} GB"
+
+
+def _categoria_anexo(caminho: Path) -> str:
+    ext = caminho.suffix.lower()
+    if ext in _EXTENSOES_IMAGEM_ANEXO:
+        return "imagem/gif"
+    if ext in _EXTENSOES_VIDEO_ANEXO:
+        return "vídeo"
+    if ext in _EXTENSOES_TEXTO_ANEXO:
+        if ext in {
+            ".py", ".pyw", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".sh", ".bash",
+            ".css", ".html", ".htm", ".sql", ".rs", ".go", ".c", ".h", ".cpp", ".java",
+            ".json", ".yml", ".yaml", ".toml", ".ini", ".cfg",
+        }:
+            return "código"
+        return "texto"
+    return "arquivo"
+
+
+def preparar_anexos_chat(
+    projeto: str | Path,
+    caminhos: list[str] | tuple[str, ...],
+    max_chars: int | None = None,
+) -> dict[str, Any]:
+    """Valida anexos do Code Chat: textos entram no prompt; mídias viram assets em anexos/."""
+    ok, raiz = _resolver_projeto(projeto)
+    if not ok:
+        return {"ok": False, "erro": str(raiz), "prompt": "", "anexos": [], "erros": [str(raiz)]}
+    raiz = Path(raiz)
+    try:
+        max_mb = int(os.environ.get("ALFRED_CODE_ANEXO_MAX_MB", str(_ANEXO_MAX_MB_PADRAO)) or _ANEXO_MAX_MB_PADRAO)
+    except Exception:
+        max_mb = _ANEXO_MAX_MB_PADRAO
+    max_bytes = max(1, max_mb) * 1024 * 1024
+    try:
+        limite_chars = int(max_chars if max_chars is not None else (
+            os.environ.get("ALFRED_CODE_ANEXO_TEXTO_CHARS", str(_ANEXO_TEXTO_CHARS_PADRAO))
+            or _ANEXO_TEXTO_CHARS_PADRAO
+        ))
+    except Exception:
+        limite_chars = _ANEXO_TEXTO_CHARS_PADRAO
+    restante_chars = max(500, limite_chars)
+
+    anexos: list[dict[str, Any]] = []
+    erros: list[str] = []
+    blocos: list[str] = []
+    tem_midia = False
+    vistos: set[str] = set()
+
+    for bruto in caminhos or []:
+        texto_bruto = str(bruto or "").strip()
+        if not texto_bruto:
+            continue
+        try:
+            origem = Path(texto_bruto).expanduser().resolve()
+        except Exception as exc:
+            erros.append(f"{texto_bruto}: caminho inválido ({exc})")
+            continue
+        chave = str(origem)
+        if chave in vistos:
+            continue
+        vistos.add(chave)
+        if not origem.exists() or not origem.is_file():
+            erros.append(f"{origem.name or origem}: arquivo não encontrado")
+            continue
+        try:
+            if _nome_sensivel(PurePosixPath(origem.name)) or fa._parte_bloqueada(origem):
+                erros.append(f"{origem.name}: arquivo sensível bloqueado pela política de segurança")
+                continue
+        except Exception:
+            pass
+        try:
+            tamanho = origem.stat().st_size
+        except Exception as exc:
+            erros.append(f"{origem.name}: não foi possível ler o tamanho ({exc})")
+            continue
+        if tamanho > max_bytes:
+            erros.append(f"{origem.name}: excede o limite de {max_mb} MB")
+            continue
+        categoria = _categoria_anexo(origem)
+        ext = origem.suffix.lower()
+        eh_texto = ext in _EXTENSOES_TEXTO_ANEXO or ext == ".gitignore"
+        conteudo_texto = ""
+        if eh_texto:
+            try:
+                with origem.open("rb") as fh:
+                    amostra = fh.read(min(tamanho, 160_000))
+                if b"\x00" in amostra[:4096]:
+                    eh_texto = False
+                else:
+                    conteudo_texto = amostra.decode("utf-8", errors="replace")
+            except Exception as exc:
+                erros.append(f"{origem.name}: falha ao ler texto ({exc})")
+                continue
+        if eh_texto:
+            truncado = False
+            if len(conteudo_texto) > restante_chars:
+                conteudo_texto = conteudo_texto[:restante_chars]
+                truncado = True
+                restante_chars = 0
+            else:
+                restante_chars = max(0, restante_chars - len(conteudo_texto))
+            anexos.append({
+                "nome": origem.name,
+                "origem": str(origem),
+                "categoria": categoria,
+                "tamanho": tamanho,
+                "caminho": "",
+                "texto_incluido": True,
+            })
+            lang = _LINGUAGEM_POR_EXT.get(ext, "")
+            nota = " [trecho truncado por limite de contexto]" if truncado else ""
+            blocos.append(
+                f"- {origem.name} [{categoria}, {_tamanho_legivel(tamanho)}] -> conteúdo{nota}:\n"
+                f"```{lang}\n{conteudo_texto.rstrip()}\n```"
+            )
+            continue
+
+        # Mídia/binário: copia para <projeto>/anexos sem sobrescrever arquivos existentes.
+        try:
+            try:
+                rel_ja = origem.relative_to(raiz).as_posix()
+                caminho_rel = rel_ja
+                copiado = False
+            except ValueError:
+                destino_dir = raiz / "anexos"
+                if _nome_sensivel(PurePosixPath("anexos")):
+                    raise RuntimeError("pasta de anexos bloqueada")
+                destino_dir.mkdir(parents=True, exist_ok=True)
+                nome_seguro = re.sub(r"[^\w.\- ]+", "_", origem.name, flags=re.UNICODE).strip() or "anexo"
+                nome_seguro = nome_seguro.lstrip(".") or "anexo"
+                destino = destino_dir / nome_seguro
+                stem, sufixo = destino.stem, destino.suffix
+                contador = 1
+                while destino.exists():
+                    destino = destino_dir / f"{stem}_{contador}{sufixo}"
+                    contador += 1
+                shutil.copy2(origem, destino)
+                caminho_rel = destino.relative_to(raiz).as_posix()
+                copiado = True
+            tem_midia = True
+            anexos.append({
+                "nome": origem.name,
+                "origem": str(origem),
+                "categoria": categoria,
+                "tamanho": tamanho,
+                "caminho": caminho_rel,
+                "texto_incluido": False,
+                "copiado": copiado,
+            })
+            blocos.append(
+                f"- {origem.name} [{categoria}, {_tamanho_legivel(tamanho)}] -> salvo no projeto em `{caminho_rel}`"
+            )
+        except Exception as exc:
+            erros.append(f"{origem.name}: falha ao preparar anexo ({exc})")
+
+    prompt_bloco = ""
+    if blocos:
+        cabecalho = ["--- ARQUIVOS ANEXADOS PELO USUÁRIO ---", *blocos]
+        if tem_midia:
+            cabecalho.append(
+                "Observação: mídias foram salvas como assets do projeto, mas o modelo de código local "
+                "não analisa o conteúdo visual/áudio; não invente descrições."
+            )
+        prompt_bloco = "\n".join(cabecalho)
+    return {
+        "ok": bool(anexos) or not erros,
+        "erro": "; ".join(erros) if erros and not anexos else "",
+        "prompt": prompt_bloco,
+        "anexos": anexos,
+        "erros": erros,
+    }
 
 
 def _nome_sensivel(rel: PurePosixPath) -> bool:
@@ -402,6 +821,7 @@ class SessaoProgramacao:
         self.historico: list[dict[str, str]] = []
         self.checkpoints: list[dict[str, Any]] = []
         self._indice_pronto = False
+        self._on_stream_parcial: Callable[[int], Any] | None = None
 
     @property
     def tem_checkpoint(self) -> bool:
@@ -423,6 +843,7 @@ class SessaoProgramacao:
         if isinstance(stream, str) or (isinstance(stream, dict) and "message" in stream):
             return _chunk_texto(stream)
         partes: list[str] = []
+        total_chars = 0
         try:
             for parte in stream:
                 if _cancelado(cancelar):
@@ -430,6 +851,12 @@ class SessaoProgramacao:
                 pedaco = _chunk_texto(parte)
                 if pedaco:
                     partes.append(pedaco)
+                    total_chars += len(pedaco)
+                    if self._on_stream_parcial is not None:
+                        try:
+                            self._on_stream_parcial(total_chars)
+                        except Exception:
+                            pass
         finally:
             fechar = getattr(stream, "close", None)
             if callable(fechar):
@@ -518,13 +945,34 @@ class SessaoProgramacao:
         achados.sort(key=lambda item: (-item[0], len(item[1])))
         return [(rel, 3) for _score, rel in achados[:limite]]
 
+    def _tem_arquivos_no_projeto(self) -> bool:
+        try:
+            for _base, dirs, arquivos in os.walk(self.raiz, followlinks=False):
+                dirs[:] = sorted(d for d in dirs if d not in _DIRS_IGNORADOS_CONTEXTO and not d.startswith("."))
+                if any(not nome.startswith(".") for nome in arquivos):
+                    return True
+        except Exception:
+            return True
+        return False
+
     def construir_contexto(
         self,
         prompt: str,
         arquivo_atual: str | None = None,
         conteudo_atual: str | None = None,
         incluir_diff_git: bool = False,
+        incluir_diff: bool | None = None,
     ) -> str:
+        if incluir_diff is not None:
+            incluir_diff_git = bool(incluir_diff)
+        if not self._tem_arquivos_no_projeto():
+            return (
+                f"Projeto: {self.raiz.name} ({self.raiz})\n"
+                "Estado: projeto novo/vazio (nenhum arquivo de código existente).\n"
+                "Crie os arquivos completos diretamente na raiz do projeto usando caminhos relativos. "
+                "Se o pedido mencionar uma subpasta, use esse caminho relativo no campo 'caminho'. "
+                "Não peça permissão e não recuse criar arquivos: esta pasta é a raiz ativa do projeto."
+            )
         self._garantir_indice()
         tokens = _tokens_relevantes(prompt)
         prioridades: dict[str, int] = {}
@@ -535,6 +983,11 @@ class SessaoProgramacao:
             if rel_valido and prioridade < prioridades.get(rel_valido, 99):
                 prioridades[rel_valido] = prioridade
 
+        diag: dict[str, Any] = {}
+        try:
+            diag = diagnosticar_projeto(self.raiz)
+        except Exception:
+            diag = {}
         for mencao in re.findall(r"(?:[\w./-]+/)?[\w.-]+\.(?:py|pyw|js|mjs|cjs|ts|tsx|jsx|json|md|txt|sh|bash|css|html|yml|yaml|toml|ini|cfg|sql|rs|go|c|h|cpp|java)", str(prompt or ""), flags=re.I):
             _adicionar(mencao.strip("./"), 0)
         alvo_atual = arquivo_atual or self.arquivo_atual
@@ -555,34 +1008,28 @@ class SessaoProgramacao:
                     if len(pistas) < 6:
                         pistas.append(f"{hit['caminho']}:{hit['linha']} [{hit['tipo']}] {hit['trecho']}")
                 break
-        try:
-            git = git_status(self.raiz)
-            if git.get("ok"):
-                for item in (git.get("arquivos") or [])[:4]:
+        git_info = diag.get("git") if isinstance(diag, dict) else {}
+        if isinstance(git_info, dict) and git_info.get("ok"):
+            for item in (git_info.get("arquivos") or [])[:4]:
+                if isinstance(item, dict):
                     _adicionar(item.get("caminho", ""), 2)
-        except Exception:
-            pass
         for rel, prioridade in self._candidatos_por_nome(tokens):
             if prioridade < prioridades.get(rel, 99):
                 prioridades[rel] = prioridade
 
         partes: list[str] = [f"Projeto: {self.raiz.name} ({self.raiz})"]
-        try:
-            diag = diagnosticar_projeto(self.raiz)
-            if diag.get("ok"):
-                linguagens = ", ".join(f"{k}:{v}" for k, v in (diag.get("linguagens") or {}).items())
-                partes.append(f"Linguagens: {linguagens or 'não detectadas'}")
-                partes.append(f"Arquivos de teste detectados: {diag.get('total_testes', 0)}")
-                gerenciadores = ", ".join(diag.get("gerenciadores") or []) or "nenhum"
-                partes.append(f"Gerenciadores: {gerenciadores}")
-                git_info = diag.get("git") or {}
-                if git_info.get("ok"):
-                    partes.append(
-                        f"Git: branch {git_info.get('branch') or 'HEAD'} // "
-                        f"{git_info.get('total_alteracoes', 0)} alteração(ões)"
-                    )
-        except Exception:
-            pass
+        if isinstance(diag, dict) and diag.get("ok"):
+            linguagens = ", ".join(f"{k}:{v}" for k, v in (diag.get("linguagens") or {}).items())
+            partes.append(f"Linguagens: {linguagens or 'não detectadas'}")
+            partes.append(f"Arquivos de teste detectados: {diag.get('total_testes', 0)}")
+            gerenciadores = ", ".join(diag.get("gerenciadores") or []) or "nenhum"
+            partes.append(f"Gerenciadores: {gerenciadores}")
+            git_info = diag.get("git") or {}
+            if git_info.get("ok"):
+                partes.append(
+                    f"Git: branch {git_info.get('branch') or 'HEAD'} // "
+                    f"{git_info.get('total_alteracoes', 0)} alteração(ões)"
+                )
         if rel_atual:
             partes.append(f"Arquivo aberto no editor: {rel_atual}")
         if pistas:
@@ -1086,8 +1533,7 @@ class SessaoProgramacao:
             contexto,
             "--- PEDIDO DO USUÁRIO ---",
             prompt,
-            "--- FORMATO DE RESPOSTA ---",
-            _FORMATO_JSON,
+            "Responda SOMENTE com o objeto JSON definido no prompt de sistema.",
         ]
         return "\n".join(partes)
 
@@ -1162,7 +1608,7 @@ class SessaoProgramacao:
         executar_testes_agora: bool | None = None,
         max_rodadas: int | None = None,
     ) -> dict[str, Any]:
-        texto_prompt = " ".join(str(prompt or "").split()).strip()
+        texto_prompt = str(prompt or "").strip()
         if not texto_prompt:
             return {"ok": False, "erro": "Prompt vazio.", "resposta": "Digite um pedido de programação.", "arquivos_alterados": []}
         if arquivo_atual:
@@ -1268,6 +1714,7 @@ class SessaoProgramacao:
             for tentativa in range(max_tentativas):
                 if _cancelado(cancelar):
                     raise PedidoCancelado("Pedido cancelado.")
+                erro = ""
                 if tentativa == 0:
                     _emitir(on_evento, "status", texto="Alfred está pensando...")
                 else:
@@ -1276,7 +1723,19 @@ class SessaoProgramacao:
                         "status",
                         texto=f"Alfred está corrigindo o código (rodada {tentativa}/{max_tentativas - 1})...",
                     )
-                bruto = self._chamar_modelo(mensagens, cancelar)
+                avisou_stream = {"feito": False}
+
+                def _on_stream(_total: int) -> None:
+                    if avisou_stream["feito"]:
+                        return
+                    avisou_stream["feito"] = True
+                    _emitir(on_evento, "status", texto="Alfred está digitando código...")
+
+                self._on_stream_parcial = _on_stream
+                try:
+                    bruto = self._chamar_modelo(mensagens, cancelar)
+                finally:
+                    self._on_stream_parcial = None
                 ultimo_bruto = bruto
                 rodadas_executadas += 1
                 interpretado = _interpretar_resposta(bruto, permitir_edicao)
@@ -1289,6 +1748,17 @@ class SessaoProgramacao:
                         break
                     erro = "O modelo não retornou JSON válido com ações."
                     resposta_modelo = bruto.strip()[:1200]
+                    if tentativa + 1 < max_tentativas:
+                        mensagens.append({"role": "assistant", "content": bruto[:2500]})
+                        mensagens.append({
+                            "role": "user",
+                            "content": (
+                                "Sua resposta anterior não era um objeto JSON válido ou veio com texto fora do JSON. "
+                                "Não explique fora do JSON: retorne SOMENTE um único objeto JSON válido seguindo o formato do sistema."
+                            ),
+                        })
+                        _emitir(on_evento, "status", texto="Alfred está ajustando o formato da resposta...")
+                        continue
                     ok = False
                     break
                 resposta_modelo = interpretado["resposta"] or resposta_modelo

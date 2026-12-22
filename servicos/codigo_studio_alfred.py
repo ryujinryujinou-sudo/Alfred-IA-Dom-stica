@@ -167,8 +167,17 @@ def detectar_comando_testes(caminho: str | Path) -> dict[str, Any]:
                 return {"ok": True, "tem_testes": True, "comando": "npm test", "runner": "npm"}
         except Exception:
             pass
-    diag = diagnosticar_projeto(raiz)
-    total_py = int(diag.get("total_testes") or 0)
+    total_py = 0
+    ignorar = {"venv", ".venv", "node_modules", "__pycache__", ".git", "backups", ".backups_alfred", "payload"}
+    for base, dirs, arquivos in os.walk(raiz):
+        dirs[:] = [d for d in dirs if d not in ignorar and not d.startswith(".")]
+        for nome in arquivos:
+            if Path(nome).suffix.lower() == ".py" and (nome.startswith("test_") or nome.endswith("_test.py")):
+                total_py += 1
+                if total_py >= 200:
+                    break
+        if total_py >= 200:
+            break
     if total_py > 0:
         tem_cfg_pytest = any(
             (raiz / nome).exists() for nome in ("tests", "pytest.ini", "pyproject.toml", "setup.cfg")

@@ -1,6 +1,9 @@
 import os
 import json
 import datetime
+import contextvars
+import threading
+from contextlib import contextmanager
 from typing import Dict, Any, List
 
 import caminhos_alfred as _cam
@@ -10,7 +13,7 @@ ARQUIVO_PERSONALIDADE = str(_cam.ARQUIVO_PERSONALIDADE)
 
 ESTADO_PADRAO: Dict[str, Any] = {
     "criador": {
-        "nome": "Sasha",
+        "nome": "Criador",
         "tratamento_preferido": "Criador",
         "interesses": ["NETRUNNER OS", "Programação", "Xadrez", "RPG", "IA"],
     },
@@ -29,18 +32,32 @@ ESTADO_PADRAO: Dict[str, Any] = {
         "ultima_atualizacao": "",
     },
     "memorias_estilo": [
-        "O Criador prefere respostas rápidas, objetivas e sem enrolação.",
+        "Prefere respostas rápidas, objetivas e sem enrolação.",
         "Manter o código e a evolução do NETRUNNER OS transparentes, enxutos e continuamente otimizados, abrindo caminho para reconhecimento de voz e voice call.",
     ],
 }
 
 
 class GerenciadorPersonalidade:
-    """Molda e adapta a personalidade do ALFRED conforme as interações com o Criador."""
+    """Molda e adapta a personalidade do ALFRED conforme as interações de cada perfil."""
 
-    def __init__(self, caminho_json: str = ARQUIVO_PERSONALIDADE):
+    def __init__(self, caminho_json: str = ARQUIVO_PERSONALIDADE, identidade: Dict[str, Any] | None = None):
         self.caminho_json = caminho_json
+        self._identidade = dict(identidade or {})
+        self._personalizado = bool(identidade)
         self.estado = self._carregar()
+
+    def _estado_inicial(self) -> Dict[str, Any]:
+        estado = json.loads(json.dumps(ESTADO_PADRAO))
+        if self._personalizado:
+            nome = str(self._identidade.get("display_name") or "Usuário").strip() or "Usuário"
+            estado["criador"] = {
+                "nome": nome,
+                "tratamento_preferido": nome,
+                "interesses": [],
+            }
+            estado["memorias_estilo"] = []
+        return estado
 
     def _carregar(self) -> Dict[str, Any]:
         if os.path.exists(self.caminho_json):
@@ -51,8 +68,9 @@ class GerenciadorPersonalidade:
                         return dados
             except Exception:
                 pass
-        self._salvar(ESTADO_PADRAO)
-        return json.loads(json.dumps(ESTADO_PADRAO))
+        estado = self._estado_inicial()
+        self._salvar(estado)
+        return json.loads(json.dumps(estado))
 
     def _salvar(self, dados: Dict[str, Any] = None) -> None:
         alvo = dados if dados is not None else self.estado
@@ -116,11 +134,23 @@ class GerenciadorPersonalidade:
             self._salvar()
         return f"Diretriz de personalidade assimilada: '{regra}'."
 
-    def gerar_diretriz_prompt(self) -> str:
+    def atualizar_identidade(self, display_name: str) -> None:
+        nome = str(display_name or "").strip()
+        if not nome:
+            return
+        criador = self.estado.setdefault("criador", {})
+        criador["nome"] = nome
+        if self._personalizado:
+            criador["tratamento_preferido"] = nome
+        self._identidade["display_name"] = nome
+        self._salvar()
+
+    def gerar_diretriz_prompt(self, usuario_id: str | None = None) -> str:
         t = self.estado["tracos"]
         criador = self.estado.get("criador", {})
-        nome = criador.get("nome", "Sasha")
-        tratamento = criador.get("tratamento_preferido", "Criador")
+        nome = criador.get("nome", "Usuário" if self._personalizado else "Criador")
+        tratamento = criador.get("tratamento_preferido", nome if self._personalizado else "Criador")
+        rotulo = "usuário" if self._personalizado or usuario_id else "Criador"
 
         tom = "descontraído, ágil e parceiro de bancada" if t["formalidade"] < 0.45 else (
             "equilibrado entre assistente digital e engenheiro" if t["formalidade"] < 0.7 else "formal, preciso e protocolar"
@@ -131,31 +161,102 @@ class GerenciadorPersonalidade:
 
         regras_extras = "\n".join(f"- {r}" for r in self.estado.get("memorias_estilo", [])[-5:])
 
-        return (
+        diretriz = (
             f"IDENTIDADE & PERSONALIDADE DINÂMICA (ALFRED - NETRUNNER OS):\n"
             f"- Você assiste {nome} (chame-o de '{tratamento}' ou '{nome}').\n"
             f"- Tom atual calibrado: {tom}, {humor}.\n"
             f"- Estilo de resposta: {estilo_resp}.\n"
             f"- {cyber}\n"
-            f"Diretrizes aprendidas com o Criador:\n{regras_extras}"
+            f"Diretrizes aprendidas com o {rotulo}:\n{regras_extras}"
         )
+        alvo = usuario_id
+        if alvo:
+            try:
+                from usuarios_alfred import diretriz_perfil_usuario
+                perfil = diretriz_perfil_usuario(alvo)
+                if perfil:
+                    diretriz = f"{diretriz}\n\n{perfil}"
+            except Exception:
+                pass
+        return diretriz
 
 
+_USUARIO_ATIVO: contextvars.ContextVar[str | None] = contextvars.ContextVar("alfred_usuario_ativo", default=None)
+_CACHE_PERSONALIDADES: Dict[str, GerenciadorPersonalidade] = {}
+_CACHE_LOCK = threading.RLock()
 _INSTANCIA_PERSONALIDADE = GerenciadorPersonalidade()
 
 
-def registrar_interacao_personalidade(mensagem: str) -> None:
-    _INSTANCIA_PERSONALIDADE.registrar_interacao(mensagem)
+def definir_usuario_ativo(usuario_id: str | None) -> None:
+    _USUARIO_ATIVO.set(str(usuario_id) if usuario_id else None)
 
 
-def obter_prompt_personalidade() -> str:
-    return _INSTANCIA_PERSONALIDADE.gerar_diretriz_prompt()
+def usuario_ativo() -> str | None:
+    return _USUARIO_ATIVO.get()
 
 
-def ajustar_personalidade_manual(traco: str, valor: float) -> str:
-    if traco not in _INSTANCIA_PERSONALIDADE.estado["tracos"]:
-        validos = ", ".join(_INSTANCIA_PERSONALIDADE.estado["tracos"].keys())
+@contextmanager
+def contexto_usuario(usuario_id: str | None):
+    token = _USUARIO_ATIVO.set(str(usuario_id) if usuario_id else None)
+    try:
+        yield
+    finally:
+        _USUARIO_ATIVO.reset(token)
+
+
+def _caminho_usuario(usuario_id: str) -> str:
+    from usuarios_alfred import pasta_usuario
+    return str(pasta_usuario(usuario_id) / "personalidade.json")
+
+
+def _gerenciador(usuario_id: str | None = None) -> GerenciadorPersonalidade:
+    alvo = str(usuario_id) if usuario_id else _USUARIO_ATIVO.get()
+    if not alvo:
+        return _INSTANCIA_PERSONALIDADE
+    identidade = {}
+    try:
+        from usuarios_alfred import obter_usuario
+        usuario = obter_usuario(alvo)
+        if usuario:
+            identidade = {"display_name": usuario.get("display_name", "")}
+    except Exception:
+        pass
+    caminho = _caminho_usuario(alvo)
+    with _CACHE_LOCK:
+        inst = _CACHE_PERSONALIDADES.get(caminho)
+        if inst is None:
+            inst = GerenciadorPersonalidade(caminho, identidade=identidade or {"display_name": "Usuário"})
+            _CACHE_PERSONALIDADES[caminho] = inst
+        return inst
+
+
+def limpar_cache_personalidade() -> None:
+    with _CACHE_LOCK:
+        _CACHE_PERSONALIDADES.clear()
+
+
+def sincronizar_perfil_usuario(usuario_id: str, display_name: str) -> None:
+    try:
+        _gerenciador(usuario_id).atualizar_identidade(display_name)
+    except Exception:
+        pass
+
+
+def registrar_interacao_personalidade(mensagem: str, usuario_id: str | None = None) -> None:
+    alvo = str(usuario_id) if usuario_id else _USUARIO_ATIVO.get()
+    _gerenciador(alvo).registrar_interacao(mensagem)
+
+
+def obter_prompt_personalidade(usuario_id: str | None = None) -> str:
+    alvo = str(usuario_id) if usuario_id else _USUARIO_ATIVO.get()
+    return _gerenciador(alvo).gerar_diretriz_prompt(alvo)
+
+
+def ajustar_personalidade_manual(traco: str, valor: float, usuario_id: str | None = None) -> str:
+    inst = _gerenciador(usuario_id)
+    if traco not in inst.estado["tracos"]:
+        validos = ", ".join(inst.estado["tracos"].keys())
         return f"Traço inválido. Use um destes: {validos}"
-    _INSTANCIA_PERSONALIDADE.estado["tracos"][traco] = _INSTANCIA_PERSONALIDADE._clamp(float(valor))
-    _INSTANCIA_PERSONALIDADE._salvar()
-    return f"Traço '{traco}' recalibrado para {_INSTANCIA_PERSONALIDADE.estado['tracos'][traco]}."
+    inst.estado["tracos"][traco] = inst._clamp(float(valor))
+    inst._salvar()
+    return f"Traço '{traco}' recalibrado para {inst.estado['tracos'][traco]}."
