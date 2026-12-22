@@ -17,6 +17,10 @@ from typing import Any
 MODELO_PADRAO = "tiny"
 PROMPT_PADRAO = "Abrir terminal. Abrir o terminal do Alfred. Abrir servidor. Abrir o servidor do Alfred."
 HOTWORDS_PADRAO = "abrir terminal, terminal do Alfred, abrir servidor, servidor do Alfred"
+# Segunda passada sem as frases completas do trigger para evitar que o prompt
+# "ensine" o modelo a ouvir um comando de abertura em fala comum.
+PROMPT_VERIFICACAO = "Abrir. Abrir. Terminal. Servidor."
+HOTWORDS_VERIFICACAO = "terminal, servidor"
 
 _FRASES_TRIGGER = (
     "abrir terminal",
@@ -177,6 +181,8 @@ def _transcrever_detalhes(
     pcm16: bytes,
     sample_rate: int = 16000,
     model_name: str | None = None,
+    prompt: str | None = None,
+    hotwords: str | None = None,
 ) -> dict[str, Any]:
     if not pcm16:
         return {"texto": "", "duracao_s": 0.0, "no_speech_prob": 1.0, "avg_logprob": -10.0, "temperature": 0.0}
@@ -197,8 +203,10 @@ def _transcrever_detalhes(
     modelo_nome = (model_name or os.environ.get("ALFRED_TERMINAL_TRIGGER_MODEL", MODELO_PADRAO)).strip() or MODELO_PADRAO
     compute = os.environ.get("ALFRED_TERMINAL_TRIGGER_COMPUTE", "int8").strip() or "int8"
     idioma = os.environ.get("ALFRED_STT_LANGUAGE", "pt")
-    prompt = os.environ.get("ALFRED_TERMINAL_TRIGGER_PROMPT", PROMPT_PADRAO)
-    hotwords = os.environ.get("ALFRED_TERMINAL_TRIGGER_HOTWORDS", HOTWORDS_PADRAO) or None
+    if prompt is None:
+        prompt = os.environ.get("ALFRED_TERMINAL_TRIGGER_PROMPT", PROMPT_PADRAO)
+    if hotwords is None:
+        hotwords = os.environ.get("ALFRED_TERMINAL_TRIGGER_HOTWORDS", HOTWORDS_PADRAO) or None
     try:
         beam = max(1, min(5, int(os.environ.get("ALFRED_TERMINAL_TRIGGER_BEAM", "3"))))
     except (TypeError, ValueError):
@@ -286,6 +294,57 @@ def _avaliar_detalhes(detalhes: dict[str, Any], score: float, limiar: float) -> 
     }
 
 
+def _limite_score_verificacao() -> float:
+    try:
+        return float(os.environ.get("ALFRED_TERMINAL_TRIGGER_VERIFY_MIN_SCORE", "0.70"))
+    except (TypeError, ValueError):
+        return 0.70
+
+
+def _confirmar_com_segunda_passada(
+    pcm16: bytes,
+    sample_rate: int,
+    model_name: str | None,
+    candidato: str,
+    permitir_reclassificacao: bool = False,
+) -> tuple[bool, str, dict[str, Any]]:
+    """Confere o candidato com um prompt neutro, sem as frases completas do trigger."""
+    if os.environ.get("ALFRED_TERMINAL_TRIGGER_VERIFY", "1") == "0":
+        return True, candidato, {}
+    prompt = os.environ.get("ALFRED_TERMINAL_TRIGGER_VERIFY_PROMPT", PROMPT_VERIFICACAO)
+    hotwords = os.environ.get("ALFRED_TERMINAL_TRIGGER_VERIFY_HOTWORDS", HOTWORDS_VERIFICACAO) or None
+    try:
+        detalhes = _transcrever_detalhes(
+            pcm16,
+            sample_rate=sample_rate,
+            model_name=model_name,
+            prompt=prompt,
+            hotwords=hotwords,
+        )
+    except Exception as exc:
+        return False, candidato, {
+            "verificacao_texto": "",
+            "verificacao_score": 0.0,
+            "verificacao_erro": str(exc),
+        }
+    texto = str(detalhes.get("texto") or "")
+    score_t = score_trigger_terminal(texto)
+    score_s = score_trigger_servidor(texto)
+    alvo = "terminal" if candidato == "terminal" else "servidor"
+    score = score_t if alvo == "terminal" else score_s
+    info: dict[str, Any] = {"verificacao_texto": texto, "verificacao_score": round(score, 4)}
+    limite = _limite_score_verificacao()
+    if score >= limite:
+        return True, alvo, info
+    if permitir_reclassificacao:
+        alternativo = "servidor" if alvo == "terminal" else "terminal"
+        score_alt = score_s if alvo == "terminal" else score_t
+        if score_alt >= limite:
+            info["verificacao_score"] = round(score_alt, 4)
+            return True, alternativo, info
+    return False, alvo, info
+
+
 def avaliar_trigger_terminal(
     pcm16: bytes,
     sample_rate: int = 16000,
@@ -293,7 +352,14 @@ def avaliar_trigger_terminal(
 ) -> dict[str, Any]:
     """Valida transcrição + confiança acústica antes de abrir o Terminal."""
     detalhes = _transcrever_detalhes(pcm16, sample_rate=sample_rate, model_name=model_name)
-    return _avaliar_detalhes(detalhes, score_trigger_terminal(str(detalhes["texto"])), _limite_score_trigger())
+    avaliacao = _avaliar_detalhes(detalhes, score_trigger_terminal(str(detalhes["texto"])), _limite_score_trigger())
+    if avaliacao["aceito"]:
+        confirmado, _alvo, info = _confirmar_com_segunda_passada(pcm16, sample_rate, model_name, "terminal")
+        avaliacao.update(info)
+        if not confirmado:
+            avaliacao["aceito"] = False
+            avaliacao["motivo"] = "verificacao_falhou"
+    return avaliacao
 
 
 def avaliar_trigger_servidor(
@@ -303,7 +369,14 @@ def avaliar_trigger_servidor(
 ) -> dict[str, Any]:
     """Valida transcrição + confiança acústica antes de abrir o Manager do Servidor."""
     detalhes = _transcrever_detalhes(pcm16, sample_rate=sample_rate, model_name=model_name)
-    return _avaliar_detalhes(detalhes, score_trigger_servidor(str(detalhes["texto"])), _limite_score_servidor())
+    avaliacao = _avaliar_detalhes(detalhes, score_trigger_servidor(str(detalhes["texto"])), _limite_score_servidor())
+    if avaliacao["aceito"]:
+        confirmado, _alvo, info = _confirmar_com_segunda_passada(pcm16, sample_rate, model_name, "servidor")
+        avaliacao.update(info)
+        if not confirmado:
+            avaliacao["aceito"] = False
+            avaliacao["motivo"] = "verificacao_falhou"
+    return avaliacao
 
 
 def avaliar_trigger_comando(
@@ -327,8 +400,20 @@ def avaliar_trigger_comando(
     else:
         candidato, score, limiar = "terminal", score_t, limiar_t
     avaliacao = _avaliar_detalhes(detalhes, score, limiar)
+    comando_candidato = candidato
+    if avaliacao["aceito"]:
+        confirmado, candidato_final, info = _confirmar_com_segunda_passada(
+            pcm16, sample_rate, model_name, candidato, permitir_reclassificacao=True
+        )
+        avaliacao.update(info)
+        if confirmado:
+            candidato = candidato_final
+        else:
+            avaliacao["aceito"] = False
+            avaliacao["motivo"] = "verificacao_falhou"
     avaliacao["comando"] = candidato if avaliacao["aceito"] else ""
     avaliacao["comando_candidato"] = candidato
+    avaliacao["comando_candidato_inicial"] = comando_candidato
     avaliacao["score_terminal"] = score_t
     avaliacao["score_servidor"] = score_s
     return avaliacao
@@ -454,6 +539,8 @@ __all__ = [
     "MODELO_PADRAO",
     "PROMPT_PADRAO",
     "HOTWORDS_PADRAO",
+    "PROMPT_VERIFICACAO",
+    "HOTWORDS_VERIFICACAO",
     "SegmentadorFalaTrigger",
     "avaliar_trigger_comando",
     "avaliar_trigger_servidor",

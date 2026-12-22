@@ -52,6 +52,10 @@ def test_avaliar_trigger_comando_escolhe_terminal_ou_servidor_com_uma_transcrica
         "ALFRED_TERMINAL_TRIGGER_MIN_LOGPROB",
         "ALFRED_TERMINAL_TRIGGER_THRESHOLD",
         "ALFRED_SERVER_TRIGGER_THRESHOLD",
+        "ALFRED_TERMINAL_TRIGGER_VERIFY",
+        "ALFRED_TERMINAL_TRIGGER_VERIFY_PROMPT",
+        "ALFRED_TERMINAL_TRIGGER_VERIFY_HOTWORDS",
+        "ALFRED_TERMINAL_TRIGGER_VERIFY_MIN_SCORE",
     ):
         monkeypatch.delenv(nome, raising=False)
 
@@ -65,7 +69,7 @@ def test_avaliar_trigger_comando_escolhe_terminal_ou_servidor_com_uma_transcrica
     chamadas = []
 
     def fake_transcrever(*args, **kwargs):
-        chamadas.append(dict(base))
+        chamadas.append(kwargs)
         return dict(base)
 
     monkeypatch.setattr(trigger, "_transcrever_detalhes", fake_transcrever)
@@ -74,12 +78,17 @@ def test_avaliar_trigger_comando_escolhe_terminal_ou_servidor_com_uma_transcrica
     assert res_servidor["aceito"] is True and res_servidor["motivo"] == "ok"
     assert res_servidor["comando"] == "servidor"
     assert res_servidor["score_servidor"] == 1.0
-    assert len(chamadas) == 1
+    assert len(chamadas) == 2
+    assert chamadas[0].get("prompt") is None
+    assert chamadas[1]["prompt"] == trigger.PROMPT_VERIFICACAO
+    assert "Abrir terminal" not in chamadas[1]["prompt"]
 
     base["texto"] = "Abrir terminal"
+    chamadas.clear()
     res_terminal = trigger.avaliar_trigger_comando(b"\x00\x00")
     assert res_terminal["aceito"] is True and res_terminal["comando"] == "terminal"
     assert res_terminal["score_terminal"] == 1.0
+    assert len(chamadas) == 2
 
     base["texto"] = "O servidor"
     res_ambiguo = trigger.avaliar_trigger_comando(b"\x00\x00")
@@ -93,6 +102,66 @@ def test_avaliar_trigger_comando_escolhe_terminal_ou_servidor_com_uma_transcrica
     base["temperature"] = 0.0
     res_direto = trigger.avaliar_trigger_servidor(b"\x00\x00")
     assert res_direto["aceito"] is True and res_direto["score"] == 1.0
+
+
+def test_segunda_passada_rejeita_alucinacao_de_fala_comum(monkeypatch):
+    import trigger_terminal_alfred as trigger
+
+    for nome in (
+        "ALFRED_TERMINAL_TRIGGER_VERIFY",
+        "ALFRED_TERMINAL_TRIGGER_VERIFY_PROMPT",
+        "ALFRED_TERMINAL_TRIGGER_VERIFY_HOTWORDS",
+        "ALFRED_TERMINAL_TRIGGER_VERIFY_MIN_SCORE",
+        "ALFRED_TERMINAL_TRIGGER_MIN_LOGPROB",
+    ):
+        monkeypatch.delenv(nome, raising=False)
+
+    base = {
+        "duracao_s": 1.28,
+        "no_speech_prob": 0.05,
+        "avg_logprob": -0.60,
+        "temperature": 0.0,
+    }
+
+    def fake_transcrever(*args, **kwargs):
+        if kwargs.get("prompt"):
+            return {**base, "texto": "Abrir. Abrir."}
+        return {**base, "texto": "Abrir o terminal do Alfred."}
+
+    monkeypatch.setattr(trigger, "_transcrever_detalhes", fake_transcrever)
+
+    res = trigger.avaliar_trigger_comando(b"\x00\x00")
+    assert res["aceito"] is False
+    assert res["motivo"] == "verificacao_falhou"
+    assert res["comando"] == ""
+    assert res["verificacao_texto"] == "Abrir. Abrir."
+
+    res_terminal = trigger.avaliar_trigger_terminal(b"\x00\x00")
+    assert res_terminal["aceito"] is False and res_terminal["motivo"] == "verificacao_falhou"
+
+
+def test_segunda_passada_reclassifica_comando_de_servidor(monkeypatch):
+    import trigger_terminal_alfred as trigger
+
+    monkeypatch.delenv("ALFRED_TERMINAL_TRIGGER_VERIFY", raising=False)
+    base = {
+        "duracao_s": 1.4,
+        "no_speech_prob": 0.05,
+        "avg_logprob": -0.30,
+        "temperature": 0.0,
+    }
+
+    def fake_transcrever(*args, **kwargs):
+        if kwargs.get("prompt"):
+            return {**base, "texto": "Abrir o gerenciador do servidor."}
+        return {**base, "texto": "Abrir o terminal do Alfred."}
+
+    monkeypatch.setattr(trigger, "_transcrever_detalhes", fake_transcrever)
+    res = trigger.avaliar_trigger_comando(b"\x00\x00")
+    assert res["aceito"] is True
+    assert res["comando"] == "servidor"
+    assert res["comando_candidato_inicial"] == "terminal"
+    assert res["verificacao_texto"] == "Abrir o gerenciador do servidor."
 
 
 def test_wake_listener_processa_utterance_servidor_e_publica_status(monkeypatch):
