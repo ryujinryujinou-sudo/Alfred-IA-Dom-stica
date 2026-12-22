@@ -7,18 +7,21 @@
   <meta name="theme-color" content="#090a0f" />
   <style>
     :root {
-      --bg: #090a0f;
-      --panel: #11131d;
-      --card: #171a28;
-      --border: #2a2f45;
-      --yellow: #fcee0a;
-      --cyan: #00f0ff;
-      --magenta: #ff003c;
-      --green: #00ff9f;
-      --text: #e2e8f0;
-      --muted: #8b95b0;
+      --bg: #000000;
+      --panel: #070104;
+      --card: #10020A;
+      --border: #880425;
+      --crimson: #C5003C;
+      --yellow: #F3E600;
+      --aqua: #55EAD4;
+      --magenta: #C5003C;
+      --green: #55EAD4;
+      --text: #9DF3E6;
+      --muted: #8A5A66;
+      --mono: "Departure Mono", "Courier New", Consolas, monospace;
+      --display: "Faster One", "Departure Mono", "Courier New", monospace;
     }
-    * { box-sizing: border-box; font-family: "Courier New", Consolas, monospace; }
+    * { box-sizing: border-box; font-family: var(--mono); }
     html, body {
       margin: 0;
       padding: 0;
@@ -33,7 +36,7 @@
 
     header {
       background: var(--panel);
-      border-bottom: 2px solid var(--yellow);
+      border-bottom: 2px solid var(--crimson);
       padding: 9px 12px;
       display: flex;
       justify-content: space-between;
@@ -42,34 +45,40 @@
       flex-shrink: 0;
       z-index: 10;
     }
-    .brand h1 { margin: 0; font-size: 0.96rem; color: var(--yellow); letter-spacing: 1.5px; }
-    .brand small { display: block; font-size: 0.66rem; color: var(--cyan); }
+    .brand h1 {
+      margin: 0; font-family: var(--display); font-weight: normal; font-size: 1.05rem;
+      color: var(--yellow); letter-spacing: 1px;
+    }
+    .brand small { display: block; font-size: 0.66rem; color: var(--aqua); letter-spacing: 0.5px; }
 
     .header-right { display: flex; align-items: center; gap: 6px; }
     .status-badge {
       display: flex; align-items: center; gap: 6px;
-      padding: 4px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: bold;
-      border: 1px solid var(--green); color: var(--green); background: rgba(0, 255, 159, 0.12);
+      padding: 4px 8px; border-radius: 0; font-size: 0.7rem; font-weight: bold;
+      border: 1px solid var(--aqua); color: var(--aqua); background: #021410;
+      letter-spacing: 0.5px;
     }
     .status-dot {
-      width: 8px; height: 8px; border-radius: 50%;
-      background: var(--green); box-shadow: 0 0 8px var(--green);
+      width: 8px; height: 8px; border-radius: 0;
+      background: var(--aqua);
     }
     .status-badge.offline {
-      border-color: var(--magenta); color: var(--magenta); background: rgba(255, 0, 60, 0.16);
+      border-color: var(--crimson); color: #FF9EB5; background: #1A0008;
     }
     .status-badge.offline .status-dot {
-      background: var(--magenta); box-shadow: 0 0 8px var(--magenta);
+      background: var(--crimson);
     }
     .btn-icon {
       background: var(--card); border: 1px solid var(--border); color: var(--yellow);
-      padding: 5px 8px; border-radius: 4px; font-size: 0.78rem; cursor: pointer;
+      padding: 5px 9px; border-radius: 0; font-family: var(--display); font-size: 0.72rem;
+      cursor: pointer; letter-spacing: 0.5px;
     }
+    .btn-icon:hover { border-color: var(--yellow); background: #1B030D; }
 
     #sync-bar {
-      background: #0d1220;
+      background: var(--panel);
       border-bottom: 1px solid var(--border);
-      color: var(--cyan);
+      color: var(--aqua);
       font-size: 0.7rem;
       padding: 4px 10px;
       display: flex;
@@ -79,14 +88,14 @@
       flex-shrink: 0;
     }
     #sync-bar.warn {
-      background: rgba(255, 0, 60, 0.16);
-      color: #ff9eb5;
+      background: #1A0008;
+      color: #FF9EB5;
     }
 
     nav.tabs {
       display: flex;
       overflow-x: auto;
-      background: #0c0e16;
+      background: var(--bg);
       border-bottom: 1px solid var(--border);
       padding: 6px 8px;
       gap: 6px;
@@ -95,11 +104,12 @@
     }
     .tab-btn {
       background: var(--card); border: 1px solid var(--border); color: var(--text);
-      padding: 7px 10px; border-radius: 5px; font-size: 0.73rem; font-weight: bold;
-      white-space: nowrap; cursor: pointer; flex-shrink: 0;
+      padding: 6px 10px 4px; border-radius: 0; font-family: var(--display); font-size: 0.74rem;
+      letter-spacing: 0.5px; white-space: nowrap; cursor: pointer; flex-shrink: 0;
     }
+    .tab-btn:hover { border-color: var(--aqua); color: var(--aqua); }
     .tab-btn.active {
-      background: var(--yellow); color: #090a0f; border-color: var(--yellow);
+      background: var(--yellow); color: #000000; border-color: var(--yellow);
     }
 
     main {
@@ -123,11 +133,12 @@
       background: var(--panel); border-bottom: 1px solid var(--border); flex-shrink: 0;
     }
     .quick-actions button {
-      background: var(--card); border: 1px solid var(--cyan); color: var(--cyan);
-      padding: 6px 10px; border-radius: 4px; font-size: 0.72rem; font-weight: bold;
-      white-space: nowrap; cursor: pointer; flex-shrink: 0;
+      background: var(--card); border: 1px solid var(--aqua); color: var(--aqua);
+      padding: 5px 9px; border-radius: 0; font-size: 0.7rem; font-weight: bold;
+      white-space: nowrap; cursor: pointer; flex-shrink: 0; letter-spacing: 0.5px;
     }
-    .quick-actions button:active { background: var(--cyan); color: #000; }
+    .quick-actions button:hover { background: #06231F; }
+    .quick-actions button:active { background: var(--aqua); color: #000000; }
 
     #chat-log {
       flex: 1;
@@ -138,89 +149,109 @@
       flex-direction: column;
       gap: 8px;
       -webkit-overflow-scrolling: touch;
+      background: var(--bg);
     }
     .msg {
-      padding: 9px 12px; border-radius: 6px; max-width: 92%;
+      padding: 9px 12px; border-radius: 0; max-width: 92%;
       line-height: 1.42; font-size: 0.84rem; white-space: pre-wrap; word-break: break-word;
     }
-    .msg.user { align-self: flex-end; background: #1e2236; border-right: 3px solid var(--yellow); }
-    .msg.alfred { align-self: flex-start; background: #121826; border-left: 3px solid var(--cyan); }
+    .msg.user { align-self: flex-end; background: #1B030D; border-right: 3px solid var(--yellow); color: #F3E6A8; }
+    .msg.alfred { align-self: flex-start; background: var(--card); border-left: 3px solid var(--aqua); }
 
     .input-bar {
       display: flex;
       padding: 8px 10px;
       background: var(--panel);
-      border-top: 2px solid var(--yellow);
+      border-top: 2px solid var(--crimson);
       gap: 6px;
       flex-shrink: 0;
       position: relative;
       z-index: 15;
     }
     input, select, textarea {
-      background: var(--bg); border: 1px solid #3a4261; color: #ffffff;
-      padding: 9px 10px; border-radius: 5px; font-size: 0.9rem; outline: none;
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 9px 10px; border-radius: 0; font-size: 0.88rem; outline: none;
     }
+    input::placeholder, textarea::placeholder { color: var(--muted); }
     input:focus, select:focus, textarea:focus { border-color: var(--yellow); }
     .input-bar input { flex: 1; min-width: 0; }
 
     .btn-primary {
-      background: var(--yellow); color: #090a0f; border: none; padding: 9px 13px;
-      border-radius: 5px; font-weight: bold; font-size: 0.8rem; cursor: pointer; flex-shrink: 0;
+      background: var(--yellow); color: #000000; border: none; padding: 8px 13px 6px;
+      border-radius: 0; font-family: var(--display); font-size: 0.8rem; letter-spacing: 0.5px;
+      cursor: pointer; flex-shrink: 0;
     }
+    .btn-primary:hover { background: #CFC400; }
     .btn-cyan {
-      background: var(--cyan); color: #090a0f; border: none; padding: 8px 12px;
-      border-radius: 5px; font-weight: bold; font-size: 0.78rem; cursor: pointer;
+      background: var(--aqua); color: #000000; border: none; padding: 7px 12px 5px;
+      border-radius: 0; font-family: var(--display); font-size: 0.78rem; letter-spacing: 0.5px;
+      cursor: pointer;
     }
+    .btn-cyan:hover { background: #3FC9B5; }
     .btn-green {
-      background: var(--green); color: #090a0f; border: none; padding: 8px 12px;
-      border-radius: 5px; font-weight: bold; font-size: 0.78rem; cursor: pointer;
+      background: var(--aqua); color: #000000; border: none; padding: 7px 12px 5px;
+      border-radius: 0; font-family: var(--display); font-size: 0.78rem; letter-spacing: 0.5px;
+      cursor: pointer;
     }
-    .mission-countdown { color: var(--green); font-weight: bold; }
-    .mission-expired { color: var(--magenta); font-weight: bold; }
-    .voice-active { border-color: var(--magenta) !important; color: var(--magenta) !important; }
+    .btn-green:hover { background: #3FC9B5; }
+    .mission-countdown { color: var(--aqua); font-weight: bold; }
+    .mission-expired { color: #FF9EB5; font-weight: bold; }
+    .voice-active { border-color: var(--crimson) !important; color: var(--crimson) !important; }
 
     .btn-danger {
-      background: var(--magenta); color: #fff; border: none; padding: 7px 10px;
-      border-radius: 5px; font-weight: bold; font-size: 0.75rem; cursor: pointer;
+      background: var(--crimson); color: var(--yellow); border: none; padding: 6px 10px 4px;
+      border-radius: 0; font-family: var(--display); font-size: 0.74rem; letter-spacing: 0.5px;
+      cursor: pointer;
     }
+    .btn-danger:hover { background: #A30031; }
 
     .scroll-area {
       flex: 1; min-height: 0; overflow-y: auto; padding: 10px 12px;
       display: flex; flex-direction: column; gap: 10px; -webkit-overflow-scrolling: touch;
+      background: var(--bg);
     }
     .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 11px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 0; padding: 11px;
     }
-    .card h3 { margin: 0 0 6px 0; font-size: 0.85rem; color: var(--yellow); }
+    .card h3 {
+      margin: 0 0 6px 0; font-family: var(--display); font-weight: normal; font-size: 0.86rem;
+      color: var(--yellow); letter-spacing: 0.5px;
+    }
     .card p, .card pre {
       margin: 4px 0; font-size: 0.8rem; color: var(--text); white-space: pre-wrap; word-break: break-word;
     }
-    .meta { font-size: 0.72rem; color: var(--cyan); margin-bottom: 4px; }
+    .meta { font-size: 0.72rem; color: var(--aqua); margin-bottom: 4px; letter-spacing: 0.5px; }
     .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
     .row > * { flex: 1; min-width: 110px; }
 
     #modal-config {
-      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82);
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.86);
       align-items: center; justify-content: center; padding: 16px; z-index: 99;
     }
     .modal-box {
-      background: var(--panel); border: 1px solid var(--yellow); border-radius: 8px;
+      background: var(--panel); border: 1px solid var(--yellow); border-radius: 0;
       padding: 16px; width: 100%; max-width: 360px;
     }
+    .modal-box h3 { font-family: var(--display); font-weight: normal; letter-spacing: 0.5px; }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); }
+    ::-webkit-scrollbar-thumb:hover { background: var(--crimson); }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
-      <h1>A.L.F.R.E.D. // HUD</h1>
-      <small>LIVE SYNC v5.0 :: PC ↔ MOBILE</small>
+      <h1>ALFRED // NETRUNNER HUD</h1>
+      <small>LIVE SYNC v5.0 :: PC / MOBILE</small>
     </div>
     <div class="header-right">
       <div id="status-badge" class="status-badge offline">
         <span class="status-dot"></span>
         <span id="status-text">VERIFICANDO</span>
       </div>
-      <button type="button" class="btn-icon" onclick="abrirConfig()" title="Token">⚙</button>
+      <button type="button" class="btn-icon" onclick="abrirConfig()" title="Token">CFG</button>
     </div>
   </header>
 
@@ -230,14 +261,14 @@
   </div>
 
   <nav class="tabs">
-    <button type="button" class="tab-btn active" onclick="trocarAba('chat', this)">⚡ TERMINAL</button>
-    <button type="button" class="tab-btn" onclick="trocarAba('code', this)">💻 CODE</button>
-    <button type="button" class="tab-btn" onclick="trocarAba('prazos', this)">⏳ PRAZOS</button>
-    <button type="button" class="tab-btn" onclick="trocarAba('multitarefa', this)">🔀 FILA</button>
-    <button type="button" class="tab-btn" onclick="trocarAba('patches', this)">🧬 PATCHES</button>
-    <button type="button" class="tab-btn" onclick="trocarAba('database', this)">🗄 DATABASE</button>
-    <button type="button" class="tab-btn" onclick="trocarAba('memoria', this)">🧠 MEMÓRIA</button>
-    <button type="button" class="tab-btn" onclick="trocarAba('logs', this)">🔔 LOGS</button>
+    <button type="button" class="tab-btn active" onclick="trocarAba('chat', this)">TERMINAL</button>
+    <button type="button" class="tab-btn" onclick="trocarAba('code', this)">CODE STUDIO</button>
+    <button type="button" class="tab-btn" onclick="trocarAba('prazos', this)">PRAZOS</button>
+    <button type="button" class="tab-btn" onclick="trocarAba('multitarefa', this)">FILA</button>
+    <button type="button" class="tab-btn" onclick="trocarAba('patches', this)">PATCHES</button>
+    <button type="button" class="tab-btn" onclick="trocarAba('database', this)">DATABASE</button>
+    <button type="button" class="tab-btn" onclick="trocarAba('memoria', this)">MEMORIA</button>
+    <button type="button" class="tab-btn" onclick="trocarAba('logs', this)">LOGS</button>
   </nav>
 
   <main>
@@ -247,7 +278,7 @@
         <button type="button" onclick="atalho('estudar')">[ESTUDAR AGORA]</button>
         <button type="button" onclick="atalho('spotify')">[SPOTIFY]</button>
         <button type="button" onclick="atalho('vscode')">[VS CODE]</button>
-        <button type="button" onclick="iniciarVoz()">🎙 VOZ</button>
+        <button type="button" onclick="iniciarVoz()">[VOZ]</button>
       </div>
       <div id="chat-log">
         <div class="msg alfred">A.L.F.R.E.D. v5.0 Live Sync ativo. Tudo que você fizer aqui atualiza o PC e vice-versa.</div>
@@ -274,8 +305,8 @@
           </div>
           <textarea id="code-prompt" rows="3" style="width:100%; margin-top:8px;" placeholder="Descreva o código..."></textarea>
           <div class="row">
-            <button type="button" class="btn-cyan" onclick="gerarCodigoRemoto(false)">⚡ GERAR</button>
-            <button type="button" class="btn-green" onclick="gerarCodigoRemoto(true)">💾 GERAR E SALVAR NO PC</button>
+            <button type="button" class="btn-cyan" onclick="gerarCodigoRemoto(false)">GERAR</button>
+            <button type="button" class="btn-green" onclick="gerarCodigoRemoto(true)">GERAR E SALVAR NO PC</button>
           </div>
         </div>
         <div class="card">
@@ -317,7 +348,7 @@
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <h3>// FILA MULTITAREFA</h3>
-            <button type="button" class="btn-cyan" onclick="carregarMultitarefa()">↻</button>
+            <button type="button" class="btn-cyan" onclick="carregarMultitarefa()">>></button>
           </div>
           <p id="resumo-fila" class="meta">Aguardando dados...</p>
         </div>
@@ -330,7 +361,7 @@
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <h3>// PATCHES & SUGESTÕES</h3>
-            <button type="button" class="btn-cyan" onclick="carregarPatches()">↻</button>
+            <button type="button" class="btn-cyan" onclick="carregarPatches()">>></button>
           </div>
         </div>
         <div id="lista-patches"></div>
@@ -343,14 +374,14 @@
           <h3>// DATABASE SQLITE (SINCRONIZADO COM O PC)</h3>
           <div class="row">
             <input type="text" id="db-busca" placeholder="Buscar..." />
-            <button type="button" class="btn-cyan" onclick="carregarDatabase()">🔍</button>
+            <button type="button" class="btn-cyan" onclick="carregarDatabase()">BUSCAR</button>
           </div>
           <div class="row" style="margin-top:8px;">
             <input type="text" id="db-novo-titulo" placeholder="Título..." />
             <input type="text" id="db-nova-cat" placeholder="Categoria..." />
           </div>
           <textarea id="db-novo-conteudo" rows="2" style="width:100%; margin-top:6px;" placeholder="Conteúdo..."></textarea>
-          <button type="button" class="btn-green" style="width:100%; margin-top:6px;" onclick="salvarRegistroDB()">💾 SALVAR NO SQLITE</button>
+          <button type="button" class="btn-green" style="width:100%; margin-top:6px;" onclick="salvarRegistroDB()">SALVAR NO SQLITE</button>
         </div>
         <div id="lista-database"></div>
       </div>
@@ -359,7 +390,7 @@
     <section id="tab-memoria" class="tab-pane">
       <div class="scroll-area">
         <div class="card">
-          <h3>// ANOTAÇÕES (PC ↔ CELULAR)</h3>
+          <h3>// ANOTAÇÕES (PC / CELULAR)</h3>
           <div class="row">
             <input type="text" id="nota-titulo" placeholder="Título..." />
             <input type="text" id="nota-cat" placeholder="Categoria..." />
@@ -376,7 +407,7 @@
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <h3>// NOTIFICAÇÕES & LOGS</h3>
-            <button type="button" class="btn-cyan" onclick="carregarLogs()">↻</button>
+            <button type="button" class="btn-cyan" onclick="carregarLogs()">>></button>
           </div>
         </div>
         <div id="lista-logs"></div>
@@ -386,7 +417,7 @@
 
   <div id="modal-config">
     <div class="modal-box">
-      <h3 style="color:var(--yellow); margin-top:0;">⚙ CONFIGURAR TOKEN</h3>
+      <h3 style="color:var(--yellow); margin-top:0;">// CONFIGURAR TOKEN</h3>
       <input type="text" id="cfg-token" style="width:100%; margin-bottom:10px;" />
       <div class="row">
         <button type="button" class="btn-primary" onclick="salvarConfig()">SALVAR</button>
@@ -601,7 +632,7 @@
             "<p class='mission-countdown' data-countdown='1'>" + esc(countdown) + "</p>" +
             (p.erro ? "<p class='mission-expired'>Último erro: " + esc(p.erro) + "</p>" : "") +
             (resultado ? "<pre>" + esc(resultado.slice(-5000)) + "</pre>" : "") +
-            (!finalizada ? "<div class='row'><button class='btn-green' onclick='acaoMissao(" + Number(p.id) + "," + JSON.stringify("concluir") + ")'>✓ CONCLUIR</button><button class='btn-danger' onclick='acaoMissao(" + Number(p.id) + "," + JSON.stringify("cancelar") + ")'>✕ CANCELAR</button></div>" : "") +
+            (!finalizada ? "<div class='row'><button class='btn-green' onclick='acaoMissao(" + Number(p.id) + "," + JSON.stringify("concluir") + ")'>CONCLUIR</button><button class='btn-danger' onclick='acaoMissao(" + Number(p.id) + "," + JSON.stringify("cancelar") + ")'>CANCELAR</button></div>" : "") +
             "</div>";
         }).join("");
         if (!missionTimer) missionTimer = setInterval(atualizarContadoresMissoes, 1000);
@@ -661,7 +692,7 @@
         mediaRecorder.onstop = async () => {
           stream.getTracks().forEach(t => t.stop());
           const blob = new Blob(voiceChunks, {type: "audio/webm"});
-          addChat("🎙 Processando voz...", "user");
+          addChat("[VOZ] Processando voz...", "user");
           const form = new FormData(); form.append("audio", blob, "alfred.webm");
           const res = await fetch("/api/voice/chat", {method:"POST", headers: headersTokenOnly(), body: form});
           const data = await res.json();
@@ -674,7 +705,7 @@
           }
         };
         mediaRecorder.start();
-        addChat("🎙 Estou ouvindo... clique em VOZ novamente para enviar.", "alfred");
+        addChat("[VOZ] Estou ouvindo... clique em VOZ novamente para enviar.", "alfred");
         setTimeout(() => { if (mediaRecorder && mediaRecorder.state === "recording") mediaRecorder.stop(); }, 15000);
       } catch (e) { addChat("VOZ > " + e.message, "alfred"); }
     }
@@ -720,8 +751,8 @@
           "<pre>" + esc((p.codigo_sugerido || "").slice(0, 450)) + "</pre>" +
           (p.status === "pendente" ? (
             "<div class='row'>" +
-            "<button type='button' class='btn-green' onclick='acaoPatch(" + p.id + ", \"aplicar\")'>✅ APLICAR</button>" +
-            "<button type='button' class='btn-danger' onclick='acaoPatch(" + p.id + ", \"rejeitar\")'>✖ REJEITAR</button>" +
+            "<button type='button' class='btn-green' onclick='acaoPatch(" + p.id + ", \"aplicar\")'>APLICAR</button>" +
+            "<button type='button' class='btn-danger' onclick='acaoPatch(" + p.id + ", \"rejeitar\")'>REJEITAR</button>" +
             "</div>"
           ) : "") +
           "</div>"

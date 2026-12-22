@@ -4,10 +4,11 @@ Name=ALFRED // NETRUNNER OS
 GenericName=IA Doméstica Autônoma
 Comment=Assistente local residente com voz e automação
 Exec=@ROOT@/desktop/alfred-launch.sh
-Icon=@ROOT@/desktop/alfred.svg
+Icon=@ROOT@/recursos/avatar_alfred.png
 Terminal=false
 Categories=Utility;Office;
 StartupNotify=true
+StartupWMClass=AlfredApp
 Actions=Voice;Status;Gaming;
 
 [Desktop Action Voice]

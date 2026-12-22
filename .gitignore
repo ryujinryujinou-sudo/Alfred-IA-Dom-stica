@@ -1,0 +1,28 @@
+cat << 'EOF' > .gitignore
+# Ambiente virtual Python
+.venv/
+venv/
+
+# Cache e compilados do Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Arquivos temporários do SQLite (WAL / SHM)
+dados/*.db-shm
+dados/*.db-wal
+*.db-shm
+*.db-wal
+
+# Backups e logs locais
+.backups_alfred/
+backups/
+logs/
+
+# Configurações locais do editor e sistema
+.vscode/
+.DS_Store
+Thumbs.db
+EOF
+# Cache de testes
+.pytest_cache/

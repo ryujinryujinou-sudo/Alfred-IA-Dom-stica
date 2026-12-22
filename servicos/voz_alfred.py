@@ -110,20 +110,41 @@ def _stt_config() -> dict[str, Any]:
     return {
         "device": device,
         "compute": compute,
-        "model": MODELO_STT,
-        "language": IDIOMA_STT,
-        "beam_size": max(1, int(os.environ.get("ALFRED_STT_BEAM_SIZE", "3"))),
+        "model": os.environ.get("ALFRED_STT_MODEL", MODELO_STT),
+        "language": os.environ.get("ALFRED_STT_LANGUAGE", IDIOMA_STT),
+        "beam_size": max(1, int(os.environ.get("ALFRED_STT_BEAM_SIZE", "1"))),
         "vad_silence_ms": max(80, int(os.environ.get("ALFRED_STT_VAD_SILENCE_MS", "160"))),
         "vad_padding_ms": max(30, int(os.environ.get("ALFRED_STT_VAD_PADDING_MS", "300"))),
         "initial_prompt": os.environ.get("ALFRED_STT_INITIAL_PROMPT", "Olá, Alfred."),
         "hotwords": os.environ.get("ALFRED_STT_HOTWORDS", "Alfred, A.L.F.R.E.D."),
+        "vad_agressividade": max(0, min(3, int(os.environ.get("ALFRED_VAD_AGRESSIVIDADE", "2")))),
+        "vad_rms_min": float(os.environ.get("ALFRED_VAD_RMS_MIN", "90")),
+        "vad_ruido_fator": float(os.environ.get("ALFRED_VAD_RUIDO_FATOR", "1.8")),
     }
 
 
+def config_voz() -> dict[str, Any]:
+    """Configuração efetiva do pipeline de voz (perfil, VAD, barge-in, follow-up)."""
+    cfg = _stt_config()
+    cfg.update({
+        "barge_in": os.environ.get("ALFRED_BARGE_IN", "1") != "0",
+        "barge_in_rms": float(os.environ.get("ALFRED_BARGEIN_RMS", "900")),
+        "barge_in_min_speech_ms": int(os.environ.get("ALFRED_BARGEIN_MIN_SPEECH_MS", "180")),
+        "tts_prefetch": os.environ.get("ALFRED_TTS_PREFETCH", "1") != "0",
+        "tts_max_chars": max(120, int(os.environ.get("ALFRED_TTS_MAX_CHARS", "180"))),
+        "followup_window_s": max(0.0, float(os.environ.get("ALFRED_FOLLOWUP_WINDOW_S", "6.0"))),
+        "prewarm": os.environ.get("ALFRED_VOICE_PREWARM", "1") != "0",
+        "max_turn_s": float(os.environ.get("ALFRED_VOICE_MAX_TURN_S", os.environ.get("ALFRED_VOICE_MAX_TURNO", "12"))),
+        "end_silence_ms": int(os.environ.get("ALFRED_VOICE_END_SILENCE_MS", os.environ.get("ALFRED_VOICE_SILENCIO_MS", "520"))),
+        "min_speech_ms": int(os.environ.get("ALFRED_VOICE_MIN_SPEECH_MS", "160")),
+    })
+    return cfg
+
+
 class AlfredVoice:
-    def __init__(self, model_name: str = MODELO_STT, language: str = IDIOMA_STT):
-        self.model_name = model_name
-        self.language = language
+    def __init__(self, model_name: str | None = None, language: str | None = None):
+        self.model_name = model_name or os.environ.get("ALFRED_STT_MODEL", MODELO_STT)
+        self.language = language or os.environ.get("ALFRED_STT_LANGUAGE", IDIOMA_STT)
         self._stt = None
         self._tts = None
         self._stt_error = ""
@@ -306,6 +327,7 @@ class AlfredVoice:
                 condition_on_previous_text=False,
                 initial_prompt=cfg["initial_prompt"],
                 hotwords=cfg["hotwords"],
+                without_timestamps=os.environ.get("ALFRED_STT_TIMESTAMPS", "0") != "1",
             )
             texto_bruto = " ".join(s.text.strip() for s in segments if s.text.strip()).strip()
             texto = normalizar_transcricao(texto_bruto)
@@ -368,7 +390,61 @@ class AlfredVoice:
     def sintetizar_em_blocos(self, texto: str) -> list[bytes]:
         return [self.sintetizar(parte) for parte in self.dividir_texto_tts(texto)]
 
-    def reproduzir_audio(self, audio_wav: bytes, bloquear: bool = True) -> None:
+    @staticmethod
+    def _envelope_de_samples(samples: np.ndarray, taxa: int, janela_ms: int = 80) -> list[float]:
+        if samples.size == 0 or taxa <= 0:
+            return []
+        if samples.ndim > 1:
+            samples = samples.mean(axis=1)
+        mono = samples.astype(np.float32)
+        if np.issubdtype(samples.dtype, np.integer):
+            mono = mono / 32768.0
+        janela = max(1, int(taxa * janela_ms / 1000))
+        rms = []
+        for i in range(0, mono.size, janela):
+            bloco = mono[i:i + janela]
+            rms.append(float(np.sqrt(np.mean(np.square(bloco)))) if bloco.size else 0.0)
+        pico = max(rms) if rms else 0.0
+        if pico <= 1e-5:
+            return [0.0 for _ in rms]
+        # Normaliza pelo percentil 95 para não achatar a fala quando há um pico isolado.
+        ordenados = sorted(rms)
+        ref = float(ordenados[min(len(ordenados) - 1, int(len(ordenados) * 0.95))]) or pico
+        ref = max(ref, pico * 0.65)
+        return [max(0.0, min(1.0, v / ref)) for v in rms]
+
+    @staticmethod
+    def analisar_envelope_wav(audio_wav: bytes, janela_ms: int = 80) -> tuple[float, list[float]]:
+        """Retorna (duração_s, envelope RMS normalizado 0..1) de um WAV PCM16."""
+        if not audio_wav:
+            return 0.0, []
+        try:
+            with wave.open(io.BytesIO(audio_wav), "rb") as wav:
+                canais = wav.getnchannels()
+                taxa = wav.getframerate()
+                largura = wav.getsampwidth()
+                nframes = wav.getnframes()
+                frames = wav.readframes(nframes)
+            if taxa <= 0 or not frames:
+                return 0.0, []
+            duracao = nframes / float(taxa)
+            if largura != 2:
+                return round(duracao, 3), []
+            samples = np.frombuffer(frames, dtype=np.int16)
+            if canais > 1:
+                samples = samples.reshape(-1, canais)
+            envelope = AlfredVoice._envelope_de_samples(samples, taxa, janela_ms)
+            return round(duracao, 3), envelope
+        except Exception:
+            return 0.0, []
+
+    def reproduzir_audio(
+        self,
+        audio_wav: bytes,
+        bloquear: bool = True,
+        ao_progredir=None,
+        cancelar=None,
+    ) -> None:
         if not audio_wav:
             return
         import sounddevice as sd
@@ -376,15 +452,48 @@ class AlfredVoice:
             canais = wav.getnchannels()
             taxa = wav.getframerate()
             largura = wav.getsampwidth()
-            frames = wav.readframes(wav.getnframes())
+            nframes = wav.getnframes()
+            frames = wav.readframes(nframes)
         if largura != 2:
             raise ValueError(f"Formato WAV não suportado para reprodução: {largura * 8} bits.")
         samples = np.frombuffer(frames, dtype=np.int16)
         if canais > 1:
             samples = samples.reshape(-1, canais)
         sd.play(samples, samplerate=taxa)
-        if bloquear:
+        if not bloquear:
+            return
+        if ao_progredir is None and cancelar is None:
             sd.wait()
+            return
+        duracao = (nframes / float(taxa)) if taxa > 0 else 0.0
+        envelope = self._envelope_de_samples(samples, taxa) if duracao > 0 else []
+        inicio = time.monotonic()
+        proximo_aviso = 0.0
+        intervalo = 0.07
+        while duracao > 0:
+            if callable(cancelar) and cancelar():
+                try:
+                    sd.stop()
+                except Exception:
+                    pass
+                break
+            transcorrido = time.monotonic() - inicio
+            progresso = max(0.0, min(1.0, transcorrido / duracao))
+            if callable(ao_progredir) and transcorrido >= proximo_aviso:
+                idx = min(len(envelope) - 1, int(progresso * len(envelope))) if envelope else -1
+                energia = envelope[idx] if idx >= 0 else 0.5
+                try:
+                    ao_progredir(energia, progresso)
+                except Exception:
+                    pass
+                proximo_aviso = transcorrido + intervalo
+            if transcorrido >= duracao + 0.06:
+                break
+            time.sleep(0.02)
+        try:
+            sd.wait()
+        except Exception:
+            pass
 
     @staticmethod
     def parar_reproducao() -> None:
@@ -404,10 +513,11 @@ class AlfredVoice:
         calibracao_ms: int = 240,
         onset_frames: int = 2,
     ) -> bytes:
-        """Detecta começo/fim da fala com janela curta e limite absoluto de turno.
+        """Captura um turno de fala com VAD robusto e limite absoluto de turno.
 
-        O padrão não fica 15 s aguardando depois do usuário terminar. O turno
-        termina assim que há silêncio sustentado; 15 s é apenas o teto de segurança.
+        O limiar de energia é adaptativo (percentil baixo do ruído ambiente) para
+        não ficar "surdo" em microfones fracos nem travar com ruído de fundo.
+        O turno termina assim que há silêncio sustentado; max_segundos é o teto.
         """
         import sounddevice as sd
         import webrtcvad
@@ -427,7 +537,8 @@ class AlfredVoice:
         rms_samples: list[float] = []
 
         env_rms = float(os.environ.get("ALFRED_VAD_RMS_THRESHOLD", "0"))
-        ganho_ruido = float(os.environ.get("ALFRED_VAD_RUIDO_FATOR", "2.2"))
+        rms_minimo = float(os.environ.get("ALFRED_VAD_RMS_MIN", "90"))
+        ganho_ruido = float(os.environ.get("ALFRED_VAD_RUIDO_FATOR", "1.8"))
 
         with sd.RawInputStream(
             samplerate=sample_rate,
@@ -448,20 +559,22 @@ class AlfredVoice:
 
                 if env_rms > 0:
                     rms_threshold = env_rms
+                    baseline = env_rms / max(1.0, ganho_ruido)
                 else:
-                    baseline = float(np.median(rms_samples)) if rms_samples else 0.0
-                    rms_threshold = max(250.0, baseline * ganho_ruido)
+                    ordenados = sorted(rms_samples)
+                    baseline = float(ordenados[len(ordenados) // 4]) if ordenados else 0.0
+                    rms_threshold = max(rms_minimo, baseline * ganho_ruido)
 
                 vad_speech = vad.is_speech(raw, sample_rate)
-                speech = bool(vad_speech and rms >= rms_threshold)
+                # Fallback de energia: captura fala suave mesmo quando o VAD rejeita.
+                energia_forte = rms >= max(rms_threshold * 2.0, baseline * 3.5 + 150.0)
+                speech = bool((vad_speech and rms >= rms_threshold) or energia_forte)
 
                 if speech:
                     fala_consecutiva += 1
                     silencio_ms = 0
                     if not falando and fala_consecutiva >= max(1, onset_frames):
                         falando = True
-                        # O pre-roll já contém o frame que confirmou o início da fala.
-                        # Não o adicionamos novamente para evitar duplicação do começo.
                         frames.extend(pre_roll)
                         fala_ms += frame_ms * fala_consecutiva
                     elif falando:

@@ -15,16 +15,13 @@ from banco_alfred import (
     db_atualizar_categoria_aprendizado,
 )
 
-CP_BG_DARK = "#090A0F"
-CP_PANEL = "#11131D"
-CP_CARD = "#171A28"
-CP_BORDER = "#2A2F45"
-CP_YELLOW = "#FCEE0A"
-CP_CYAN = "#00F0FF"
-CP_MAGENTA = "#FF003C"
-CP_GREEN = "#00FF9F"
-CP_TEXT = "#E2E8F0"
-CP_MUTED = "#8B95B0"
+from tema_netrunner import (
+    CP_BLACK, CP_CRIMSON, CP_MAROON, CP_YELLOW, CP_AQUA,
+    CP_CRIMSON_HOVER, CP_CRIMSON_DARK, CP_YELLOW_HOVER, CP_AQUA_HOVER, CP_CARD_HOVER,
+    CP_BG_DARK, CP_PANEL, CP_CARD, CP_BORDER, CP_CYAN, CP_MAGENTA, CP_GREEN, CP_TEXT, CP_MUTED,
+    FONTE_MONO, FONTE_DISPLAY, fonte_display, fonte_mono,
+    avatar_ctk, avatar_pil, avatar_arquivo, garantir_fontes_instaladas, ARQUIVO_AVATAR,
+)
 
 CATEGORIAS_PADRAO = [
     "Código & Módulos",
@@ -48,7 +45,7 @@ class DatabaseNeuralUI(ctk.CTkFrame):
     """
 
     def __init__(self, master, pasta_base: str = "", **kwargs):
-        super().__init__(master, fg_color=CP_PANEL, corner_radius=12, border_width=1, border_color=CP_BORDER, **kwargs)
+        super().__init__(master, fg_color=CP_PANEL, corner_radius=0, border_width=1, border_color=CP_BORDER, **kwargs)
         self.pasta_base = pasta_base or str(_cam.PASTA_BASE)
         self.categoria_atual = "Todas"
         self._carregando = False
@@ -57,30 +54,30 @@ class DatabaseNeuralUI(ctk.CTkFrame):
         self.grid_rowconfigure(2, weight=1)
 
         # Header
-        header = ctk.CTkFrame(self, fg_color=CP_CARD, corner_radius=8, border_width=1, border_color=CP_CYAN)
+        header = ctk.CTkFrame(self, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_CYAN)
         header.grid(row=0, column=0, padx=12, pady=(12, 8), sticky="ew")
 
         ctk.CTkLabel(
             header,
             text="// DATABASE NEURAL SQLITE v3.5 :: ÍNDICE, CATEGORIAS & AUTO-ORGANIZAÇÃO",
-            font=("Consolas", 12, "bold"),
+            font=fonte_display(12),
             text_color=CP_CYAN,
         ).pack(side="left", padx=12, pady=8)
 
         self.lbl_status_db = ctk.CTkLabel(
-            header, text="[DB :: PRONTO]", font=("Consolas", 11, "bold"), text_color=CP_GREEN
+            header, text="[DB :: PRONTO]", font=(FONTE_MONO, 11, "bold"), text_color=CP_GREEN
         )
         self.lbl_status_db.pack(side="right", padx=12)
 
         # Barra de Filtros e Organização
-        barra = ctk.CTkFrame(self, fg_color=CP_CARD, corner_radius=8, border_width=1, border_color=CP_BORDER)
+        barra = ctk.CTkFrame(self, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_BORDER)
         barra.grid(row=1, column=0, padx=12, pady=(0, 8), sticky="ew")
 
         self.combo_cat = ctk.CTkComboBox(
             barra,
             values=["Todas"] + CATEGORIAS_PADRAO,
             width=195,
-            font=("Consolas", 11),
+            font=(FONTE_MONO, 11),
             fg_color=CP_BG_DARK,
             border_color=CP_YELLOW,
             button_color=CP_YELLOW,
@@ -93,7 +90,7 @@ class DatabaseNeuralUI(ctk.CTkFrame):
         self.entry_busca = ctk.CTkEntry(
             barra,
             placeholder_text="Filtrar por título, tag ou conteúdo...",
-            font=("Consolas", 11),
+            font=(FONTE_MONO, 11),
             fg_color=CP_BG_DARK,
             border_color=CP_BORDER,
             text_color=CP_TEXT,
@@ -103,37 +100,37 @@ class DatabaseNeuralUI(ctk.CTkFrame):
 
         ctk.CTkButton(
             barra,
-            text="🔍 BUSCAR",
+            text="BUSCAR",
             width=90,
             height=30,
-            corner_radius=6,
+            corner_radius=0,
             fg_color=CP_CYAN,
-            text_color="#090A0F",
-            font=("Consolas", 11, "bold"),
+            text_color="#000000",
+            font=(FONTE_MONO, 11, "bold"),
             command=self.atualizar_lista_async,
         ).pack(side="left", padx=(0, 6), pady=8)
 
         ctk.CTkButton(
             barra,
-            text="⚡ ORGANIZAR COM IA",
+            text="ORGANIZAR COM IA",
             width=155,
             height=30,
-            corner_radius=6,
+            corner_radius=0,
             fg_color=CP_GREEN,
-            text_color="#090A0F",
-            font=("Consolas", 11, "bold"),
+            text_color="#000000",
+            font=(FONTE_MONO, 11, "bold"),
             command=self._organizar_categorias_com_ia,
         ).pack(side="left", padx=(0, 6), pady=8)
 
         ctk.CTkButton(
             barra,
-            text="↻ SINCRONIZAR",
+            text="SINCRONIZAR",
             width=120,
             height=30,
-            corner_radius=6,
+            corner_radius=0,
             fg_color=CP_YELLOW,
-            text_color="#090A0F",
-            font=("Consolas", 11, "bold"),
+            text_color="#000000",
+            font=(FONTE_MONO, 11, "bold"),
             command=self._sincronizar_e_recarregar,
         ).pack(side="left", padx=(0, 8), pady=8)
 
@@ -144,34 +141,34 @@ class DatabaseNeuralUI(ctk.CTkFrame):
         corpo.grid_columnconfigure(1, weight=2)
         corpo.grid_rowconfigure(0, weight=1)
 
-        painel_esq = ctk.CTkFrame(corpo, fg_color=CP_BG_DARK, corner_radius=10, border_width=1, border_color=CP_BORDER)
+        painel_esq = ctk.CTkFrame(corpo, fg_color=CP_BG_DARK, corner_radius=0, border_width=1, border_color=CP_BORDER)
         painel_esq.grid(row=0, column=0, padx=(0, 6), sticky="nsew")
         painel_esq.grid_columnconfigure(0, weight=1)
         painel_esq.grid_rowconfigure(1, weight=1)
 
         self.lbl_contagem = ctk.CTkLabel(
-            painel_esq, text="// REGISTROS INDEXADOS (0)", font=("Consolas", 11, "bold"), text_color=CP_YELLOW
+            painel_esq, text="// REGISTROS INDEXADOS (0)", font=fonte_display(11), text_color=CP_YELLOW
         )
         self.lbl_contagem.grid(row=0, column=0, padx=10, pady=(8, 4), sticky="w")
 
         self.box_registros = ctk.CTkTextbox(
             painel_esq,
             wrap="word",
-            font=("Consolas", 11),
-            fg_color="#06070B",
+            font=(FONTE_MONO, 11),
+            fg_color="#000000",
             text_color=CP_TEXT,
             border_width=0,
         )
         self.box_registros.grid(row=1, column=0, padx=8, pady=(0, 8), sticky="nsew")
 
-        painel_dir = ctk.CTkFrame(corpo, fg_color=CP_CARD, corner_radius=10, border_width=1, border_color=CP_BORDER)
+        painel_dir = ctk.CTkFrame(corpo, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_BORDER)
         painel_dir.grid(row=0, column=1, padx=(6, 0), sticky="nsew")
         painel_dir.grid_columnconfigure(0, weight=1)
         painel_dir.grid_rowconfigure(8, weight=1)
 
         # Reclassificação manual por ID
         ctk.CTkLabel(
-            painel_dir, text="// MOVER REGISTRO PARA CATEGORIA", font=("Consolas", 11, "bold"), text_color=CP_YELLOW
+            painel_dir, text="// MOVER REGISTRO PARA CATEGORIA", font=fonte_display(11), text_color=CP_YELLOW
         ).grid(row=0, column=0, padx=10, pady=(10, 4), sticky="w")
 
         linha_mover = ctk.CTkFrame(painel_dir, fg_color="transparent")
@@ -179,12 +176,12 @@ class DatabaseNeuralUI(ctk.CTkFrame):
         linha_mover.grid_columnconfigure(1, weight=1)
 
         self.entry_mover_id = ctk.CTkEntry(
-            linha_mover, placeholder_text="ID", width=65, font=("Consolas", 11), fg_color=CP_BG_DARK, border_color=CP_BORDER
+            linha_mover, placeholder_text="ID", width=65, font=(FONTE_MONO, 11), fg_color=CP_BG_DARK, border_color=CP_BORDER
         )
         self.entry_mover_id.grid(row=0, column=0, padx=(0, 6))
 
         self.entry_mover_cat = ctk.CTkEntry(
-            linha_mover, placeholder_text="Nova categoria...", font=("Consolas", 11), fg_color=CP_BG_DARK, border_color=CP_BORDER
+            linha_mover, placeholder_text="Nova categoria...", font=(FONTE_MONO, 11), fg_color=CP_BG_DARK, border_color=CP_BORDER
         )
         self.entry_mover_cat.grid(row=0, column=1, padx=(0, 6), sticky="ew")
 
@@ -193,50 +190,50 @@ class DatabaseNeuralUI(ctk.CTkFrame):
             text="MOVER",
             width=72,
             height=28,
-            corner_radius=6,
+            corner_radius=0,
             fg_color=CP_CYAN,
-            text_color="#090A0F",
-            font=("Consolas", 10, "bold"),
+            text_color="#000000",
+            font=(FONTE_MONO, 10, "bold"),
             command=self._mover_categoria_manual,
         ).grid(row=0, column=2)
 
         # Inserção manual
         ctk.CTkLabel(
-            painel_dir, text="// INSERIR REGISTRO MANUAL NO SQLITE", font=("Consolas", 11, "bold"), text_color=CP_GREEN
+            painel_dir, text="// INSERIR REGISTRO MANUAL NO SQLITE", font=fonte_display(11), text_color=CP_GREEN
         ).grid(row=2, column=0, padx=10, pady=(4, 4), sticky="w")
 
         self.entry_novo_titulo = ctk.CTkEntry(
-            painel_dir, placeholder_text="Título do conhecimento...", font=("Consolas", 11), fg_color=CP_BG_DARK, border_color=CP_BORDER
+            painel_dir, placeholder_text="Título do conhecimento...", font=(FONTE_MONO, 11), fg_color=CP_BG_DARK, border_color=CP_BORDER
         )
         self.entry_novo_titulo.grid(row=3, column=0, padx=10, pady=(0, 6), sticky="ew")
 
         self.entry_nova_cat = ctk.CTkEntry(
-            painel_dir, placeholder_text="Categoria (ex: Python, Arquitetura, RPG)", font=("Consolas", 11), fg_color=CP_BG_DARK, border_color=CP_BORDER
+            painel_dir, placeholder_text="Categoria (ex: Python, Arquitetura, RPG)", font=(FONTE_MONO, 11), fg_color=CP_BG_DARK, border_color=CP_BORDER
         )
         self.entry_nova_cat.grid(row=4, column=0, padx=10, pady=(0, 6), sticky="ew")
 
         self.txt_novo_conteudo = ctk.CTkTextbox(
-            painel_dir, height=110, wrap="word", font=("Consolas", 11), fg_color=CP_BG_DARK, text_color=CP_TEXT, border_width=1, border_color=CP_BORDER
+            painel_dir, height=110, wrap="word", font=(FONTE_MONO, 11), fg_color=CP_BG_DARK, text_color=CP_TEXT, border_width=1, border_color=CP_BORDER
         )
         self.txt_novo_conteudo.grid(row=5, column=0, padx=10, pady=(0, 6), sticky="ew")
 
         ctk.CTkButton(
             painel_dir,
-            text="💾 SALVAR NO BANCO DE DADOS",
+            text="SALVAR NO BANCO DE DADOS",
             height=30,
-            corner_radius=6,
+            corner_radius=0,
             fg_color=CP_GREEN,
-            text_color="#090A0F",
-            font=("Consolas", 11, "bold"),
+            text_color="#000000",
+            font=(FONTE_MONO, 11, "bold"),
             command=self._salvar_novo_registro,
         ).grid(row=6, column=0, padx=10, pady=(0, 8), sticky="ew")
 
         ctk.CTkLabel(
-            painel_dir, text="// CATEGORIAS ATIVAS", font=("Consolas", 11, "bold"), text_color=CP_CYAN
+            painel_dir, text="// CATEGORIAS ATIVAS", font=fonte_display(11), text_color=CP_CYAN
         ).grid(row=7, column=0, padx=10, pady=(0, 2), sticky="w")
 
         self.box_categorias_resumo = ctk.CTkTextbox(
-            painel_dir, wrap="word", font=("Consolas", 11), fg_color=CP_BG_DARK, text_color=CP_CYAN, border_width=1, border_color=CP_BORDER
+            painel_dir, wrap="word", font=(FONTE_MONO, 11), fg_color=CP_BG_DARK, text_color=CP_CYAN, border_width=1, border_color=CP_BORDER
         )
         self.box_categorias_resumo.grid(row=8, column=0, padx=10, pady=(0, 10), sticky="nsew")
 
@@ -395,7 +392,7 @@ class DatabaseNeuralUI(ctk.CTkFrame):
         for it in itens:
             linhas.append(
                 f"#{it['id']} [{it['categoria_ia']} | {it['origem']}] — {it['titulo']}\n"
-                f"   ↳ {it['resumo_ia']}\n"
+                f"   > {it['resumo_ia']}\n"
                 f"{'-' * 68}"
             )
         texto_final = "\n".join(linhas) if linhas else "Nenhum registro encontrado para este filtro."

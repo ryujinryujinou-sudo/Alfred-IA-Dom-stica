@@ -11,23 +11,27 @@ from server_controller import (
     tail_log,
 )
 
-BG_DARK = "#0a0a0f"
-PANEL_BG = "#13131d"
-CARD_BG = "#181826"
-BORDER_DIM = "#2a2a3f"
-YELLOW = "#fcee0a"
-CYAN = "#00f0ff"
-GREEN = "#00ff9d"
-RED = "#ff2a55"
-AMBER = "#ffb800"
-TEXT_MAIN = "#e0e0e0"
-TEXT_MUTED = "#8a8fa8"
+BG_DARK = "#000000"
+PANEL_BG = "#070104"
+CARD_BG = "#10020A"
+CARD_HOVER = "#1B030D"
+BORDER_DIM = "#880425"
+YELLOW = "#F3E600"
+YELLOW_HOVER = "#CFC400"
+CYAN = "#55EAD4"
+GREEN = "#55EAD4"
+RED = "#C5003C"
+AMBER = "#F3E600"
+TEXT_MAIN = "#9DF3E6"
+TEXT_MUTED = "#8A5A66"
+FONT_MONO = "Departure Mono"
+FONT_DISPLAY = "Faster One"
 
 
 class AlfredDesktopManager(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
-        self.title("A.L.F.R.E.D. // DESKTOP SERVER MANAGER")
+        self.title("ALFRED // DESKTOP SERVER MANAGER")
         self.geometry("860x580")
         self.minsize(720, 480)
         self.configure(bg=BG_DARK)
@@ -48,26 +52,26 @@ class AlfredDesktopManager(tk.Tk):
 
         tk.Label(
             left_hdr,
-            text="A.L.F.R.E.D. // DESKTOP SERVER MANAGER",
+            text="// ALFRED :: DESKTOP SERVER MANAGER",
             bg=PANEL_BG,
             fg=YELLOW,
-            font=("Courier New", 13, "bold"),
+            font=(FONT_DISPLAY, 15),
         ).pack(anchor="w")
 
         tk.Label(
             left_hdr,
-            text="PROGRAMA NATIVO DE CONTROLE • LIGAR / DESLIGAR / MONITORAR",
+            text="PROGRAMA NATIVO DE CONTROLE :: LIGAR / DESLIGAR / MONITORAR",
             bg=PANEL_BG,
             fg=CYAN,
-            font=("Courier New", 8),
+            font=(FONT_MONO, 9),
         ).pack(anchor="w", pady=(2, 0))
 
         self.status_badge = tk.Label(
             header,
-            text="● VERIFICANDO",
-            bg="#1a1810",
+            text="VERIFICANDO",
+            bg="#1B030D",
             fg=AMBER,
-            font=("Courier New", 10, "bold"),
+            font=(FONT_MONO, 10, "bold"),
             padx=12,
             pady=6,
             highlightbackground=AMBER,
@@ -86,13 +90,13 @@ class AlfredDesktopManager(tk.Tk):
             btn_inner,
             text="[LIGAR SERVIDOR]",
             bg=YELLOW,
-            fg="#090a0f",
-            activebackground="#fff24c",
-            activeforeground="#090a0f",
+            fg=BG_DARK,
+            activebackground=YELLOW_HOVER,
+            activeforeground=BG_DARK,
             relief="flat",
-            font=("Courier New", 9, "bold"),
+            font=(FONT_DISPLAY, 10),
             padx=14,
-            pady=8,
+            pady=6,
             cursor="hand2",
             command=self._on_toggle_power,
         )
@@ -101,14 +105,14 @@ class AlfredDesktopManager(tk.Tk):
         self.btn_start = tk.Button(
             btn_inner,
             text="[ATIVAR]",
-            bg="#10291e",
+            bg=CARD_BG,
             fg=GREEN,
-            activebackground="#173d2d",
+            activebackground=CARD_HOVER,
             activeforeground=GREEN,
             relief="flat",
-            font=("Courier New", 9, "bold"),
+            font=(FONT_DISPLAY, 10),
             padx=12,
-            pady=8,
+            pady=6,
             cursor="hand2",
             command=lambda: self._run_action("start"),
         )
@@ -117,14 +121,14 @@ class AlfredDesktopManager(tk.Tk):
         self.btn_stop = tk.Button(
             btn_inner,
             text="[DESLIGAR]",
-            bg="#2b1019",
-            fg="#ff6b88",
-            activebackground="#421625",
-            activeforeground="#ffffff",
+            bg=CARD_BG,
+            fg=RED,
+            activebackground=CARD_HOVER,
+            activeforeground=YELLOW,
             relief="flat",
-            font=("Courier New", 9, "bold"),
+            font=(FONT_DISPLAY, 10),
             padx=12,
-            pady=8,
+            pady=6,
             cursor="hand2",
             command=lambda: self._run_action("stop"),
         )
@@ -133,14 +137,14 @@ class AlfredDesktopManager(tk.Tk):
         self.btn_restart = tk.Button(
             btn_inner,
             text="[REINICIAR]",
-            bg="#112330",
+            bg=CARD_BG,
             fg=CYAN,
-            activebackground="#183347",
+            activebackground=CARD_HOVER,
             activeforeground=CYAN,
             relief="flat",
-            font=("Courier New", 9, "bold"),
+            font=(FONT_DISPLAY, 10),
             padx=12,
-            pady=8,
+            pady=6,
             cursor="hand2",
             command=lambda: self._run_action("restart"),
         )
@@ -151,12 +155,12 @@ class AlfredDesktopManager(tk.Tk):
             text="[ATUALIZAR]",
             bg=CARD_BG,
             fg=TEXT_MAIN,
-            activebackground="#232338",
+            activebackground=CARD_HOVER,
             activeforeground=YELLOW,
             relief="flat",
-            font=("Courier New", 9, "bold"),
+            font=(FONT_DISPLAY, 10),
             padx=10,
-            pady=8,
+            pady=6,
             cursor="hand2",
             command=self._poll_once,
         )
@@ -167,7 +171,7 @@ class AlfredDesktopManager(tk.Tk):
             text="Pronto.",
             bg=PANEL_BG,
             fg=YELLOW,
-            font=("Courier New", 8),
+            font=(FONT_MONO, 9),
             anchor="w",
         )
         self.lbl_feedback.pack(fill="x", padx=12, pady=(0, 8))
@@ -197,7 +201,7 @@ class AlfredDesktopManager(tk.Tk):
                 text=title,
                 bg=CARD_BG,
                 fg=TEXT_MUTED,
-                font=("Courier New", 7, "bold"),
+                font=(FONT_MONO, 8, "bold"),
                 anchor="w",
             ).pack(fill="x", padx=10, pady=(6, 0))
             val_lbl = tk.Label(
@@ -205,7 +209,7 @@ class AlfredDesktopManager(tk.Tk):
                 text="-",
                 bg=CARD_BG,
                 fg=TEXT_MAIN,
-                font=("Courier New", 9, "bold"),
+                font=(FONT_MONO, 10, "bold"),
                 anchor="w",
             )
             val_lbl.pack(fill="x", padx=10, pady=(2, 8))
@@ -220,10 +224,10 @@ class AlfredDesktopManager(tk.Tk):
 
         tk.Label(
             log_top,
-            text="[SYS.LOG // alfred_server.log]",
+            text="// SYS.LOG :: alfred_server.log",
             bg=PANEL_BG,
             fg=CYAN,
-            font=("Courier New", 8, "bold"),
+            font=(FONT_MONO, 9, "bold"),
         ).pack(side="left")
 
         self.lbl_sync = tk.Label(
@@ -231,20 +235,20 @@ class AlfredDesktopManager(tk.Tk):
             text="SYNC: --:--:--",
             bg=PANEL_BG,
             fg=TEXT_MUTED,
-            font=("Courier New", 8),
+            font=(FONT_MONO, 9),
         )
         self.lbl_sync.pack(side="right")
 
-        text_wrap = tk.Frame(log_frame, bg="#07070c")
+        text_wrap = tk.Frame(log_frame, bg=BG_DARK)
         text_wrap.pack(fill="both", expand=True, padx=10, pady=(0, 10))
 
         scrollbar = ttk.Scrollbar(text_wrap, orient="vertical")
         self.txt_log = tk.Text(
             text_wrap,
-            bg="#07070c",
-            fg="#d6deff",
+            bg=BG_DARK,
+            fg=TEXT_MAIN,
             insertbackground=YELLOW,
-            font=("Courier New", 8),
+            font=(FONT_MONO, 9),
             relief="flat",
             wrap="word",
             yscrollcommand=scrollbar.set,
@@ -266,24 +270,24 @@ class AlfredDesktopManager(tk.Tk):
 
         if cond == "ONLINE":
             self.status_badge.config(
-                text="● ONLINE",
-                bg="#0f291e",
+                text="ONLINE",
+                bg="#021410",
                 fg=GREEN,
                 highlightbackground=GREEN,
             )
             self.btn_toggle.config(text="[DESLIGAR SERVIDOR]")
         elif cond == "OFFLINE":
             self.status_badge.config(
-                text="● OFFLINE",
-                bg="#290f16",
-                fg="#ff6b88",
+                text="OFFLINE",
+                bg="#1A0008",
+                fg=RED,
                 highlightbackground=RED,
             )
             self.btn_toggle.config(text="[LIGAR SERVIDOR]")
         else:
             self.status_badge.config(
-                text=f"● {cond}",
-                bg="#261d0b",
+                text=f"{cond}",
+                bg=CARD_HOVER,
                 fg=AMBER,
                 highlightbackground=AMBER,
             )

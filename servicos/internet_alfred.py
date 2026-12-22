@@ -7,12 +7,15 @@ URL controlada pelo prompt.
 from __future__ import annotations
 
 import ipaddress
+import json
+import os
 import re
 import socket
 import threading
 import time
 import urllib.parse
 import urllib.request
+from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from html.parser import HTMLParser
 from typing import Any
@@ -26,12 +29,61 @@ except Exception:
 
 _CACHE_WEB: dict[str, tuple[float, Any]] = {}
 _LOCK_CACHE = threading.Lock()
-_TTL_CACHE = 900
+_TTL_CACHE = max(60, int(os.environ.get("ALFRED_WEB_CACHE_TTL", "900")))
 _MAX_HTML_BYTES = 2_500_000
+_CACHE_ARQUIVO = Path(os.environ.get("ALFRED_WEB_CACHE_FILE", str(Path(__file__).resolve().parent.parent / "dados" / "cache_web.json")))
+_CACHE_CARREGADO = False
+_ULTIMO_SAVE_CACHE = 0.0
+
+
+def _sanitizar_externo(texto: str) -> str:
+    try:
+        from seguranca_conteudo import sanitizar_conteudo_web
+        return sanitizar_conteudo_web(texto, rotulo="conteúdo web")
+    except Exception:
+        return str(texto or "")
+
+
+def _carregar_cache_disco() -> None:
+    global _CACHE_CARREGADO
+    if _CACHE_CARREGADO or os.environ.get("ALFRED_WEB_CACHE_PERSISTENTE", "1") == "0":
+        _CACHE_CARREGADO = True
+        return
+    _CACHE_CARREGADO = True
+    try:
+        if not _CACHE_ARQUIVO.exists():
+            return
+        dados = json.loads(_CACHE_ARQUIVO.read_text(encoding="utf-8"))
+        agora = time.time()
+        if isinstance(dados, dict):
+            for chave, item in dados.items():
+                if isinstance(item, list) and len(item) == 2 and (agora - float(item[0])) < _TTL_CACHE:
+                    _CACHE_WEB.setdefault(chave, (float(item[0]), item[1]))
+    except Exception:
+        pass
+
+
+def _salvar_cache_disco() -> None:
+    global _ULTIMO_SAVE_CACHE
+    if os.environ.get("ALFRED_WEB_CACHE_PERSISTENTE", "1") == "0":
+        return
+    agora = time.time()
+    if agora - _ULTIMO_SAVE_CACHE < 2.0:
+        return
+    _ULTIMO_SAVE_CACHE = agora
+    try:
+        _CACHE_ARQUIVO.parent.mkdir(parents=True, exist_ok=True)
+        validos = {k: [ts, v] for k, (ts, v) in _CACHE_WEB.items() if (agora - ts) < _TTL_CACHE}
+        temporario = _CACHE_ARQUIVO.with_suffix(".tmp")
+        temporario.write_text(json.dumps(validos, ensure_ascii=False, default=str), encoding="utf-8")
+        temporario.replace(_CACHE_ARQUIVO)
+    except Exception:
+        pass
 
 
 def _get_cache(chave: str):
     with _LOCK_CACHE:
+        _carregar_cache_disco()
         item = _CACHE_WEB.get(chave)
         if item and (time.time() - item[0]) < _TTL_CACHE:
             return item[1]
@@ -45,6 +97,7 @@ def _set_cache(chave: str, valor: Any):
             for k, _ in antigos:
                 _CACHE_WEB.pop(k, None)
         _CACHE_WEB[chave] = (time.time(), valor)
+        _salvar_cache_disco()
 
 
 def _ip_publico(ip: str) -> bool:
@@ -155,39 +208,120 @@ def extrair_texto_html(html: str, max_chars: int = 12000) -> dict[str, Any]:
     return {"texto": texto[:max_chars], "titulo": "", "links": parser.links[:80]}
 
 
+_STOPWORDS_BUSCA = {
+    "a", "o", "as", "os", "um", "uma", "de", "do", "da", "dos", "das", "em", "no",
+    "na", "nos", "nas", "por", "para", "com", "sem", "sobre", "que", "qual", "quais",
+    "quem", "onde", "quando", "como", "porque", "porquê", "e", "ou", "é", "sao", "são",
+    "ser", "estar", "está", "esta", "isso", "isto", "aquilo", "meu", "minha", "seu",
+    "sua", "nao", "não", "sim", "mais", "menos", "muito", "pouco", "the", "of", "and",
+    "to", "in", "is", "are", "for", "on", "what", "how", "why", "who",
+}
+_DOMINIOS_QUALIDADE = (
+    "wikipedia.org", ".gov", ".edu", "docs.python.org", "developer.mozilla.org",
+    "khanacademy.org", "brasilescola.uol.com.br", "mundoeducacao.uol.com.br",
+    "todamateria.com.br", "infoescola.com", "sobiologia.com.br", "brasilescola.com",
+    "support.google.com", "learn.microsoft.com", "stackoverflow.com", "github.com",
+)
+_DOMINIOS_RUIDO = ("pinterest.", "quora.com", "facebook.com", "instagram.com", "tiktok.com", "reddit.com")
+
+
+def _normalizar_ascii(texto: str) -> str:
+    import unicodedata
+
+    base = unicodedata.normalize("NFKD", texto or "")
+    base = "".join(ch for ch in base if not unicodedata.combining(ch))
+    return base.lower()
+
+
+def _tokens_relevancia(texto: str) -> set[str]:
+    norm = _normalizar_ascii(texto)
+    return {t for t in re.findall(r"[a-z0-9]{3,}", norm) if t not in _STOPWORDS_BUSCA}
+
+
+def _dominio_url(url: str) -> str:
+    try:
+        return urllib.parse.urlsplit(url).netloc.lower()
+    except Exception:
+        return ""
+
+
+def _score_resultado(item: dict[str, Any], tokens: set[str]) -> float:
+    titulo = _normalizar_ascii(str(item.get("titulo") or ""))
+    resumo = _normalizar_ascii(str(item.get("resumo") or ""))
+    dominio = _dominio_url(str(item.get("url") or ""))
+    score = 0.0
+    for tok in tokens:
+        if tok in titulo:
+            score += 2.5
+        elif tok in resumo:
+            score += 1.0
+        elif tok in _normalizar_ascii(dominio):
+            score += 0.8
+    if any(d in dominio for d in _DOMINIOS_QUALIDADE):
+        score += 1.5
+    if any(d in dominio for d in _DOMINIOS_RUIDO):
+        score -= 2.0
+    return score
+
+
+def buscar_resultados_web(termo_busca: str, max_resultados: int = 6) -> list[dict[str, str]]:
+    """Busca resultados estruturados, sem duplicatas, com cache curto."""
+    termo = (termo_busca or "").strip()
+    if not termo:
+        return []
+    max_resultados = max(1, min(int(max_resultados), 10))
+    chave = f"resultados:{termo.lower()}:{max_resultados}"
+    cached = _get_cache(chave)
+    if cached is not None:
+        return [dict(item) for item in cached]
+    try:
+        brutos: list[dict[str, Any]] = []
+        with DDGS(timeout=float(os.environ.get("ALFRED_WEB_TIMEOUT", "5"))) as ddgs:
+            for backend in ("auto", "bing,brave,duckduckgo"):
+                try:
+                    brutos = list(ddgs.text(termo, region="br-pt", max_results=max_resultados * 2, backend=backend))
+                    if brutos:
+                        break
+                except Exception:
+                    continue
+        vistos: set[str] = set()
+        saida: list[dict[str, str]] = []
+        for r in brutos:
+            url = str(r.get("href", "")).strip()
+            if not url:
+                continue
+            chave_url = url.split("#", 1)[0].rstrip("/").lower()
+            if chave_url in vistos:
+                continue
+            vistos.add(chave_url)
+            saida.append({
+                "titulo": re.sub(r"\s+", " ", str(r.get("title") or "Sem título")).strip(),
+                "resumo": _sanitizar_externo(re.sub(r"\s+", " ", str(r.get("body") or "")).strip()),
+                "url": url,
+            })
+            if len(saida) >= max_resultados:
+                break
+        _set_cache(chave, saida)
+        return [dict(item) for item in saida]
+    except Exception:
+        return []
+
+
 def pesquisar_internet(termo_busca: str, max_resultados: int = 6) -> str:
     termo = (termo_busca or "").strip()
     if not termo:
         return "Termo de busca vazio."
-    max_resultados = max(1, min(int(max_resultados), 10))
-    chave = f"web:{termo.lower()}:{max_resultados}"
-    cached = _get_cache(chave)
-    if cached:
-        return cached
-    try:
-        resultados = []
-        with DDGS(timeout=8) as ddgs:
-            for backend in ("auto", "bing,brave,duckduckgo"):
-                try:
-                    resultados = list(ddgs.text(termo, region="br-pt", max_results=max_resultados, backend=backend))
-                    if resultados:
-                        break
-                except Exception:
-                    continue
-        if not resultados:
-            return f"Nenhum resultado encontrado para '{termo}'."
-        vistos = set(); linhas = []
-        for i, r in enumerate(resultados, 1):
-            url = str(r.get("href", "")).strip()
-            if not url or url in vistos:
-                continue
-            vistos.add(url)
-            linhas.append(f"{i}. {r.get('title', 'Sem título')}\n   {str(r.get('body', '')).strip()}\n   URL: {url}")
-        saida = "Resultados da Web:\n" + "\n".join(linhas)
-        _set_cache(chave, saida)
-        return saida
-    except Exception as exc:
-        return f"Erro ao pesquisar na internet: {exc}"
+    resultados = buscar_resultados_web(termo, max_resultados=max_resultados)
+    if not resultados:
+        return f"Nenhum resultado encontrado para '{termo}'."
+    linhas = []
+    for i, r in enumerate(resultados, 1):
+        linhas.append(
+            f"{i}. {r.get('titulo', 'Sem título')}\n"
+            f"   {str(r.get('resumo', '')).strip()}\n"
+            f"   URL: {r.get('url', '')}"
+        )
+    return "Resultados da Web:\n" + "\n".join(linhas)
 
 
 def pesquisar_noticias_web(tema: str, max_resultados: int = 6) -> str:
@@ -196,19 +330,59 @@ def pesquisar_noticias_web(tema: str, max_resultados: int = 6) -> str:
     if cached:
         return cached
     try:
-        with DDGS(timeout=8) as ddgs:
+        with DDGS(timeout=float(os.environ.get("ALFRED_WEB_TIMEOUT", "6"))) as ddgs:
             noticias = list(ddgs.news(tema, region="br-pt", max_results=max_resultados))
         if not noticias:
-            return pesquisar_internet(f"notícias {tema}", max_resultados)
-        linhas = [
-            f"- [{n.get('date', 'Recente')}] {n.get('title')} ({n.get('source', 'Fonte')}): {n.get('body', '')} | {n.get('url', '')}"
-            for n in noticias
-        ]
+            return pesquisar_internet(tema, max_resultados)
+        linhas = []
+        for n in noticias:
+            titulo = re.sub(r"\s+", " ", str(n.get("title") or "Sem título")).strip()
+            corpo = re.sub(r"\s+", " ", str(n.get("body") or "")).strip()
+            linhas.append(
+                f"{len(linhas) + 1}. [{n.get('date', 'Recente')}] {titulo} "
+                f"({n.get('source', 'Fonte')}): {corpo} | URL: {n.get('url', '')}"
+            )
         saida = "Notícias recentes:\n" + "\n".join(linhas)
         _set_cache(chave, saida)
         return saida
     except Exception as exc:
         return f"Erro ao buscar notícias: {exc}"
+
+
+def extrair_trechos_relevantes(texto: str, termo: str, max_chars: int = 1800, max_frases: int = 6) -> str:
+    """Seleciona frases da fonte que mais respondem à consulta, preservando a ordem."""
+    bruto = re.sub(r"\s+", " ", str(texto or "")).strip()
+    if not bruto:
+        return ""
+    # Remove cabeçalhos técnicos do extrator de página.
+    bruto = re.sub(r"^Conteúdo extraído de \S+:\s*", "", bruto)
+    frases = [f.strip() for f in re.split(r"(?<=[.!?])\s+(?=[A-ZÀ-Ý0-9])", bruto) if len(f.strip()) >= 30]
+    if not frases:
+        frases = [bruto]
+    tokens = _tokens_relevancia(termo)
+    if not tokens:
+        return " ".join(frases[:max_frases])[:max_chars]
+    pontuadas: list[tuple[float, int, str]] = []
+    for idx, frase in enumerate(frases[:400]):
+        norm = _normalizar_ascii(frase)
+        hits = {t for t in tokens if t in norm}
+        score = float(len(hits))
+        if any(p in norm for p in ("significa", "consiste", "definicao", "definição", "e um", "e uma", "sao ", "são ", "porque", "portanto", "formula", "fórmula")):
+            score += 0.5
+        if score > 0:
+            pontuadas.append((score, idx, frase))
+    if not pontuadas:
+        return " ".join(frases[:2])[:max_chars]
+    top = sorted(pontuadas, key=lambda item: (-item[0], item[1]))[:max_frases]
+    top.sort(key=lambda item: item[1])
+    saida = ""
+    for _, _, frase in top:
+        if len(saida) + len(frase) + 1 > max_chars:
+            break
+        saida = f"{saida} {frase}".strip()
+    if len(saida) < 120:
+        saida = (saida + " " + frases[0]).strip()
+    return saida[:max_chars]
 
 
 def ler_pagina_web(url: str, max_chars: int = 12000) -> str:
@@ -252,7 +426,8 @@ def ler_pagina_web(url: str, max_chars: int = 12000) -> str:
         meta = []
         for k, label in (("titulo", "Título"), ("autor", "Autor"), ("data", "Data"), ("site", "Site")):
             if dados.get(k): meta.append(f"{label}: {dados[k]}")
-        saida = f"Conteúdo extraído de {final_url}:\n" + (" | ".join(meta) + "\n\n" if meta else "\n") + dados["texto"][:max_chars]
+        texto_limpo = _sanitizar_externo(dados["texto"][:max_chars])
+        saida = f"Conteúdo extraído de {final_url}:\n" + (" | ".join(meta) + "\n\n" if meta else "\n") + texto_limpo
         _set_cache(chave, saida)
         return saida
     except Exception as exc:
@@ -260,27 +435,75 @@ def ler_pagina_web(url: str, max_chars: int = 12000) -> str:
 
 
 def pesquisar_e_aprofundar(tema: str) -> str:
-    """Pesquisa até 4 resultados, filtra URLs inseguras e lê as 3 melhores fontes em paralelo."""
-    busca = pesquisar_internet(tema, max_resultados=6)
-    urls = re.findall(r"URL:\s*(https?://\S+)", busca)
-    urls_seguras = []
-    for url in urls:
-        ok, _, normalizada = validar_url_web(url.rstrip(".,)"))
-        if ok and normalizada and normalizada not in urls_seguras:
-            urls_seguras.append(normalizada)
-        if len(urls_seguras) >= 3:
+    """Busca, ranqueia fontes confiáveis, lê páginas em paralelo e extrai os trechos mais relevantes."""
+    termo = (tema or "").strip()
+    if not termo:
+        return "Termo de busca vazio."
+    max_resultados = max(1, min(int(os.environ.get("ALFRED_RESEARCH_RESULTS", "6")), 10))
+    resultados = buscar_resultados_web(termo, max_resultados=max_resultados)
+    if not resultados:
+        return f"Nenhum resultado encontrado para '{termo}'."
+
+    tokens = _tokens_relevancia(termo)
+    ranqueados = sorted(resultados, key=lambda item: _score_resultado(item, tokens), reverse=True)
+
+    max_paginas = max(0, min(int(os.environ.get("ALFRED_RESEARCH_PAGES", "4")), 6))
+    selecionados: list[tuple[int, dict[str, Any], str]] = []
+    dominios_usados: dict[str, int] = {}
+    for idx, item in enumerate(ranqueados, 1):
+        ok, _, normalizada = validar_url_web(str(item.get("url") or "").rstrip(".,);]"))
+        if not ok or not normalizada:
+            continue
+        dom = _dominio_url(normalizada)
+        if dominios_usados.get(dom, 0) >= 2:
+            continue
+        if any(normalizada.lower() == existente.lower() for _, _, existente in selecionados):
+            continue
+        selecionados.append((idx, {**item, "url": normalizada}, normalizada))
+        dominios_usados[dom] = dominios_usados.get(dom, 0) + 1
+        if len(selecionados) >= max_paginas:
             break
-    if not urls_seguras:
-        return busca
-    trechos = []
-    with ThreadPoolExecutor(max_workers=min(3, len(urls_seguras))) as pool:
-        futuros = {pool.submit(ler_pagina_web, u, 4500): u for u in urls_seguras}
-        for fut in as_completed(futuros):
-            try:
-                res = fut.result()
-                if res and not res.startswith("ERRO DE SEGURANÇA") and not res.startswith("Erro ao acessar"):
-                    trechos.append(res)
-            except Exception:
+
+    deadline = float(os.environ.get("ALFRED_RESEARCH_DEADLINE_S", "8"))
+    chars_pagina = int(os.environ.get("ALFRED_RESEARCH_PAGE_CHARS", "6000"))
+    trechos_por_indice: dict[int, str] = {}
+    if selecionados:
+        pool = ThreadPoolExecutor(max_workers=min(4, len(selecionados)))
+        futuros = {pool.submit(ler_pagina_web, url, chars_pagina): (idx, titulo) for idx, item, url in selecionados for titulo in [item.get("titulo", "Fonte")]}
+        try:
+            for fut in as_completed(futuros, timeout=deadline):
+                idx, _titulo = futuros[fut]
+                try:
+                    res = str(fut.result() or "")
+                except Exception:
+                    continue
+                if not res or res.startswith("ERRO DE SEGURANÇA") or res.startswith("Erro ao acessar"):
+                    continue
+                trecho = extrair_trechos_relevantes(res, termo, max_chars=int(os.environ.get("ALFRED_RESEARCH_EXCERPT_CHARS", "1700")))
+                if trecho:
+                    trechos_por_indice[idx] = trecho
+        except Exception:
+            pass
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
+
+    linhas = [f"RESULTADOS DA WEB PARA: {termo}", ""]
+    for idx, item in enumerate(ranqueados, 1):
+        linhas.append(
+            f"{idx}. {item.get('titulo', 'Sem título')}\n"
+            f"   {str(item.get('resumo', ''))[:350]}\n"
+            f"   URL: {item.get('url', '')}"
+        )
+    if trechos_por_indice:
+        linhas.append("")
+        linhas.append("TRECHOS RELEVANTES DAS FONTES:")
+        for idx, item, _url in selecionados:
+            trecho = trechos_por_indice.get(idx)
+            if not trecho:
                 continue
-    conteudo = "\n\n--- FONTE ---\n".join(trechos)
-    return f"{busca}\n\n--- LEITURA PROFUNDA DAS FONTES PRINCIPAIS ---\n{conteudo[:13500]}"
+            linhas.append(f"[{idx}] {item.get('titulo', 'Fonte')}\nURL: {item.get('url', '')}\n{trecho}")
+    saida = "\n".join(linhas)
+    limite = max(2500, int(os.environ.get("ALFRED_RESEARCH_MAX_CHARS", "8000")))
+    if len(saida) > limite:
+        saida = saida[:limite].rstrip() + "\n[fontes truncadas pelo limite de contexto]"
+    return saida

@@ -129,15 +129,24 @@ class EventBus:
         self._eventos: deque[AlfredEvent] = deque(maxlen=max_memoria)
         self._lock = threading.RLock()
 
-    def subscribe(self, evento: str, callback: Listener) -> None:
+    def subscribe(self, evento: str, callback: Listener) -> Callable[[], None]:
         with self._lock:
             if callback not in self._listeners[evento]:
                 self._listeners[evento].append(callback)
+
+        def cancelar() -> None:
+            self.unsubscribe(evento, callback)
+
+        return cancelar
 
     def unsubscribe(self, evento: str, callback: Listener) -> None:
         with self._lock:
             if callback in self._listeners.get(evento, []):
                 self._listeners[evento].remove(callback)
+
+    def subscribers(self) -> dict[str, int]:
+        with self._lock:
+            return {evento: len(lista) for evento, lista in self._listeners.items() if lista}
 
     def publish(
         self,

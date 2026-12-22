@@ -138,7 +138,9 @@ class VoiceSession:
 
     def play_interruptible(self, audio_wav: bytes, on_interrupt: Callable[[], None] | None = None,
                            min_speech_ms: int = 180, frame_ms: int = 20,
-                           rms_threshold: float | None = None) -> bool:
+                           rms_threshold: float | None = None,
+                           ao_progredir: Callable[[float, float], None] | None = None,
+                           cancelar: Callable[[], bool] | None = None) -> bool:
         import sounddevice as sd
         if not audio_wav:
             return False
@@ -165,11 +167,30 @@ class VoiceSession:
         interrupted = False
         try:
             chunk_frames = max(1, int(rate * 0.04))
+            total = max(1, len(samples))
+            ultimo_aviso = 0.0
             with sd.OutputStream(samplerate=rate, channels=channels, dtype="int16") as stream:
                 for start in range(0, len(samples), chunk_frames):
                     if self.stop_event.is_set() or self._interrupt_event.is_set():
                         break
-                    stream.write(samples[start:start + chunk_frames])
+                    if callable(cancelar) and cancelar():
+                        break
+                    bloco = samples[start:start + chunk_frames]
+                    stream.write(bloco)
+                    if callable(ao_progredir):
+                        agora = time.monotonic()
+                        if agora - ultimo_aviso >= 0.07 or start == 0:
+                            progresso = max(0.0, min(1.0, (start + len(bloco)) / float(total)))
+                            try:
+                                bloco_f = bloco.reshape(-1, channels).astype(np.float32)
+                                energia = float(min(1.0, max(0.0, np.sqrt(np.mean(np.square(bloco_f))) / 12000.0)))
+                            except Exception:
+                                energia = 0.5
+                            try:
+                                ao_progredir(energia, progresso)
+                            except Exception:
+                                pass
+                            ultimo_aviso = agora
             interrupted = self._interrupt_event.is_set()
         finally:
             self._playing = False

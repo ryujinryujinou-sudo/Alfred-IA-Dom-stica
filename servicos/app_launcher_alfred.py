@@ -16,13 +16,30 @@ _APP_DIRS = [
 ]
 
 _ALIASES = {
-    "navegador": ["firefox", "chromium", "google-chrome", "brave"],
-    "terminal": ["gnome-terminal", "mate-terminal", "xfce4-terminal", "konsole", "x-terminal-emulator"],
-    "arquivos": ["nemo", "nautilus", "thunar"],
-    "editor": ["code", "codium", "xed", "geany"],
+    "navegador": ["firefox", "google-chrome", "chromium", "brave", "microsoft-edge"],
+    "chrome": ["google-chrome", "google-chrome-stable", "chromium", "brave"],
+    "google chrome": ["google-chrome", "google-chrome-stable"],
+    "chromium": ["chromium", "chromium-browser"],
+    "firefox": ["firefox", "firefox-esr"],
+    "terminal": ["gnome-terminal", "mate-terminal", "xfce4-terminal", "konsole", "x-terminal-emulator", "tilix"],
+    "arquivos": ["nemo", "nautilus", "thunar", "dolphin"],
+    "gerenciador de arquivos": ["nemo", "nautilus", "thunar"],
+    "editor": ["code", "codium", "xed", "geany", "kate"],
+    "vscode": ["code", "codium"],
+    "calculadora": ["gnome-calculator", "qalculate-gtk", "kcalc", "galculator", "mate-calc"],
+    "configuracoes": ["cinnamon-settings", "gnome-control-center", "mate-control-center", "xfce4-settings-manager"],
+    "monitor": ["gnome-system-monitor", "mate-system-monitor", "ksysguard", "plasma-systemmonitor"],
+    "musica": ["spotify", "rhythmbox", "vlc", "audacious", "lollypop"],
+    "video": ["vlc", "mpv", "totem", "celluloid"],
+    "videos": ["vlc", "mpv", "totem", "celluloid"],
+    "gravador de tela": ["obs", "obs-studio", "kazam", "simplescreenrecorder"],
     "discord": ["discord"],
     "steam": ["steam"],
     "spotify": ["spotify"],
+    "obs": ["obs", "obs-studio"],
+    "whatsapp": ["whatsapp", "whatsapp-desktop"],
+    "telegram": ["telegram", "telegram-desktop"],
+    "libreoffice": ["libreoffice", "libreoffice-writer", "libreoffice-calc"],
 }
 
 

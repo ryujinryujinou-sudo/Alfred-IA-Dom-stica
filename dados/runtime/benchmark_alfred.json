@@ -1,0 +1,26 @@
+{
+  "ultimo": {
+    "timestamp": "2026-12-22T00:14:57",
+    "rapido": true,
+    "medicoes_ms": {
+      "status_frases_50x_ms": 3.298,
+      "sanitizacao_web_50x_ms": 15.912,
+      "memoria_30_insercoes_20_buscas_ms": 105.896
+    },
+    "total_ms": 125.106,
+    "diagnostico_ok": null
+  },
+  "historico": [
+    {
+      "timestamp": "2026-12-22T00:14:57",
+      "rapido": true,
+      "medicoes_ms": {
+        "status_frases_50x_ms": 3.298,
+        "sanitizacao_web_50x_ms": 15.912,
+        "memoria_30_insercoes_20_buscas_ms": 105.896
+      },
+      "total_ms": 125.106,
+      "diagnostico_ok": null
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+{"ts": 1797909297.4645379, "origem": "desconhecida", "origem_nome": "agent", "acao": "tool:buscar_memoria", "detalhes": {"params": {"consulta": "x"}, "sucesso": false, "tentativa": 1}}
+{"ts": 1797909297.4647825, "origem": "desconhecida", "origem_nome": "agent", "acao": "tool:buscar_memoria", "detalhes": {"params": {"consulta": "x"}, "sucesso": true, "tentativa": 2}}
+{"ts": 1797909297.4649208, "origem": "desconhecida", "origem_nome": "agent", "acao": "tool:executar_comando_terminal_alfred", "detalhes": {"params": {}, "sucesso": false, "tentativa": 1}}

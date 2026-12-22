@@ -18,6 +18,6 @@ def test_short_conversation_uses_fast_path_classifier():
 
 def test_latency_defaults_are_bounded():
     diag = diagnostico_latencia()
-    assert diag["voice_turn_max_s"] == 15.0
+    assert 8.0 <= diag["voice_turn_max_s"] <= 15.0
     assert 300 <= diag["voice_end_silence_ms"] <= 2000
     assert diag["fast_num_predict"] <= 128

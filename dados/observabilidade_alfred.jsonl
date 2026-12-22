@@ -1,0 +1,28 @@
+{"ts": 1797905161.1528645, "nome": "voice_stt", "duracao_s": 1.3296, "sucesso": true, "detalhes": {"caracteres": 65, "modelo": "base"}}
+{"ts": 1797905162.8381758, "nome": "voice_llm", "duracao_s": 1.682, "sucesso": true, "detalhes": {"caracteres": 137}}
+{"ts": 1797905165.0055113, "nome": "voice_tts_frase", "duracao_s": 2.1503, "sucesso": true, "detalhes": {"indice": 0, "total": 3, "caracteres": 28, "emocao": "neutral", "energia": 0.548, "taxa": 2.11, "sintese_s": 0.169, "reproducao_s": 1.978}}
+{"ts": 1797905170.6636522, "nome": "voice_tts_frase", "duracao_s": 5.6574, "sucesso": true, "detalhes": {"indice": 1, "total": 3, "caracteres": 90, "emocao": "talking", "energia": 0.67, "taxa": 2.5, "sintese_s": 0.359, "reproducao_s": 5.297}}
+{"ts": 1797905172.3201637, "nome": "voice_tts_frase", "duracao_s": 1.6561, "sucesso": true, "detalhes": {"indice": 2, "total": 3, "caracteres": 17, "emocao": "neutral", "energia": 0.679, "taxa": 2.12, "sintese_s": 0.144, "reproducao_s": 1.511}}
+{"ts": 1797905172.320888, "nome": "voice_fala", "duracao_s": 9.4653, "sucesso": true, "detalhes": {"frases": 3}}
+{"ts": 1797905172.3211029, "nome": "voice_turn", "duracao_s": 11.1692, "sucesso": true, "detalhes": {"texto_chars": 65, "resposta_chars": 137}}
+{"ts": 1797905277.8272064, "nome": "voice_stt", "duracao_s": 2.2489, "sucesso": true, "detalhes": {"caracteres": 46, "modelo": "base"}}
+{"ts": 1797905297.4921176, "nome": "chat_fast_path", "duracao_s": 19.6466, "sucesso": true, "detalhes": {"modelo": "qwen2.5-coder:7b", "caracteres": 46}}
+{"ts": 1797905297.4931219, "nome": "voice_llm", "duracao_s": 19.6598, "sucesso": true, "detalhes": {"caracteres": 157}}
+{"ts": 1797905300.5730388, "nome": "voice_tts_frase", "duracao_s": 3.0734, "sucesso": true, "detalhes": {"indice": 0, "total": 2, "caracteres": 42, "emocao": "talking", "energia": 0.57, "taxa": 3.05, "sintese_s": 0.335, "reproducao_s": 2.733}}
+{"ts": 1797905307.6671603, "nome": "voice_tts_frase", "duracao_s": 7.0934, "sucesso": true, "detalhes": {"indice": 1, "total": 2, "caracteres": 113, "emocao": "talking", "energia": 0.646, "taxa": 3.74, "sintese_s": 0.585, "reproducao_s": 6.507}}
+{"ts": 1797905307.6673918, "nome": "voice_fala", "duracao_s": 10.1679, "sucesso": true, "detalhes": {"frases": 2}}
+{"ts": 1797905307.6675117, "nome": "voice_turn", "duracao_s": 29.848, "sucesso": true, "detalhes": {"texto_chars": 46, "resposta_chars": 157}}
+{"ts": 1797905312.1463497, "nome": "voice_stt", "duracao_s": 1.3126, "sucesso": true, "detalhes": {"caracteres": 17, "modelo": "base"}}
+{"ts": 1797905321.3133812, "nome": "chat_fast_path", "duracao_s": 9.1523, "sucesso": true, "detalhes": {"modelo": "qwen2.5-coder:7b", "caracteres": 17}}
+{"ts": 1797905321.3148675, "nome": "voice_llm", "duracao_s": 9.1624, "sucesso": true, "detalhes": {"caracteres": 72}}
+{"ts": 1797905322.5605505, "nome": "voice_tts_frase", "duracao_s": 1.236, "sucesso": true, "detalhes": {"indice": 0, "total": 2, "caracteres": 8, "emocao": "pondering", "energia": 0.327, "taxa": 1.91, "sintese_s": 0.099, "reproducao_s": 1.137}}
+{"ts": 1797905326.4216225, "nome": "voice_tts_frase", "duracao_s": 3.8591, "sucesso": true, "detalhes": {"indice": 1, "total": 2, "caracteres": 63, "emocao": "talking", "energia": 0.654, "taxa": 3.81, "sintese_s": 0.337, "reproducao_s": 3.521}}
+{"ts": 1797905326.4221678, "nome": "voice_fala", "duracao_s": 5.0977, "sucesso": true, "detalhes": {"frases": 2}}
+{"ts": 1797905326.422507, "nome": "voice_turn", "duracao_s": 14.2771, "sucesso": true, "detalhes": {"texto_chars": 17, "resposta_chars": 72}}
+{"ts": 1797913347.1207612, "nome": "voice_tts_frase", "duracao_s": 1.4172, "sucesso": true, "detalhes": {"indice": 0, "total": 1, "caracteres": 12, "emocao": "neutral", "energia": 0.364, "taxa": 1.59, "sintese_s": 0.142, "reproducao_s": 1.272}}
+{"ts": 1797913347.1213596, "nome": "voice_fala", "duracao_s": 1.4185, "sucesso": true, "detalhes": {"frases": 1, "barge_in": false}}
+{"ts": 1797913372.8175485, "nome": "voice_tts_frase", "duracao_s": 1.2893, "sucesso": true, "detalhes": {"indice": 0, "total": 1, "caracteres": 12, "emocao": "neutral", "energia": 0.61, "taxa": 1.67, "sintese_s": 0.095, "reproducao_s": 1.189}}
+{"ts": 1797913372.8181527, "nome": "voice_fala", "duracao_s": 1.2908, "sucesso": true, "detalhes": {"frases": 1, "barge_in": false}}
+{"ts": 1797913382.4129152, "nome": "voice_tts_frase", "duracao_s": 1.3723, "sucesso": true, "detalhes": {"indice": 0, "total": 1, "caracteres": 12, "emocao": "neutral", "energia": 0.373, "taxa": 1.62, "sintese_s": 0.142, "reproducao_s": 1.227}}
+{"ts": 1797913382.413519, "nome": "voice_fala", "duracao_s": 1.3751, "sucesso": true, "detalhes": {"frases": 1, "barge_in": false}}
+{"ts": 1797913426.110197, "nome": "chat_fast_path", "duracao_s": 8.6101, "sucesso": true, "detalhes": {"modelo": "qwen2.5-coder:7b", "caracteres": 12}}

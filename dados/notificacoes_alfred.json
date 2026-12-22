@@ -138,5 +138,15 @@
     "canal": "pc",
     "entregue_telegram": false,
     "entregue_pc": true
+  },
+  {
+    "id": 15,
+    "data_hora": "22/12/2026 01:23:46",
+    "categoria": "Resposta Concluida",
+    "titulo": "Resposta finalizada (8.61s)",
+    "mensagem": "Olá! Como posso ajudar você hoje?",
+    "canal": "pc",
+    "entregue_telegram": false,
+    "entregue_pc": true
   }
 ]

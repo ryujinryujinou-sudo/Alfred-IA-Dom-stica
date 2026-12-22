@@ -11,7 +11,7 @@ import urllib.parse
 import urllib.request
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 try:
     import ollama
@@ -35,30 +35,38 @@ ARQUIVO_PENSAMENTOS = str(_cam.ARQUIVO_ALFRED_PENSAMENTOS)
 ARQUIVO_LICOES = str(getattr(_cam, "ARQUIVO_LICOES", Path(PASTA_BASE) / "dados" / "licoes_alfred.json"))
 
 MODELO_TEXTO = os.environ.get("ALFRED_MODELO_TEXTO", "qwen2.5-coder:7b")
-KEEP_ALIVE_PADRAO = os.environ.get("ALFRED_KEEP_ALIVE", "60s")
+KEEP_ALIVE_PADRAO = os.environ.get("ALFRED_KEEP_ALIVE", "30m")
+# Contexto unico para todas as chamadas: evita recargas de 15-20s do runner do Ollama.
+NUM_CTX_PADRAO = int(os.environ.get("ALFRED_NUM_CTX", "4096"))
 TEMPO_ESPERA = int(re.search(r"\d+", str(KEEP_ALIVE_PADRAO)).group()) if re.search(r"\d+", str(KEEP_ALIVE_PADRAO)) else 60
 
 OPCOES_CHAT: Dict[str, Any] = {
     "temperature": 0.25,
-    "num_ctx": 1536,
+    "num_ctx": NUM_CTX_PADRAO,
     "num_predict": 384,
 }
 
 OPCOES_RAPIDAS: Dict[str, Any] = {
     "temperature": 0.2,
-    "num_ctx": 1536,
+    "num_ctx": NUM_CTX_PADRAO,
     "num_predict": 256,
 }
 
 OPCOES_ULTRA_RAPIDAS: Dict[str, Any] = {
     "temperature": 0.2,
-    "num_ctx": 1536,
+    "num_ctx": NUM_CTX_PADRAO,
     "num_predict": 256,
+}
+
+OPCOES_DICAS_RAPIDAS: Dict[str, Any] = {
+    "temperature": 0.2,
+    "num_ctx": NUM_CTX_PADRAO,
+    "num_predict": 140,
 }
 
 OPCOES_CODIGO: Dict[str, Any] = {
     "temperature": 0.12,
-    "num_ctx": 4096,
+    "num_ctx": NUM_CTX_PADRAO,
     "num_predict": 2048,
 }
 
@@ -243,10 +251,10 @@ def _normalizar_mensagens(messages: Any) -> List[Dict[str, str]]:
 def _normalizar_keep_alive(valor: Any) -> Any:
     if isinstance(valor, (int, float)):
         return int(valor)
-    s = str(valor or "60s").strip()
+    s = str(valor or "30m").strip()
     if s.isdigit():
         return f"{s}s"
-    return s or "60s"
+    return s or "30m"
 
 
 def chat_ollama_seguro(
@@ -301,7 +309,12 @@ def criar_backup_arquivo(caminho_arquivo: str) -> str:
         return ""
     os.makedirs(BACKUP_DIR, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    destino = os.path.join(BACKUP_DIR, f"{os.path.basename(caminho_arquivo)}.{stamp}.bak")
+    base_destino = os.path.join(BACKUP_DIR, f"{os.path.basename(caminho_arquivo)}.{stamp}.bak")
+    destino = base_destino
+    contador = 1
+    while os.path.exists(destino):
+        destino = os.path.join(BACKUP_DIR, f"{os.path.basename(caminho_arquivo)}.{stamp}_{contador}.bak")
+        contador += 1
     shutil.copy2(caminho_arquivo, destino)
     return destino
 
@@ -394,17 +407,25 @@ def analisar_codigo_profundo(codigo: str = "", arquivo: str = "", objetivo: str 
 
 
 def precisa_ferramentas(texto: str = "", *_args: Any, **_kwargs: Any) -> bool:
-    """Heurística simples para indicar se a solicitação pede uso de ferramentas/ações."""
+    """Heurística focada: só ativa o agente de ferramentas quando há pedido de ação real."""
     t = (texto or "").strip().lower()
     if not t:
         return False
     palavras_chave = (
-        "arquivo", "ficheiro", "pasta", "diretório", "directório", "ler", "escrever",
-        "criar", "editar", "apagar", "executar", "rodar", "comando", "terminal",
-        "buscar", "pesquisar", "procurar", "analisar", "revisar", "código", "codigo",
-        "internet", "na web", "notícias", "noticias", "novidades", "mais recentes",
-        "anotação", "anotacao", "nota", "pensamento", "backup", "vscode", "git",
-        "ferramenta", "ferramentas", "sistema", "log", "banco", "sqlite",
+        "arquivo", "arquivos", "ficheiro", "pasta", "diretório", "diretorio",
+        "ler ", "leia ", "abrir ", "abra ", "listar ", "liste ",
+        "escrever", "escreva", "criar ", "crie ", "editar", "edite", "modificar", "modifique",
+        "apagar", "apague", "deletar", "delete", "renomear",
+        "executar", "execute", "rodar", "rode ", "terminal", "comando", "script",
+        "código", "codigo", "programa", "refator", "corrig", "bug", "teste",
+        "vscode", "git ", "commit", "backup", "anotação", "anotacao", "anote",
+        "pensamento", "lição", "licao", "sugest", "patch", "banco de dados", "sqlite",
+        "relatório", "relatorio", "índice", "indice", "simbolo", "símbolo",
+        "onde está", "onde esta", "definid", "aplicar patch", "aplicar_patch",
+        "reverter", "verificar projeto", "verificar_projeto", "volume", "tirar print",
+        "capturar tela", "captura de tela", "minha tela", "na tela", "tela atual",
+        "janela ativa", "analisar tela", "analisa a tela", "olha a tela",
+        "previsualizar patch", "preview diff",
     )
     return any(p in t for p in palavras_chave)
 
@@ -529,24 +550,308 @@ def pesquisar_noticias_web(tema: str, max_resultados: int = 6) -> str:
     return _noticias(tema, max_resultados=max_resultados)
 
 
+_RAIZ_USUARIO = Path.home().resolve()
+_DIRS_IGNORADOS_BUSCA = {
+    "__pycache__", ".git", ".venv", "venv", "node_modules", ".mypy_cache",
+    ".pytest_cache", "backups", ".backups_alfred", "dist", "build",
+}
+_DIRS_BLOQUEADOS_LEITURA = {
+    ".ssh", ".gnupg", ".mozilla", ".config", ".local", ".password-store",
+    ".kde", ".cache", "keyrings",
+}
+
+
+def _raizes_escrita_permitidas() -> List[Path]:
+    raizes: List[Path] = []
+    candidatos = [
+        PASTA_BASE,
+        str(_RAIZ_USUARIO / "Documentos"),
+        str(_RAIZ_USUARIO / "Desktop"),
+        str(_RAIZ_USUARIO / "Área de Trabalho"),
+        str(_RAIZ_USUARIO / "Downloads"),
+        str(_RAIZ_USUARIO / "Projetos"),
+        str(_RAIZ_USUARIO / "Projects"),
+    ]
+    extras = os.environ.get("ALFRED_RAIZES_EXTRAS", "")
+    for item in extras.split(os.pathsep):
+        if item.strip():
+            candidatos.append(os.path.expanduser(item.strip()))
+    vistos = set()
+    for c in candidatos:
+        try:
+            p = Path(c).expanduser().resolve()
+        except Exception:
+            continue
+        if p.is_dir() and str(p) not in vistos:
+            vistos.add(str(p))
+            raizes.append(p)
+    if not raizes:
+        raizes.append(Path(PASTA_BASE).resolve())
+    return raizes
+
+
+def _caminho_contido(alvo: Path, raizes: List[Path]) -> bool:
+    for raiz in raizes:
+        try:
+            alvo.relative_to(raiz)
+            return True
+        except ValueError:
+            continue
+    return False
+
+
+def _parte_bloqueada(alvo: Path) -> bool:
+    if {p.lower() for p in alvo.parts} & _DIRS_BLOQUEADOS_LEITURA:
+        return True
+    nome = alvo.name.lower()
+    if nome.startswith(".env") or nome.endswith((".pem", ".key", ".p12", ".pfx")):
+        return True
+    return nome in {"id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", "credentials.json", "token.json", "secrets.json"}
+
+
+def _resolver_caminho_usuario(caminho: str, escrita: bool = False) -> Tuple[Optional[Path], str]:
+    raw = (caminho or "").strip()
+    if not raw:
+        return None, "Caminho não informado."
+    p = Path(os.path.expanduser(raw))
+    if not p.is_absolute():
+        try:
+            p = Path(resolver_caminho_projeto(raw))
+        except Exception:
+            p = Path(PASTA_BASE) / raw
+    try:
+        alvo = p.resolve()
+    except Exception as exc:
+        return None, f"Caminho inválido: {exc}"
+    if escrita:
+        raizes = _raizes_escrita_permitidas()
+        if not _caminho_contido(alvo, raizes):
+            return None, (
+                "escrita fora das áreas permitidas da política de segurança "
+                f"({', '.join(str(r) for r in raizes[:3])})"
+            )
+    else:
+        raizes_leitura = [_RAIZ_USUARIO, Path(PASTA_BASE).resolve(), *_raizes_escrita_permitidas()]
+        if not _caminho_contido(alvo, raizes_leitura):
+            return None, "leitura fora da pasta pessoal bloqueada pela política de segurança"
+        if _parte_bloqueada(alvo):
+            return None, "caminho sensível bloqueado pela política de segurança"
+    if escrita and _parte_bloqueada(alvo):
+        return None, "caminho sensível bloqueado pela política de segurança"
+    return alvo, ""
+
+
+def validar_sintaxe_arquivo(conteudo: str, caminho: str = "") -> Tuple[bool, str]:
+    """Valida sintaxe conforme a extensão: py/AST, JSON, JS (node --check) e shell (bash -n)."""
+    ext = Path(caminho).suffix.lower() if caminho else ".py"
+    texto = conteudo or ""
+    if ext in {".py", ".pyw"} or not caminho:
+        try:
+            ast.parse(texto)
+            return True, "OK"
+        except SyntaxError as exc:
+            return False, f"SyntaxError linha {exc.lineno}: {exc.msg}"
+    if ext == ".json":
+        try:
+            json.loads(texto)
+            return True, "OK"
+        except Exception as exc:
+            return False, f"JSON inválido: {exc}"
+    if ext in {".js", ".mjs", ".cjs"}:
+        node = shutil.which("node")
+        if not node:
+            return True, "OK (node ausente; validação JS ignorada)"
+        tmp_path = ""
+        try:
+            with tempfile.NamedTemporaryFile("w", suffix=ext, delete=False, encoding="utf-8") as tmp:
+                tmp.write(texto)
+                tmp_path = tmp.name
+            r = subprocess.run([node, "--check", tmp_path], capture_output=True, text=True, timeout=10)
+            if r.returncode == 0:
+                return True, "OK"
+            linhas = [l for l in (r.stderr or r.stdout or "erro de sintaxe").strip().splitlines() if l.strip()]
+            return False, "JS inválido: " + " | ".join(linhas[:4])[:300]
+        except Exception as exc:
+            return True, f"OK (validação JS indisponível: {exc})"
+        finally:
+            if tmp_path:
+                try:
+                    os.remove(tmp_path)
+                except OSError:
+                    pass
+    if ext in {".sh", ".bash"}:
+        bash = shutil.which("bash")
+        if not bash:
+            return True, "OK"
+        try:
+            r = subprocess.run([bash, "-n"], input=texto, capture_output=True, text=True, timeout=5)
+            if r.returncode == 0:
+                return True, "OK"
+            return False, "Shell inválido: " + (r.stderr or "").strip()[:300]
+        except Exception as exc:
+            return True, f"OK (validação shell indisponível: {exc})"
+    return True, "OK"
+
+
+def listar_diretorio(caminho: str = ".", profundidade: int = 2) -> str:
+    """Lista arquivos e pastas de um diretório em árvore, com limite seguro de itens."""
+    alvo, erro = _resolver_caminho_usuario(caminho, escrita=False)
+    if erro:
+        return f"ERRO: {erro}"
+    if not alvo.exists():
+        return f"ERRO: caminho não existe: {alvo}"
+    if alvo.is_file():
+        return f"Arquivo: {alvo}"
+    nivel_max = max(0, min(int(profundidade), 5))
+    linhas = [f"DIRETÓRIO: {alvo}"]
+    contagem = [0]
+
+    def _rec(pasta: Path, nivel: int) -> None:
+        if nivel > nivel_max or contagem[0] >= 500:
+            return
+        try:
+            entradas = sorted(pasta.iterdir(), key=lambda x: (not x.is_dir(), x.name.lower()))
+        except Exception as exc:
+            linhas.append(f"{'  ' * nivel}[erro ao listar: {exc}]")
+            return
+        for item in entradas:
+            if contagem[0] >= 500:
+                linhas.append("... (limite de 500 itens atingido)")
+                return
+            if item.name.startswith(".") or item.name in _DIRS_IGNORADOS_BUSCA:
+                continue
+            contagem[0] += 1
+            if item.is_dir():
+                linhas.append(f"{'  ' * nivel}[D] {item.name}/")
+                _rec(item, nivel + 1)
+            else:
+                try:
+                    tam = item.stat().st_size
+                except OSError:
+                    tam = 0
+                linhas.append(f"{'  ' * nivel}    {item.name} ({tam} bytes)")
+
+    _rec(alvo, 1)
+    return "\n".join(linhas)
+
+
+def ler_arquivo(caminho: str, inicio: int = 1, fim: int = 0) -> str:
+    """Lê um arquivo de texto com numeração de linhas (inicio/fim opcionais, 1-based)."""
+    alvo, erro = _resolver_caminho_usuario(caminho, escrita=False)
+    if erro:
+        return f"ERRO: {erro}"
+    if not alvo.exists():
+        return f"ERRO: arquivo não encontrado: {alvo}"
+    if alvo.is_dir():
+        return f"ERRO: '{alvo}' é um diretório; use listar_diretorio."
+    try:
+        if alvo.stat().st_size > 800_000:
+            return f"ERRO: arquivo muito grande ({alvo.stat().st_size} bytes); use buscar_em_arquivos ou leia em outro contexto."
+        dados = alvo.read_bytes()
+    except Exception as exc:
+        return f"ERRO ao ler arquivo: {exc}"
+    if b"\x00" in dados[:4096]:
+        return f"ERRO: '{alvo.name}' parece ser binário; leitura textual bloqueada."
+    linhas = dados.decode("utf-8", errors="replace").splitlines()
+    total = len(linhas)
+    ini = max(1, int(inicio or 1))
+    fim_pedido = int(fim or 0)
+    fim_eff = fim_pedido if fim_pedido >= ini else total
+    fim_eff = min(fim_eff, total)
+    if ini > total:
+        return f"ERRO: início {ini} além do fim do arquivo ({total} linhas)."
+    selecionadas = linhas[ini - 1:fim_eff]
+    numeradas = [f"{i}: {txt}" for i, txt in enumerate(selecionadas, start=ini)]
+    texto = "\n".join(numeradas)
+    truncado = False
+    if len(texto) > 28000:
+        texto = texto[:28000] + "\n... [truncado por tamanho; peça um intervalo inicio/fim]"
+        truncado = True
+    cab = f"ARQUIVO: {alvo} (linhas {ini}-{ini + len(selecionadas) - 1} de {total})"
+    return cab + "\n" + texto + ("\n[truncado]" if truncado else "")
+
+
+def buscar_em_arquivos(padrao: str, caminho: str = ".", glob: str = "*", max_resultados: int = 60) -> str:
+    """Busca expressão regular em arquivos de texto de um diretório e retorna caminho:linha: trecho."""
+    import fnmatch
+
+    termo = (padrao or "").strip()
+    if not termo:
+        return "ERRO: padrão de busca vazio."
+    alvo, erro = _resolver_caminho_usuario(caminho, escrita=False)
+    if erro:
+        return f"ERRO: {erro}"
+    if not alvo.exists():
+        return f"ERRO: caminho não existe: {alvo}"
+    try:
+        rx = re.compile(termo, re.IGNORECASE)
+    except re.error as exc:
+        return f"ERRO: regex inválida ({exc})."
+    limite = max(1, min(int(max_resultados or 60), 200))
+    resultado: List[str] = []
+    arquivos_lidos = 0
+
+    def _varrer(arquivo: Path) -> bool:
+        nonlocal arquivos_lidos
+        try:
+            if arquivo.stat().st_size > 1_500_000:
+                return False
+            dados = arquivo.read_bytes()
+        except Exception:
+            return False
+        if b"\x00" in dados[:2048]:
+            return False
+        arquivos_lidos += 1
+        texto = dados.decode("utf-8", errors="replace")
+        for n, linha in enumerate(texto.splitlines(), 1):
+            if rx.search(linha):
+                resultado.append(f"{arquivo}:{n}: {linha.strip()[:220]}")
+                if len(resultado) >= limite:
+                    return True
+        return False
+
+    if alvo.is_file():
+        _varrer(alvo)
+    else:
+        pilha = [alvo]
+        while pilha and len(resultado) < limite:
+            pasta = pilha.pop()
+            try:
+                entradas = sorted(pasta.iterdir(), key=lambda x: (not x.is_dir(), x.name.lower()))
+            except Exception:
+                continue
+            for item in entradas:
+                if len(resultado) >= limite:
+                    break
+                if item.name.startswith(".") or item.name in _DIRS_IGNORADOS_BUSCA:
+                    continue
+                if item.is_dir():
+                    pilha.append(item)
+                elif glob in ("", "*") or fnmatch.fnmatch(item.name, glob):
+                    if _varrer(item):
+                        break
+    if not resultado:
+        return f"Nenhuma ocorrência de '{termo}' em {alvo} ({arquivos_lidos} arquivos verificados)."
+    cab = f"Busca '{termo}' em {alvo}: {len(resultado)} ocorrência(s) em {arquivos_lidos} arquivo(s)"
+    return cab + "\n" + "\n".join(resultado)
+
+
 def criar_arquivo(caminho: str, conteudo: str = "", validar: bool = True) -> str:
-    """Cria ou atualiza um arquivo dentro do projeto com backup e validação opcional de sintaxe."""
+    """Cria ou atualiza um arquivo nas áreas permitidas, com backup e validação de sintaxe."""
     rel = (caminho or "").strip()
     if not rel:
         return "ERRO: Caminho de arquivo não informado."
+    destino, erro = _resolver_caminho_usuario(rel, escrita=True)
+    if erro or destino is None:
+        return f"ERRO: escrita bloqueada pela política de segurança: {erro}"
+    if destino.exists() and destino.is_dir():
+        return f"ERRO: '{destino}' é um diretório."
 
-    try:
-        destino = Path(resolver_caminho_projeto(rel)).resolve()
-    except Exception:
-        destino = (Path(PASTA_BASE) / rel).resolve()
-
-    try:
-        destino.relative_to(Path(PASTA_BASE).resolve())
-    except ValueError:
-        return "ERRO: escrita fora da pasta do projeto bloqueada pela política de segurança."
-
-    if destino.suffix.lower() == ".py" and validar:
-        ok, msg = _validar_codigo_antes_de_aplicar(conteudo, str(destino) if destino.exists() else "")
+    if validar:
+        if destino.suffix.lower() == ".py":
+            ok, msg = _validar_codigo_antes_de_aplicar(conteudo, str(destino) if destino.exists() else "")
+        else:
+            ok, msg = validar_sintaxe_arquivo(conteudo, str(destino))
         if not ok:
             return f"ERRO de validação antes de salvar '{rel}': {msg}"
 
@@ -555,10 +860,490 @@ def criar_arquivo(caminho: str, conteudo: str = "", validar: bool = True) -> str
             criar_backup_arquivo(str(destino))
         destino.parent.mkdir(parents=True, exist_ok=True)
         destino.write_text(conteudo, encoding="utf-8")
+        _atualizar_indice_arquivo(destino)
         return f"Arquivo salvo com sucesso: {destino}"
     except Exception as exc:
         registrar_log(f"Erro ao criar arquivo ({destino}): {exc}", "ERROR")
         return f"ERRO ao salvar arquivo '{rel}': {exc}"
+
+
+def editar_arquivo(caminho: str, trecho_antigo: str, trecho_novo: str, ocorrencias: int = 1) -> str:
+    """Edita um arquivo substituindo um trecho exato por outro, com backup e validação de sintaxe antes de gravar."""
+    alvo, erro = _resolver_caminho_usuario(caminho, escrita=True)
+    if erro or alvo is None:
+        return f"ERRO: {erro}"
+    if not alvo.exists() or not alvo.is_file():
+        return f"ERRO: arquivo não encontrado: {alvo}"
+    if not trecho_antigo:
+        return "ERRO: trecho_antigo vazio."
+    try:
+        original = alvo.read_text(encoding="utf-8", errors="replace")
+    except Exception as exc:
+        return f"ERRO ao ler arquivo: {exc}"
+    qtd = original.count(trecho_antigo)
+    if qtd == 0:
+        return (
+            f"ERRO: trecho não encontrado em {alvo.name}. "
+            "Confira espaços e indentação com ler_arquivo antes de editar."
+        )
+    occ = int(ocorrencias)
+    if occ <= 0:
+        novo = original.replace(trecho_antigo, trecho_novo)
+        substituidas = qtd
+    elif qtd != occ:
+        return (
+            f"ERRO: trecho encontrado {qtd} vez(es), mas ocorrencias={occ}. "
+            "Use um trecho mais específico ou ocorrencias=0 para substituir todas."
+        )
+    else:
+        novo = original.replace(trecho_antigo, trecho_novo, occ)
+        substituidas = occ
+    if novo == original:
+        return "Nenhuma alteração aplicada (conteúdo idêntico)."
+    ok, msg = validar_sintaxe_arquivo(novo, str(alvo))
+    if not ok:
+        return f"ERRO de sintaxe na edição (nada foi salvo): {msg}"
+    try:
+        criar_backup_arquivo(str(alvo))
+        alvo.write_text(novo, encoding="utf-8")
+        _atualizar_indice_arquivo(alvo)
+    except Exception as exc:
+        return f"ERRO ao salvar edição: {exc}"
+    return f"Edição aplicada em {alvo}: {substituidas} substituição(ões). Validação: {msg}."
+
+
+def _atualizar_indice_arquivo(caminho: Path) -> None:
+    try:
+        from indice_projeto_alfred import indexar_arquivo
+        indexar_arquivo(str(caminho))
+    except Exception:
+        pass
+
+
+def _patch_history_path() -> str:
+    return str(_cam.PASTA_RUNTIME / "patch_history.json")
+
+
+def _parse_unified_diff(patch_text: str) -> List[Dict[str, Any]]:
+    linhas = (patch_text or "").replace("\r\n", "\n").split("\n")
+    if linhas and linhas[-1] == "":
+        linhas.pop()
+    hunks: List[Dict[str, Any]] = []
+    i = 0
+    rx = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+    while i < len(linhas):
+        m = rx.match(linhas[i])
+        if not m:
+            i += 1
+            continue
+        cabecalho = linhas[i]
+        i += 1
+        corpo: List[str] = []
+        while i < len(linhas):
+            ln = linhas[i]
+            if rx.match(ln) or ln.startswith("diff --git ") or ln.startswith("--- ") or ln.startswith("+++ "):
+                break
+            if ln.startswith("\\"):
+                i += 1
+                continue
+            if ln == "" or ln[0] in " -+":
+                corpo.append(ln)
+                i += 1
+                continue
+            break
+        if not corpo:
+            continue
+        velho = [l[1:] if l[:1] in " -" and l else ("" if l == "" else l) for l in corpo if not l.startswith("+")]
+        novo = [l[1:] if l[:1] in " +" and l else ("" if l == "" else l) for l in corpo if not l.startswith("-")]
+        hunks.append({
+            "header": cabecalho,
+            "old_start": int(m.group(1)),
+            "old_count": int(m.group(2)) if m.group(2) is not None else 1,
+            "new_start": int(m.group(3)),
+            "new_count": int(m.group(4)) if m.group(4) is not None else 1,
+            "corpo": corpo,
+            "velho": velho,
+            "novo": novo,
+        })
+    return hunks
+
+
+def _aplicar_hunks(original: str, hunks: List[Dict[str, Any]]) -> Tuple[Optional[str], str]:
+    terminava_nl = original.endswith("\n")
+    base = original.splitlines()
+    if original and not base:
+        base = [""]
+    saida: List[str] = []
+    cursor = 0
+    deslocamento = 0
+    for idx, h in enumerate(hunks, 1):
+        old_count = h["old_count"]
+        old_start = h["old_start"]
+        if old_count == 0:
+            pos = old_start + deslocamento
+        else:
+            pos = max(0, old_start - 1 + deslocamento)
+        if pos < cursor or pos > len(base):
+            return None, f"hunk {idx} fora dos limites do arquivo (linha {pos + 1})."
+        saida.extend(base[cursor:pos])
+        trecho_original = base[pos:pos + old_count]
+        velho = h["velho"]
+        if trecho_original != velho:
+            esperado = velho[0][:80] if velho else "(inserção)"
+            encontrado = trecho_original[0][:80] if trecho_original else "(fim do arquivo)"
+            return None, (
+                f"hunk {idx} não corresponde ao arquivo na linha {pos + 1}: "
+                f"esperado '{esperado}', encontrado '{encontrado}'."
+            )
+        saida.extend(h["novo"])
+        cursor = pos + old_count
+        deslocamento += h["new_count"] - old_count
+    saida.extend(base[cursor:])
+    resultado = "\n".join(saida)
+    if saida and (terminava_nl or not original):
+        resultado += "\n"
+    if not saida:
+        resultado = ""
+    return resultado, "OK"
+
+
+def aplicar_patch(caminho: str, patch_unified: str, descricao: str = "") -> str:
+    """Aplica um diff unificado a um arquivo, com validação, backup e registro para rollback."""
+    alvo, erro = _resolver_caminho_usuario(caminho, escrita=True)
+    if erro or alvo is None:
+        return f"ERRO: {erro}"
+    if not alvo.exists() or not alvo.is_file():
+        return f"ERRO: arquivo não encontrado: {alvo}"
+    patch = (patch_unified or "").strip("\n")
+    if not patch:
+        return "ERRO: patch vazio."
+    hunks = _parse_unified_diff(patch)
+    if not hunks:
+        return "ERRO: nenhum hunk @@ válido encontrado no patch unificado."
+    try:
+        original = alvo.read_text(encoding="utf-8", errors="replace")
+    except Exception as exc:
+        return f"ERRO ao ler arquivo: {exc}"
+    novo, msg = _aplicar_hunks(original, hunks)
+    if novo is None:
+        return f"ERRO ao aplicar patch em {alvo.name} (nada foi alterado): {msg}"
+    if novo == original:
+        return "Nenhuma alteração aplicada (conteúdo idêntico)."
+    ok, msg_val = validar_sintaxe_arquivo(novo, str(alvo))
+    if not ok:
+        return f"ERRO de sintaxe após patch (nada foi salvo): {msg_val}"
+    adicionadas = sum(len(h["novo"]) for h in hunks)
+    removidas = sum(h["old_count"] for h in hunks)
+    try:
+        backup = criar_backup_arquivo(str(alvo))
+        alvo.write_text(novo, encoding="utf-8")
+    except Exception as exc:
+        return f"ERRO ao gravar patch: {exc}"
+    historico = _ler_json_lista(_patch_history_path())
+    pid = f"p{int(datetime.now().timestamp() * 1000)}"
+    registro = {
+        "id": pid,
+        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "caminho": str(alvo),
+        "descricao": (descricao or "").strip()[:240],
+        "backup": backup,
+        "hunks": len(hunks),
+        "linhas_adicionadas": adicionadas,
+        "linhas_removidas": removidas,
+        "patch": patch[:6000],
+        "revertido": False,
+    }
+    historico.append(registro)
+    try:
+        _salvar_json_lista(_patch_history_path(), historico[-200:])
+    except Exception:
+        pass
+    _atualizar_indice_arquivo(alvo)
+    registrar_log(f"Patch {pid} aplicado em {alvo} ({len(hunks)} hunk(s)).", "INFO")
+    return (
+        f"Patch aplicado em {alvo} (id={pid}): {len(hunks)} hunk(s), "
+        f"+{adicionadas}/-{removidas} linha(s). Validação: {msg_val}. Backup: {backup}"
+    )
+
+
+def previsualizar_patch(caminho: str, patch_unified: str) -> str:
+    """Mostra o diff que seria aplicado por aplicar_patch sem alterar o arquivo."""
+    alvo, erro = _resolver_caminho_usuario(caminho, escrita=False)
+    if erro or alvo is None:
+        return f"ERRO: {erro}"
+    if not alvo.exists() or not alvo.is_file():
+        return f"ERRO: arquivo não encontrado: {alvo}"
+    patch = (patch_unified or "").strip("\n")
+    if not patch:
+        return "ERRO: patch vazio."
+    hunks = _parse_unified_diff(patch)
+    if not hunks:
+        return "ERRO: nenhum hunk @@ válido encontrado no patch unificado."
+    try:
+        original = alvo.read_text(encoding="utf-8", errors="replace")
+    except Exception as exc:
+        return f"ERRO ao ler arquivo: {exc}"
+    novo, msg = _aplicar_hunks(original, hunks)
+    if novo is None:
+        return f"ERRO: patch não aplicável a {alvo.name}: {msg}"
+    if novo == original:
+        return "Pré-visualização: nenhuma alteração efetiva."
+    ok, msg_val = validar_sintaxe_arquivo(novo, str(alvo))
+    import difflib
+    diff = "\n".join(difflib.unified_diff(
+        original.splitlines(),
+        novo.splitlines(),
+        fromfile=f"a/{alvo.name}",
+        tofile=f"b/{alvo.name}",
+        lineterm="",
+    ))
+    if len(diff) > 7000:
+        diff = diff[:7000] + "\n... [diff truncado]"
+    estado = "OK" if ok else f"ERRO de sintaxe: {msg_val}"
+    return (
+        f"Pré-visualização do patch em {alvo} ({len(hunks)} hunk(s), validação: {estado}). "
+        "Nada foi gravado.\n" + diff
+    )
+
+
+def reverter_patch(caminho: str = "", patch_id: str = "") -> str:
+    """Reverte o último patch aplicado (ou por id/caminho) restaurando o backup."""
+    historico = _ler_json_lista(_patch_history_path())
+    if not historico:
+        return "Nenhum patch registrado para reverter."
+    alvo_busca = ""
+    if caminho:
+        p, erro = _resolver_caminho_usuario(caminho, escrita=False)
+        if erro or p is None:
+            return f"ERRO: {erro}"
+        alvo_busca = str(p)
+    candidato = None
+    if patch_id:
+        for item in reversed(historico):
+            if str(item.get("id")) == str(patch_id):
+                candidato = item
+                break
+        if candidato is None:
+            return f"ERRO: patch '{patch_id}' não encontrado no histórico."
+    else:
+        for item in reversed(historico):
+            if alvo_busca and str(item.get("caminho")) != alvo_busca:
+                continue
+            if item.get("revertido"):
+                continue
+            candidato = item
+            break
+        if candidato is None:
+            return "Nenhum patch pendente de reversão encontrado."
+    if candidato.get("revertido"):
+        return f"Patch {candidato.get('id')} já foi revertido em {candidato.get('revertido_em', '?')}."
+    alvo = Path(str(candidato.get("caminho") or ""))
+    backup_raw = str(candidato.get("backup") or "")
+    if not backup_raw:
+        return f"ERRO: patch {candidato.get('id')} não possui backup registrado."
+    backup = Path(backup_raw)
+    if not backup.is_absolute():
+        backup = Path(PASTA_BASE) / backup
+    try:
+        backup_res = backup.resolve()
+        backups_raiz = Path(BACKUP_DIR).resolve()
+        if not _caminho_contido(backup_res, [backups_raiz, *_raizes_escrita_permitidas()]):
+            return "ERRO: backup fora das áreas permitidas pela política de segurança."
+        if not backup_res.is_file():
+            return f"ERRO: arquivo de backup não encontrado: {backup_res}"
+        conteudo = backup_res.read_text(encoding="utf-8", errors="replace")
+    except Exception as exc:
+        return f"ERRO ao ler backup: {exc}"
+    alvo_permitido, erro = _resolver_caminho_usuario(str(alvo), escrita=True)
+    if erro or alvo_permitido is None:
+        return f"ERRO: {erro}"
+    ok, msg_val = validar_sintaxe_arquivo(conteudo, str(alvo_permitido))
+    if not ok:
+        return f"ERRO: backup não passou na validação de sintaxe: {msg_val}"
+    try:
+        backup_atual = criar_backup_arquivo(str(alvo_permitido))
+        alvo_permitido.parent.mkdir(parents=True, exist_ok=True)
+        alvo_permitido.write_text(conteudo, encoding="utf-8")
+    except Exception as exc:
+        return f"ERRO ao restaurar backup: {exc}"
+    candidato["revertido"] = True
+    candidato["revertido_em"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    candidato["backup_reversao"] = backup_atual
+    try:
+        _salvar_json_lista(_patch_history_path(), historico)
+    except Exception:
+        pass
+    _atualizar_indice_arquivo(alvo_permitido)
+    registrar_log(f"Patch {candidato.get('id')} revertido em {alvo_permitido}.", "INFO")
+    return (
+        f"Patch {candidato.get('id')} revertido em {alvo_permitido}. "
+        f"Backup restaurado: {backup_res.name}. Backup do estado anterior: {backup_atual or '(nenhum)'}"
+    )
+
+
+def verificar_projeto(caminho: str = ".", limite_erros: int = 20) -> str:
+    """Verifica a sintaxe de todos os arquivos de código de um diretório/arquivo."""
+    alvo, erro = _resolver_caminho_usuario(caminho or ".", escrita=False)
+    if erro or alvo is None:
+        return f"ERRO: {erro}"
+    if not alvo.exists():
+        return f"ERRO: caminho não existe: {alvo}"
+    extensoes = {".py", ".pyw", ".json", ".js", ".mjs", ".cjs", ".sh", ".bash"}
+    arquivos: List[Path] = []
+    if alvo.is_file():
+        arquivos = [alvo]
+    else:
+        for dirpath, dirnames, filenames in os.walk(alvo, followlinks=False):
+            dirnames[:] = sorted(
+                d for d in dirnames
+                if d not in _DIRS_IGNORADOS_BUSCA and not d.startswith(".")
+            )
+            for nome in sorted(filenames):
+                if nome.startswith("."):
+                    continue
+                p = Path(dirpath) / nome
+                if p.suffix.lower() in extensoes:
+                    arquivos.append(p)
+                    if len(arquivos) >= 1500:
+                        break
+            if len(arquivos) >= 1500:
+                break
+    erros: List[str] = []
+    verificados = 0
+    for p in arquivos:
+        try:
+            if p.stat().st_size > 800_000:
+                continue
+            dados = p.read_bytes()
+            if b"\x00" in dados[:2048]:
+                continue
+            texto = dados.decode("utf-8", errors="replace")
+        except Exception as exc:
+            erros.append(f"{p}: falha ao ler ({exc})")
+            continue
+        verificados += 1
+        ok, msg = validar_sintaxe_arquivo(texto, str(p))
+        if not ok:
+            erros.append(f"{p}: {msg}")
+    limite = max(1, min(int(limite_erros or 20), 200))
+    if not erros:
+        return f"Verificação concluída: {verificados} arquivo(s) em {alvo}, nenhum erro de sintaxe."
+    linhas = [
+        f"Verificação concluída: {verificados} arquivo(s) em {alvo}, {len(erros)} erro(s) de sintaxe:",
+        *erros[:limite],
+    ]
+    if len(erros) > limite:
+        linhas.append(f"... e mais {len(erros) - limite} erro(s).")
+    return "\n".join(linhas)
+
+
+def indexar_projeto(caminho: str = ".", forcar: bool = False) -> str:
+    """Atualiza o índice local do projeto (código e símbolos) para buscas rápidas."""
+    alvo, erro = _resolver_caminho_usuario(caminho or ".", escrita=False)
+    if erro or alvo is None:
+        return f"ERRO: {erro}"
+    try:
+        from indice_projeto_alfred import indexar_projeto as _indexar
+        return _indexar(str(alvo), forcar=bool(forcar))
+    except Exception as exc:
+        return f"ERRO ao indexar projeto: {exc}"
+
+
+def buscar_no_indice(consulta: str, limite: int = 20) -> str:
+    """Busca símbolos e trechos no índice local já construído do projeto."""
+    try:
+        from indice_projeto_alfred import buscar_no_indice as _buscar
+        return _buscar(consulta, limite=int(limite or 20))
+    except Exception as exc:
+        return f"ERRO ao buscar no índice: {exc}"
+
+
+def status_indice() -> str:
+    """Mostra estatísticas do índice local do projeto."""
+    try:
+        from indice_projeto_alfred import status_indice as _status
+        return _status()
+    except Exception as exc:
+        return f"ERRO ao consultar o índice: {exc}"
+
+
+def listar_aplicativos_sistema(filtro: str = "") -> str:
+    """Lista aplicativos desktop instalados (opcionalmente filtrando por nome)."""
+    from acoes_desktop_alfred import listar_aplicativos_sistema as _listar
+    return _listar(filtro)
+
+
+def abrir_aplicativo_sistema(nome: str) -> str:
+    """Abre um aplicativo do sistema pelo nome ou alias."""
+    from acoes_desktop_alfred import abrir_aplicativo_sistema as _abrir
+    return _abrir(nome)
+
+
+def abrir_url_sistema(url: str) -> str:
+    """Abre uma URL no navegador padrão do sistema."""
+    from acoes_desktop_alfred import abrir_url_sistema as _abrir
+    return _abrir(url)
+
+
+def controlar_volume(acao: str = "estado", valor: int = 0) -> str:
+    """Controla o volume do sistema: estado, aumentar, diminuir, definir ou mudo."""
+    from acoes_desktop_alfred import controlar_volume as _controlar
+    return _controlar(acao, valor)
+
+
+def capturar_tela(nome_arquivo: str = "") -> str:
+    """Captura a tela atual e salva uma imagem PNG em dados/runtime/capturas."""
+    from acoes_desktop_alfred import capturar_tela as _capturar
+    return _capturar(nome_arquivo)
+
+
+def analisar_tela(pergunta: str = "", usar_visao: bool = True) -> str:
+    """Olha a tela atual, lê o conteúdo possível e responde à pergunta do usuário."""
+    try:
+        from tela_alfred import responder_sobre_tela
+        return responder_sobre_tela(pergunta or "O que está na minha tela?", origem="desktop", para_voz=False)
+    except Exception as exc:
+        return f"ERRO ao analisar tela: {exc}"
+
+
+def salvar_relatorio_pesquisa(tema: str, conteudo: str, fontes: str = "") -> str:
+    """Salva um relatório de pesquisa em Markdown na pasta de relatórios do ALFRED."""
+    from pesquisa_web_alfred import salvar_relatorio_pesquisa as _salvar
+    try:
+        caminho = _salvar(tema, conteudo, fontes)
+        return f"Relatório salvo em: {caminho}"
+    except Exception as exc:
+        return f"ERRO ao salvar relatório: {exc}"
+
+
+def executar_comando_sistema(comando: str, cwd: str = "", timeout: int = 30) -> str:
+    """Executa um comando de terminal no diretório do projeto/usuário e retorna stdout/stderr (requer aprovação)."""
+    cmd = (comando or "").strip()
+    if not cmd:
+        return "ERRO: comando vazio."
+    pasta, erro = _resolver_caminho_usuario(cwd or ".", escrita=False)
+    if erro or pasta is None:
+        return f"ERRO: {erro}"
+    if not pasta.is_dir():
+        pasta = Path(PASTA_BASE)
+    try:
+        r = subprocess.run(
+            cmd,
+            shell=True,
+            cwd=str(pasta),
+            capture_output=True,
+            text=True,
+            timeout=max(1, min(int(timeout or 30), 300)),
+            env={**os.environ, "ALFRED_TOOL": "1"},
+        )
+    except subprocess.TimeoutExpired:
+        return f"ERRO: comando excedeu o tempo limite de {timeout}s."
+    except Exception as exc:
+        return f"ERRO ao executar comando: {exc}"
+    saida = ((r.stdout or "") + ("\n" + r.stderr if r.stderr else "")).strip()
+    if len(saida) > 8000:
+        saida = saida[:8000] + "\n... [truncado]"
+    return f"[cwd={pasta}] $ {cmd}\n(código de saída {r.returncode})\n{saida or '(sem saída)'}"
 
 
 def preparar_imagem(imagem, tamanho_maximo):
@@ -742,6 +1527,26 @@ MAPA_FERRAMENTAS: Dict[str, Callable[..., Any]] = {
     "extrair_texto_html": extrair_texto_html,
     "pesquisar_noticias_web": pesquisar_noticias_web,
     "criar_arquivo": criar_arquivo,
+    "editar_arquivo": editar_arquivo,
+    "ler_arquivo": ler_arquivo,
+    "listar_diretorio": listar_diretorio,
+    "buscar_em_arquivos": buscar_em_arquivos,
+    "validar_sintaxe_arquivo": validar_sintaxe_arquivo,
+    "executar_comando_sistema": executar_comando_sistema,
+    "aplicar_patch": aplicar_patch,
+    "previsualizar_patch": previsualizar_patch,
+    "reverter_patch": reverter_patch,
+    "verificar_projeto": verificar_projeto,
+    "indexar_projeto": indexar_projeto,
+    "buscar_no_indice": buscar_no_indice,
+    "status_indice": status_indice,
+    "listar_aplicativos_sistema": listar_aplicativos_sistema,
+    "abrir_aplicativo_sistema": abrir_aplicativo_sistema,
+    "abrir_url_sistema": abrir_url_sistema,
+    "controlar_volume": controlar_volume,
+    "capturar_tela": capturar_tela,
+    "analisar_tela": analisar_tela,
+    "salvar_relatorio_pesquisa": salvar_relatorio_pesquisa,
     "preparar_imagem": preparar_imagem,
     "inspecionar_arquitetura_sistema": inspecionar_arquitetura_sistema,
     "carregar_sugestoes_atualizacao": carregar_sugestoes_atualizacao,

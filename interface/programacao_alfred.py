@@ -1,582 +1,729 @@
+import caminhos_alfred  # noqa: F401 (registra sys.path do projeto)
+
 import os
-import re
-import time
+import queue
 import threading
-from tkinter import filedialog
+import time
+import tkinter as tk
+
 import customtkinter as ctk
-import ollama
-from ferramentas_alfred import (
-    MODELO_TEXTO,
-    PASTA_BASE,
-    OPCOES_CODIGO,
-    abrir_no_vscode,
-    criar_arquivo,
-    executar_codigo_universal,
-    corrigir_codigo_com_ia,
-    analisar_codigo_profundo,
-    _validar_codigo_antes_de_aplicar,
+
+from ferramentas_alfred import PASTA_BASE
+from tema_netrunner import (
+    CP_YELLOW, CP_AQUA, CP_CRIMSON, CP_CRIMSON_DARK,
+    CP_YELLOW_HOVER, CP_CARD_HOVER,
+    CP_BG_DARK, CP_PANEL, CP_CARD, CP_BORDER, CP_GREEN, CP_TEXT, CP_MUTED,
+    FONTE_MONO, fonte_display,
 )
+from agente_programacao_alfred import SessaoProgramacao
 
-CP_BG_DARK = "#090A0F"
-CP_PANEL = "#11131D"
-CP_CARD = "#171A28"
-CP_BORDER = "#2A2F45"
-CP_YELLOW = "#FCEE0A"
-CP_CYAN = "#00F0FF"
-CP_MAGENTA = "#FF003C"
-CP_GREEN = "#00FF9F"
-CP_TEXT = "#E2E8F0"
-CP_MUTED = "#8B95B0"
-
-_OPCOES_CODE_TURBO = dict(OPCOES_CODIGO) if isinstance(OPCOES_CODIGO, dict) else {}
-_OPCOES_CODE_TURBO.setdefault("num_ctx", 4096)
-_OPCOES_CODE_TURBO.setdefault("num_predict", 2048)
-_OPCOES_CODE_TURBO["temperature"] = min(float(_OPCOES_CODE_TURBO.get("temperature", 0.2)), 0.2)
+_PROMPTS_CHAT_PADRAO = {
+    "explicar": "Explique a estrutura, o fluxo e os pontos importantes do projeto.",
+    "corrigir": "Corrija os erros de sintaxe, lógica ou execução relevantes do projeto.",
+    "depurar": "Corrija os erros de sintaxe, lógica ou execução relevantes do projeto.",
+    "refatorar": "Refatore o código mantendo o comportamento e melhorando clareza e organização.",
+    "gerar_testes": "Crie ou atualize testes automatizados para o projeto.",
+    "testes": "Crie ou atualize testes automatizados para o projeto.",
+    "revisar_diff": "Revise o diff atual do projeto e aponte bugs, riscos e melhorias.",
+    "revisar": "Revise o diff atual do projeto e aponte bugs, riscos e melhorias.",
+    "testar": "Rode os testes do projeto.",
+    "rodar": "Rode os testes do projeto.",
+}
 
 
 class EstudioProgramacaoUI(ctk.CTkFrame):
+    """Code Studio em modo chat: somente o Alfred Chat, na estética NETRUNNER."""
+
     def __init__(self, master, **kwargs):
-        super().__init__(master, fg_color=CP_BG_DARK, corner_radius=12, **kwargs)
+        super().__init__(master, fg_color=CP_BG_DARK, corner_radius=0, **kwargs)
         self.projeto_atual = PASTA_BASE
         self.arquivo_atual = None
         self.gerando = False
-        self._cache_auditoria = {}
+        self._dirty = False
+        self._buffers = {}
         self._cache_arquivos = {}
+        self._log_linhas = []
         self._lock_ia = threading.Lock()
+        self.sessao_programacao = None
+        self._sessao_projeto = None
+        self._cancelar_chat = threading.Event()
+        self._checkpoints_pedido = []
+        self._chat_fila = queue.Queue()
+        self._chat_poll_agendado = False
+        self._chat_status_token = 0
+        self._chat_status_after = None
+        self._chat_status_frases = []
+        self._chat_status_inicio = 0.0
+        self._chat_ultimo_status_log = ""
 
-        self.grid_columnconfigure(0, weight=0)
-        self.grid_columnconfigure(1, weight=1)
+        self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(0, weight=1)
 
-        self.sidebar = ctk.CTkFrame(
-            self, width=250, fg_color=CP_PANEL, corner_radius=10,
-            border_width=1, border_color=CP_CYAN
-        )
-        self.sidebar.grid(row=0, column=0, padx=(10, 8), pady=10, sticky="ns")
-        self.sidebar.grid_propagate(False)
-        self.sidebar.grid_rowconfigure(3, weight=1)
-        self.sidebar.grid_columnconfigure(0, weight=1)
+        self._montar_agente()
 
+    # ------------------------------------------------------------------ #
+    # Layout
+    # ------------------------------------------------------------------ #
+    def _montar_agente(self):
+        self.agente = ctk.CTkFrame(
+            self, fg_color=CP_PANEL, corner_radius=0,
+            border_width=1, border_color=CP_YELLOW,
+        )
+        self.agente.grid(row=0, column=0, padx=6, pady=6, sticky="nsew")
+        self.agente.grid_columnconfigure(0, weight=1)
+        self.agente.grid_rowconfigure(3, weight=1)
+
+        cab = ctk.CTkFrame(self.agente, fg_color="transparent")
+        cab.grid(row=0, column=0, padx=8, pady=(8, 4), sticky="ew")
+        cab.grid_columnconfigure(0, weight=1)
         ctk.CTkLabel(
-            self.sidebar,
-            text="// CODE STUDIO 2077 TURBO",
-            font=("Consolas", 13, "bold"),
-            text_color=CP_YELLOW
-        ).grid(row=0, column=0, padx=14, pady=(12, 2), sticky="w")
-
-        self.lbl_projeto = ctk.CTkLabel(
-            self.sidebar,
-            text=os.path.basename(self.projeto_atual),
-            font=("Consolas", 11),
-            text_color=CP_CYAN
+            cab, text="// ALFRED CHAT", font=fonte_display(11), text_color=CP_YELLOW, anchor="w",
+        ).grid(row=0, column=0, sticky="w")
+        ctk.CTkLabel(
+            cab, text="PEDIDOS DE PROGRAMAÇÃO // CONTEXTO DO PROJETO", font=(FONTE_MONO, 8),
+            text_color=CP_AQUA, anchor="w",
+        ).grid(row=1, column=0, sticky="w")
+        self.btn_limpar_chat = ctk.CTkButton(
+            cab, text="[C]", width=28, height=22, corner_radius=0,
+            fg_color=CP_CARD, hover_color=CP_CARD_HOVER, border_width=1, border_color=CP_BORDER,
+            text_color=CP_MUTED, font=(FONTE_MONO, 8), command=self.limpar_conversa_chat,
         )
-        self.lbl_projeto.grid(row=1, column=0, padx=14, pady=(0, 8), sticky="w")
+        self.btn_limpar_chat.grid(row=0, column=1, rowspan=2, sticky="e")
 
-        barra_proj = ctk.CTkFrame(self.sidebar, fg_color="transparent")
-        barra_proj.grid(row=2, column=0, padx=10, pady=(0, 8), sticky="ew")
+        chips = ctk.CTkFrame(self.agente, fg_color="transparent")
+        chips.grid(row=1, column=0, padx=8, pady=(0, 4), sticky="ew")
+        chips.grid_columnconfigure((0, 1, 2), weight=1)
+        acoes = [
+            ("EXPLICAR", "explicar"),
+            ("CORRIGIR", "corrigir"),
+            ("TESTES", "gerar_testes"),
+            ("REFATORAR", "refatorar"),
+            ("REVISAR", "revisar_diff"),
+            ("RODAR", "testar"),
+        ]
+        self._chips_chat = []
+        for idx, (rotulo, modo_chip) in enumerate(acoes):
+            r, c = divmod(idx, 3)
+            btn = ctk.CTkButton(
+                chips, text=rotulo, height=24, corner_radius=0,
+                fg_color=CP_CARD, hover_color=CP_CARD_HOVER, border_width=1, border_color=CP_BORDER,
+                text_color=CP_YELLOW if idx == 0 else CP_AQUA, font=fonte_display(7),
+                command=lambda m=modo_chip: self.enviar_prompt_chat(m),
+            )
+            btn.grid(row=r, column=c, padx=2, pady=2, sticky="ew")
+            self._chips_chat.append(btn)
+            if idx == 1:
+                self.btn_debug_code = btn
+            if idx == 4:
+                self.btn_auditar_code = btn
 
-        ctk.CTkButton(
-            barra_proj,
-            text="Pasta",
-            width=66,
-            height=30,
-            corner_radius=6,
-            fg_color=CP_CARD,
-            hover_color="#23283D",
-            border_width=1,
-            border_color=CP_BORDER,
-            font=("Consolas", 11, "bold"),
-            command=self.escolher_pasta_projeto
-        ).pack(side="left", padx=(0, 4))
-
-        ctk.CTkButton(
-            barra_proj,
-            text="Novo",
-            width=66,
-            height=30,
-            corner_radius=6,
-            fg_color=CP_CARD,
-            hover_color="#23283D",
-            border_width=1,
-            border_color=CP_BORDER,
-            font=("Consolas", 11, "bold"),
-            command=self.novo_arquivo_rapido
-        ).pack(side="left", padx=(0, 4))
-
-        ctk.CTkButton(
-            barra_proj,
-            text="VSCode",
-            width=76,
-            height=30,
-            corner_radius=6,
-            fg_color=CP_YELLOW,
-            hover_color="#D9CC00",
-            text_color="#090A0F",
-            font=("Consolas", 11, "bold"),
-            command=self.abrir_projeto_vscode
-        ).pack(side="left")
-
-        self.lista_arquivos = ctk.CTkScrollableFrame(
-            self.sidebar, fg_color=CP_BG_DARK, corner_radius=8
+        self.lbl_chat_status = ctk.CTkLabel(
+            self.agente, text="STATUS // PRONTO", font=(FONTE_MONO, 8),
+            text_color=CP_AQUA, anchor="w",
         )
-        self.lista_arquivos.grid(row=3, column=0, padx=10, pady=(0, 10), sticky="nsew")
+        self.lbl_chat_status.grid(row=2, column=0, padx=8, pady=(0, 3), sticky="w")
 
-        self.main_area = ctk.CTkFrame(self, fg_color="transparent")
-        self.main_area.grid(row=0, column=1, padx=(0, 10), pady=10, sticky="nsew")
-        self.main_area.grid_columnconfigure(0, weight=1)
-        self.main_area.grid_rowconfigure(1, weight=3)
-        self.main_area.grid_rowconfigure(3, weight=1)
-
-        self.top_bar = ctk.CTkFrame(
-            self.main_area, fg_color=CP_PANEL, corner_radius=10,
-            border_width=1, border_color=CP_BORDER
+        self.chat_wrap = ctk.CTkFrame(
+            self.agente, fg_color=CP_BG_DARK, corner_radius=0,
+            border_width=1, border_color=CP_BORDER,
         )
-        self.top_bar.grid(row=0, column=0, pady=(0, 8), sticky="ew")
-
-        self.entry_nome_arquivo = ctk.CTkEntry(
-            self.top_bar,
-            placeholder_text="ex: script.py, Main.java, app.js, main.cpp, algo.go...",
-            height=34,
-            corner_radius=6,
-            fg_color=CP_BG_DARK,
-            border_color=CP_CYAN,
-            text_color=CP_TEXT,
-            font=("Consolas", 12)
+        self.chat_wrap.grid(row=3, column=0, padx=8, pady=(0, 4), sticky="nsew")
+        self.chat_wrap.grid_columnconfigure(0, weight=1)
+        self.chat_wrap.grid_rowconfigure(0, weight=1)
+        self.chat_code = tk.Text(
+            self.chat_wrap, wrap="word", font=(FONTE_MONO, 9),
+            bg=CP_BG_DARK, fg=CP_TEXT, insertbackground=CP_YELLOW,
+            selectbackground=CP_CRIMSON_DARK, selectforeground=CP_TEXT,
+            relief="flat", bd=0, highlightthickness=0, padx=6, pady=6,
+            width=1, height=1, state="disabled", cursor="arrow",
         )
-        self.entry_nome_arquivo.pack(side="left", fill="x", expand=True, padx=(10, 6), pady=8)
-
-        self.combo_linguagem = ctk.CTkOptionMenu(
-            self.top_bar,
-            values=[
-                "Auto (Extensão)", "python", "javascript", "typescript", "java",
-                "cpp", "c", "go", "rust", "php", "ruby", "lua", "powershell",
-                "batch", "bash", "sql", "html"
-            ],
-            width=130,
-            height=34,
-            corner_radius=6,
-            fg_color=CP_CARD,
-            button_color="#23283D",
-            text_color=CP_YELLOW,
-            font=("Consolas", 11, "bold"),
+        self.chat_code.grid(row=0, column=0, sticky="nsew")
+        self.chat_scroll = tk.Scrollbar(
+            self.chat_wrap, command=self.chat_code.yview, width=8,
+            bg=CP_CARD, troughcolor=CP_BG_DARK, activebackground=CP_YELLOW,
+            highlightthickness=0, bd=0, relief="flat",
         )
-        self.combo_linguagem.set("Auto (Extensão)")
-        self.combo_linguagem.pack(side="left", padx=(0, 6), pady=8)
+        self.chat_scroll.grid(row=0, column=1, sticky="ns")
+        self.chat_code.configure(yscrollcommand=self.chat_scroll.set)
+        self._configurar_tags_chat()
 
-        ctk.CTkButton(
-            self.top_bar,
-            text="Validar & Salvar",
-            width=125,
-            height=34,
-            corner_radius=6,
-            fg_color=CP_CARD,
-            hover_color="#23283D",
-            border_width=1,
-            border_color=CP_CYAN,
-            text_color=CP_CYAN,
-            font=("Consolas", 11, "bold"),
-            command=self.salvar_editor
-        ).pack(side="left", padx=(0, 6), pady=8)
-
-        ctk.CTkButton(
-            self.top_bar,
-            text="▶ EXECUTAR",
-            width=110,
-            height=34,
-            corner_radius=6,
-            fg_color=CP_GREEN,
-            hover_color="#00CC80",
-            text_color="#090A0F",
-            font=("Consolas", 11, "bold"),
-            command=self.executar_codigo_editor
-        ).pack(side="left", padx=(0, 6), pady=8)
-
-        ctk.CTkButton(
-            self.top_bar,
-            text="VSCode",
-            width=75,
-            height=34,
-            corner_radius=6,
-            fg_color=CP_YELLOW,
-            hover_color="#D9CC00",
-            text_color="#090A0F",
-            font=("Consolas", 11, "bold"),
-            command=self.abrir_arquivo_vscode
-        ).pack(side="left", padx=(0, 10), pady=8)
-
-        self.editor = ctk.CTkTextbox(
-            self.main_area,
-            wrap="none",
-            font=("Consolas", 13),
-            fg_color=CP_BG_DARK,
-            text_color=CP_TEXT,
-            border_width=1,
-            border_color=CP_BORDER,
-            corner_radius=10
+        self.lbl_prompt_hint = ctk.CTkLabel(
+            self.agente, text="// PROMPT :: Enter envia // Shift+Enter linha",
+            font=(FONTE_MONO, 8), text_color=CP_MUTED, anchor="w",
         )
-        self.editor.grid(row=1, column=0, sticky="nsew")
+        self.lbl_prompt_hint.grid(row=4, column=0, padx=8, pady=(0, 2), sticky="w")
 
-        self.barra_ia = ctk.CTkFrame(
-            self.main_area, fg_color=CP_PANEL, corner_radius=10,
-            border_width=1, border_color=CP_MAGENTA
+        self.entry_prompt_code = ctk.CTkTextbox(
+            self.agente, height=88, wrap="word", font=(FONTE_MONO, 10),
+            fg_color=CP_BG_DARK, text_color=CP_TEXT,
+            border_width=1, border_color=CP_BORDER, corner_radius=0,
         )
-        self.barra_ia.grid(row=2, column=0, pady=8, sticky="ew")
+        self.entry_prompt_code.grid(row=5, column=0, padx=8, pady=(0, 4), sticky="ew")
+        self._vincular_atalhos_composer()
 
-        self.entry_prompt_code = ctk.CTkEntry(
-            self.barra_ia,
-            placeholder_text="Descreva o código para gerar, auditar AST/bugs ou refatorar...",
-            height=36,
-            corner_radius=6,
-            fg_color=CP_BG_DARK,
-            border_color=CP_BORDER,
-            text_color=CP_TEXT,
-            font=("Consolas", 12)
-        )
-        self.entry_prompt_code.pack(side="left", fill="x", expand=True, padx=(10, 6), pady=8)
-        self.entry_prompt_code.bind("<Return>", lambda e: self.pedir_codigo_ia("gerar"))
+        rodape = ctk.CTkFrame(self.agente, fg_color="transparent")
+        rodape.grid(row=6, column=0, padx=8, pady=(0, 8), sticky="ew")
+        rodape.grid_columnconfigure(0, weight=1)
 
         self.btn_gerar_code = ctk.CTkButton(
-            self.barra_ia,
-            text="✦ GERAR",
-            width=105,
-            height=36,
-            corner_radius=6,
-            fg_color=CP_YELLOW,
-            hover_color="#D9CC00",
-            text_color="#090A0F",
-            font=("Consolas", 11, "bold"),
-            command=lambda: self.pedir_codigo_ia("gerar")
+            rodape, text="ENVIAR >>", height=30, corner_radius=0,
+            fg_color=CP_YELLOW, hover_color=CP_YELLOW_HOVER, text_color="#000000",
+            font=fonte_display(9), command=lambda: self.enviar_prompt_chat("auto"),
         )
-        self.btn_gerar_code.pack(side="left", padx=(0, 6), pady=8)
-
-        self.btn_auditar_code = ctk.CTkButton(
-            self.barra_ia,
-            text="🔍 AUDITORIA AST",
-            width=135,
-            height=36,
-            corner_radius=6,
-            fg_color=CP_CYAN,
-            hover_color="#00C4D4",
-            text_color="#090A0F",
-            font=("Consolas", 11, "bold"),
-            command=self.auditar_codigo_editor
+        self.btn_gerar_code.grid(row=0, column=0, sticky="ew")
+        self.btn_parar_chat = ctk.CTkButton(
+            rodape, text="PARAR", width=54, height=30, corner_radius=0,
+            fg_color=CP_CARD, hover_color=CP_CARD_HOVER, border_width=1, border_color=CP_CRIMSON,
+            text_color=CP_CRIMSON, font=fonte_display(8),
+            state="disabled", command=self.cancelar_geracao_chat,
         )
-        self.btn_auditar_code.pack(side="left", padx=(0, 6), pady=8)
-
-        self.btn_debug_code = ctk.CTkButton(
-            self.barra_ia,
-            text="⚡ AUTO-CORRIGIR",
-            width=130,
-            height=36,
-            corner_radius=6,
-            fg_color=CP_MAGENTA,
-            hover_color="#C9002F",
-            text_color="#FFFFFF",
-            font=("Consolas", 11, "bold"),
-            command=lambda: self.pedir_codigo_ia("depurar")
+        self.btn_parar_chat.grid(row=0, column=1, padx=(4, 0), sticky="ew")
+        self.btn_reverter_chat = ctk.CTkButton(
+            rodape, text="REVERTER", width=74, height=30, corner_radius=0,
+            fg_color=CP_CARD, hover_color=CP_CARD_HOVER, border_width=1, border_color=CP_BORDER,
+            text_color=CP_AQUA, font=fonte_display(8),
+            state="disabled", command=self.reverter_ultima_alteracao_chat,
         )
-        self.btn_debug_code.pack(side="left", padx=(0, 10), pady=8)
+        self.btn_reverter_chat.grid(row=0, column=2, padx=(4, 0), sticky="ew")
+        self._log_chat_intro()
 
-        self.console = ctk.CTkTextbox(
-            self.main_area,
-            height=150,
-            wrap="word",
-            font=("Consolas", 12),
-            fg_color="#06070B",
-            text_color=CP_GREEN,
-            border_width=1,
-            border_color=CP_BORDER,
-            corner_radius=10
-        )
-        self.console.grid(row=3, column=0, sticky="nsew")
-        self._log_console(
-            "[NETRUNNER CODE STUDIO TURBO :: ONLINE]\n"
-            "Streaming rápido, cache AST/arquivos e validação pré-save ativos."
-        )
+    # ------------------------------------------------------------------ #
+    # Composer
+    # ------------------------------------------------------------------ #
+    def _atalho_gerar(self, _event=None):
+        self.enviar_prompt_chat("auto")
+        return "break"
 
-        self.atualizar_arvore_arquivos()
+    def _ao_enter_prompt(self, _event=None):
+        self.enviar_prompt_chat("auto")
+        return "break"
 
-    def _log_console(self, texto: str):
-        self.console.configure(state="normal")
-        self.console.delete("1.0", "end")
-        self.console.insert("1.0", texto)
-        self.console.configure(state="disabled")
+    def _nova_linha_prompt(self, _event=None):
+        self.entry_prompt_code.insert("insert", "\n")
+        return "break"
 
-    def escolher_pasta_projeto(self):
-        pasta = filedialog.askdirectory(title="Selecione a pasta do projeto")
-        if pasta:
-            self.projeto_atual = pasta
-            self.lbl_projeto.configure(text=os.path.basename(pasta) or pasta)
-            self._cache_arquivos.clear()
-            self.atualizar_arvore_arquivos()
-            self._log_console(f"Projeto ativo: {pasta}")
-
-    def atualizar_arvore_arquivos(self):
-        for w in self.lista_arquivos.winfo_children():
-            w.destroy()
-
-        try:
-            itens = sorted(os.listdir(self.projeto_atual))
-        except Exception as e:
-            ctk.CTkLabel(self.lista_arquivos, text=f"Erro: {e}", text_color=CP_MAGENTA).pack(anchor="w")
-            return
-
-        ignorados = {"__pycache__", ".git", "venv", ".venv", ".backups_alfred", "backups", "node_modules"}
-        for nome in itens:
-            if nome in ignorados:
+    def _vincular_atalhos_composer(self):
+        for widget in (self.entry_prompt_code, getattr(self.entry_prompt_code, "_textbox", None)):
+            if widget is None:
                 continue
-            caminho = os.path.join(self.projeto_atual, nome)
-            eh_dir = os.path.isdir(caminho)
-            icone = "📁" if eh_dir else "📄"
-            btn = ctk.CTkButton(
-                self.lista_arquivos,
-                text=f"{icone} {nome}",
-                anchor="w",
-                height=28,
-                corner_radius=6,
-                fg_color="transparent",
-                hover_color=CP_CARD,
-                text_color=CP_TEXT if not eh_dir else CP_CYAN,
-                font=("Consolas", 11),
-                command=lambda p=caminho, d=eh_dir: self._ao_clicar_item(p, d)
-            )
-            btn.pack(fill="x", pady=1)
-
-    def _ao_clicar_item(self, caminho: str, eh_dir: bool):
-        if eh_dir:
-            self.projeto_atual = caminho
-            self.lbl_projeto.configure(text=os.path.basename(caminho))
-            self.atualizar_arvore_arquivos()
-            return
-
-        self.arquivo_atual = caminho
-        self.entry_nome_arquivo.delete(0, "end")
-        self.entry_nome_arquivo.insert(0, os.path.basename(caminho))
-        try:
-            mtime = os.path.getmtime(caminho)
-            cached = self._cache_arquivos.get(caminho)
-            if cached and cached[0] == mtime:
-                conteudo = cached[1]
-            else:
-                with open(caminho, "r", encoding="utf-8", errors="ignore") as f:
-                    conteudo = f.read(60000)
-                self._cache_arquivos[caminho] = (mtime, conteudo)
-
-            self.editor.delete("1.0", "end")
-            self.editor.insert("1.0", conteudo)
-            self._log_console(f"Arquivo carregado: {caminho}")
-        except Exception as e:
-            self._log_console(f"Erro ao abrir arquivo: {e}")
-
-    def novo_arquivo_rapido(self):
-        self.arquivo_atual = None
-        self.entry_nome_arquivo.delete(0, "end")
-        self.entry_nome_arquivo.insert(0, "novo_codigo.py")
-        self.editor.delete("1.0", "end")
-        self._log_console("Novo buffer criado.")
-
-    def _resolver_caminho_destino(self) -> str:
-        nome = self.entry_nome_arquivo.get().strip() or "novo_codigo.py"
-        if os.path.isabs(nome):
-            return nome
-        return os.path.join(self.projeto_atual, nome)
-
-    def _detectar_linguagem(self, destino: str) -> str:
-        escolha = self.combo_linguagem.get()
-        if escolha and escolha != "Auto (Extensão)":
-            return escolha
-        ext = os.path.splitext(destino)[1].lower().lstrip(".")
-        mapa = {
-            "py": "python", "js": "javascript", "ts": "typescript",
-            "java": "java", "cpp": "cpp", "cc": "cpp", "c": "c",
-            "go": "go", "rs": "rust", "php": "php", "rb": "ruby",
-            "lua": "lua", "ps1": "powershell", "bat": "batch",
-            "cmd": "batch", "sh": "bash", "sql": "sql", "html": "html",
-        }
-        return mapa.get(ext, ext or "python")
-
-    def _validar_rapido_local(self, nome_base: str, codigo: str):
-        if nome_base.lower().endswith(".py"):
             try:
-                ast.parse(codigo)
-                return True, "OK"
-            except SyntaxError as exc:
-                return False, f"SyntaxError linha {exc.lineno}: {exc.msg}"
-        return _validar_codigo_antes_de_aplicar(nome_base, codigo)
+                widget.bind("<Return>", self._ao_enter_prompt)
+                widget.bind("<Shift-Return>", self._nova_linha_prompt)
+                widget.bind("<Control-Return>", self._atalho_gerar)
+            except Exception:
+                pass
 
-    def salvar_editor(self) -> str:
-        t0 = time.perf_counter()
-        destino = self._resolver_caminho_destino()
-        nome_base = os.path.basename(destino)
-        conteudo = self.editor.get("1.0", "end-1c")
+    # ------------------------------------------------------------------ #
+    # Chat
+    # ------------------------------------------------------------------ #
+    def _log_console(self, texto: str):
+        self._log_linhas.append(str(texto))
+        self._log_linhas = self._log_linhas[-80:]
 
-        ok, msg_val = self._validar_rapido_local(nome_base, conteudo)
-        if not ok:
-            self._log_console(f"⚠ Erro detectado ({msg_val}). Corrigindo automaticamente...")
-            lang = self._detectar_linguagem(destino)
-            corrigido = corrigir_codigo_com_ia(conteudo, msg_val, lang)
-            ok2, msg_val2 = self._validar_rapido_local(nome_base, corrigido)
-            if ok2:
-                self.editor.delete("1.0", "end")
-                self.editor.insert("1.0", corrigido)
-                conteudo = corrigido
-            else:
-                self._log_console(f"❌ Não foi possível salvar: {msg_val2}")
-                return ""
+    def _configurar_tags_chat(self):
+        mono = (FONTE_MONO, 9)
+        mono_bold = (FONTE_MONO, 9, "bold")
+        for tag, cfg in {
+            "user": {"foreground": CP_YELLOW, "font": mono_bold},
+            "alfred": {"foreground": CP_AQUA, "font": mono},
+            "status": {"foreground": CP_MUTED, "font": mono},
+            "erro": {"foreground": CP_CRIMSON, "font": mono},
+            "ok": {"foreground": CP_GREEN, "font": mono_bold},
+            "titulo": {"foreground": CP_YELLOW, "font": (FONTE_MONO, 8, "bold")},
+            "plano": {"foreground": CP_AQUA, "font": mono},
+            "diff_head": {"foreground": CP_YELLOW, "font": (FONTE_MONO, 8, "bold")},
+            "diff_add": {"foreground": CP_AQUA, "font": mono},
+            "diff_del": {"foreground": CP_CRIMSON, "font": mono},
+            "diff_ctx": {"foreground": CP_TEXT, "font": mono},
+            "timeline": {"foreground": CP_MUTED, "font": (FONTE_MONO, 8)},
+            "ferramenta": {"foreground": CP_YELLOW, "font": (FONTE_MONO, 8, "bold")},
+            "terminal": {"foreground": CP_AQUA, "font": mono},
+            "terminal_saida": {"foreground": CP_TEXT, "font": mono},
+            "diagnostico": {"foreground": CP_AQUA, "font": mono},
+        }.items():
+            self.chat_code.tag_configure(tag, **cfg)
 
-        res = criar_arquivo(destino, conteudo, validar=False)
-        self.arquivo_atual = destino
-        if os.path.exists(destino):
-            self._cache_arquivos[destino] = (os.path.getmtime(destino), conteudo)
-        self.atualizar_arvore_arquivos()
-        dt = time.perf_counter() - t0
-        self._log_console(f"{res} ({dt:.2f}s)")
-        return destino
+    def _chat_separador(self):
+        conteudo = self.chat_code.get("1.0", "end-1c")
+        if conteudo.strip() and not conteudo.endswith("\n\n"):
+            self.chat_code.insert("end", "\n" if conteudo.endswith("\n") else "\n\n")
 
-    def abrir_projeto_vscode(self):
-        res = abrir_no_vscode(self.projeto_atual)
-        self._log_console(res)
+    def _log_chat(self, origem: str, texto: str, tag: str = "alfred"):
+        try:
+            self.chat_code.configure(state="normal")
+            self._chat_separador()
+            if origem:
+                self.chat_code.insert("end", f"{origem} > ", (tag,))
+            self.chat_code.insert("end", f"{texto}\n", (tag,))
+            self.chat_code.see("end")
+            self.chat_code.configure(state="disabled")
+        except Exception:
+            pass
 
-    def abrir_arquivo_vscode(self):
-        destino = self.salvar_editor()
-        if destino:
-            res = abrir_no_vscode(destino)
-            self._log_console(res)
+    def _log_chat_bloco(self, titulo: str, texto: str, tag: str = "status"):
+        try:
+            self.chat_code.configure(state="normal")
+            self._chat_separador()
+            if titulo:
+                self.chat_code.insert("end", f"{titulo}\n", ("titulo",))
+            self.chat_code.insert("end", f"{texto.rstrip()}\n", (tag,))
+            self.chat_code.see("end")
+            self.chat_code.configure(state="disabled")
+        except Exception:
+            pass
 
-    def auditar_codigo_editor(self):
-        codigo = self.editor.get("1.0", "end-1c").strip()
-        if not codigo:
-            self._log_console("Editor vazio. Escreva ou abra um arquivo para auditar.")
+    def _log_chat_intro(self):
+        self._log_chat(
+            "ALFRED",
+            "Pronto. Envie um pedido de programação; eu leio o contexto do projeto, "
+            "aplico patches reversíveis e rodo os testes quando existirem.",
+            "alfred",
+        )
+
+    def _log_chat_diff(self, caminho: str, tipo: str, diff: str):
+        try:
+            texto = str(diff or "")
+            limite = 4200
+            if len(texto) > limite:
+                texto = texto[:limite] + "\n... [diff truncado]"
+            self.chat_code.configure(state="normal")
+            self._chat_separador()
+            self.chat_code.insert("end", f"// PATCH {str(tipo or 'alterado').upper()} :: {caminho}\n", ("diff_head",))
+            for linha in texto.splitlines():
+                if linha.startswith("+++") or linha.startswith("---") or linha.startswith("@@"):
+                    tag_linha = "diff_head"
+                elif linha.startswith("+"):
+                    tag_linha = "diff_add"
+                elif linha.startswith("-"):
+                    tag_linha = "diff_del"
+                else:
+                    tag_linha = "diff_ctx"
+                self.chat_code.insert("end", linha + "\n", (tag_linha,))
+            self.chat_code.insert("end", "\n")
+            self.chat_code.see("end")
+            self.chat_code.configure(state="disabled")
+        except Exception:
+            pass
+
+    def _append_agent_stream(self, pedaco: str):
+        try:
+            self.chat_code.configure(state="normal")
+            self.chat_code.insert("end", str(pedaco), ("alfred",))
+            self.chat_code.see("end")
+            self.chat_code.configure(state="disabled")
+        except Exception:
+            pass
+
+    def _definir_status_chat(self, texto: str, cor: str | None = None):
+        try:
+            self.lbl_chat_status.configure(text=f"STATUS // {texto}", text_color=cor or CP_YELLOW)
+        except Exception:
+            pass
+
+    def _parar_animacao_status_chat(self):
+        token = int(getattr(self, "_chat_status_token", 0)) + 1
+        self._chat_status_token = token
+        anterior = getattr(self, "_chat_status_after", None)
+        if anterior is not None:
+            try:
+                self.after_cancel(anterior)
+            except Exception:
+                pass
+        self._chat_status_after = None
+        return token
+
+    def _iniciar_status_chat(self, mensagem: str):
+        try:
+            from nucleo.status_alfred import frase_com_animacao, sequencia_atividade
+            frases = sequencia_atividade(mensagem) or ["Alfred está pensando"]
+        except Exception:
+            def frase_com_animacao(frase, passo=0):
+                return f"{frase}{'.' * (1 + int(passo) % 3)}"
+            frases = ["Alfred está pensando", "Alfred está organizando as ideias", "Alfred está preparando a resposta"]
+        token = self._parar_animacao_status_chat()
+        self._chat_status_frases = frases
+        self._chat_status_inicio = time.monotonic()
+        self._definir_status_chat(frase_com_animacao(frases[0], 0), CP_AQUA)
+        self._passo_status_chat(token)
+
+    def _ativar_status_chat_frase(self, texto: str):
+        frase = str(texto or "").strip().rstrip(".… ").strip() or "Alfred está pensando"
+        try:
+            from nucleo.status_alfred import frase_com_animacao
+        except Exception:
+            def frase_com_animacao(f, passo=0):
+                return f"{f}{'.' * (1 + int(passo) % 3)}"
+        token = self._parar_animacao_status_chat()
+        self._chat_status_frases = [frase]
+        self._chat_status_inicio = time.monotonic()
+        self._definir_status_chat(frase_com_animacao(frase, 0), CP_AQUA)
+        self._passo_status_chat(token)
+
+    def _passo_status_chat(self, token: int):
+        if token != getattr(self, "_chat_status_token", 0):
             return
-        destino = self._resolver_caminho_destino()
-        lang = self._detectar_linguagem(destino)
-        chave_cache = (lang, hash(codigo))
-        if chave_cache in self._cache_auditoria:
-            self._log_console(f"[CACHE] {self._cache_auditoria[chave_cache]}")
-            return
+        try:
+            from nucleo.status_alfred import frase_com_animacao
+            frases = getattr(self, "_chat_status_frases", None) or ["Alfred está pensando"]
+            decorrido = max(0.0, time.monotonic() - getattr(self, "_chat_status_inicio", time.monotonic()))
+            indice = min(len(frases) - 1, int(decorrido / 2.2))
+            passo = int(decorrido / 0.38)
+            self._definir_status_chat(frase_com_animacao(frases[indice], passo), CP_AQUA)
+            self._chat_status_after = self.after(380, lambda t=token: self._passo_status_chat(t))
+        except Exception:
+            pass
 
-        self._log_console(f"Executando auditoria AST + IA em [{lang.upper()}]...")
-        t0 = time.perf_counter()
-
-        def _worker():
-            relatorio = analisar_codigo_profundo(codigo, lang)
-            dt = time.perf_counter() - t0
-            final_txt = f"{relatorio}\n[⏱ Auditoria concluída em {dt:.2f}s]"
-            self._cache_auditoria[chave_cache] = final_txt
-            self.after(0, self._log_console, final_txt)
-
-        threading.Thread(target=_worker, daemon=True).start()
-
-    def executar_codigo_editor(self):
-        destino = self.salvar_editor()
-        if not destino:
-            return
-        conteudo = self.editor.get("1.0", "end-1c")
-        lang = self._detectar_linguagem(destino)
-        self._log_console(f"Executando em [{lang.upper()}]...")
-        t0 = time.perf_counter()
-
-        def _rodar():
-            saida = executar_codigo_universal(
-                codigo=conteudo,
-                linguagem=lang,
-                arquivo_alvo=destino if os.path.exists(destino) else "",
+    def _botoes_chat_ocupado(self, ocupado: bool, rotulo: str | None = None, permitir_parar: bool = True):
+        try:
+            self.btn_gerar_code.configure(
+                state="disabled" if ocupado else "normal",
+                text=rotulo or ("GERANDO..." if ocupado else "ENVIAR >>"),
             )
-            dt = time.perf_counter() - t0
-            self.after(0, self._log_console, f"{saida}\n[⏱ Execução: {dt:.2f}s]")
+        except Exception:
+            pass
+        try:
+            self.btn_parar_chat.configure(state="normal" if (ocupado and permitir_parar) else "disabled")
+        except Exception:
+            pass
+        tem_checkpoint = bool(self.sessao_programacao and self.sessao_programacao.tem_checkpoint)
+        try:
+            self.btn_reverter_chat.configure(state="normal" if (not ocupado and tem_checkpoint) else "disabled")
+        except Exception:
+            pass
+        for chip in getattr(self, "_chips_chat", []):
+            try:
+                chip.configure(state="disabled" if ocupado else "normal")
+            except Exception:
+                pass
+        try:
+            self.btn_limpar_chat.configure(state="disabled" if ocupado else "normal")
+        except Exception:
+            pass
 
-        threading.Thread(target=_rodar, daemon=True).start()
+    # ------------------------------------------------------------------ #
+    # Sessão do agente
+    # ------------------------------------------------------------------ #
+    def _obter_sessao_programacao(self):
+        projeto = os.path.abspath(str(self.projeto_atual or ""))
+        if not projeto or not os.path.isdir(projeto):
+            self._log_chat("ERRO", f"Pasta do projeto inválida: {projeto}", "erro")
+            return None
+        if self.sessao_programacao is not None and self._sessao_projeto == projeto:
+            return self.sessao_programacao
+        try:
+            self.sessao_programacao = SessaoProgramacao(projeto)
+            self._sessao_projeto = projeto
+            self._checkpoints_pedido = []
+        except Exception as exc:
+            self._log_chat("ERRO", f"Não foi possível iniciar a sessão de programação: {exc}", "erro")
+            return None
+        return self.sessao_programacao
 
-    def _extrair_bloco_codigo(self, texto: str) -> str:
-        cerca = chr(96) * 3
-        padrao = rf"{cerca}(?:[a-zA-Z0-9_+-]*)\n([\s\S]*?){cerca}"
-        blocos = re.findall(padrao, texto)
-        if blocos:
-            return blocos[0].strip()
-        limpo = texto.strip()
-        if limpo.startswith(cerca):
-            limpo = limpo[3:]
-        if limpo.endswith(cerca):
-            limpo = limpo[:-3]
-        return limpo.strip()
+    def _ao_evento_chat(self, evento):
+        if not isinstance(evento, dict):
+            return
+        tipo = evento.get("tipo")
+        try:
+            if tipo == "status":
+                texto_status = str(evento.get("texto") or "PROCESSANDO...").strip()
+                self._ativar_status_chat_frase(texto_status)
+                if texto_status != getattr(self, "_chat_ultimo_status_log", ""):
+                    self._chat_ultimo_status_log = texto_status
+                    self._log_chat_bloco("// ATIVIDADE", texto_status, "timeline")
+            elif tipo == "ferramenta":
+                self._ao_evento_ferramenta_chat(evento)
+            elif tipo == "plano":
+                passos = [str(p).strip() for p in (evento.get("passos") or []) if str(p).strip()]
+                if passos:
+                    self._log_chat_bloco(
+                        "// PLANO",
+                        "\n".join(f"{i + 1}. {p}" for i, p in enumerate(passos[:8])),
+                        "plano",
+                    )
+            elif tipo == "patch":
+                self._log_chat_diff(
+                    str(evento.get("caminho") or ""),
+                    str(evento.get("tipo_alteracao") or "alterado"),
+                    str(evento.get("diff") or ""),
+                )
+            elif tipo == "testes":
+                executado = bool(evento.get("executado"))
+                ok = bool(evento.get("ok"))
+                resumo = str(evento.get("resumo") or "")
+                if executado:
+                    self._log_chat(
+                        "TESTES // OK" if ok else "TESTES // ERRO",
+                        resumo,
+                        "ok" if ok else "erro",
+                    )
+                    saida = str(evento.get("saida") or "").strip()
+                    if saida and not ok:
+                        self._log_chat_bloco("// SAÍDA DOS TESTES", saida[-1500:], "erro")
+                else:
+                    self._log_chat("TESTES", resumo, "status")
+            elif tipo == "checkpoint":
+                cid = str(evento.get("id") or "")
+                if cid and cid not in self._checkpoints_pedido:
+                    self._checkpoints_pedido.append(cid)
+                arquivos = evento.get("arquivos") or []
+                self._log_console(f"[CHAT] Checkpoint {cid} criado: {', '.join(map(str, arquivos))}")
+        except Exception:
+            pass
 
-    def pedir_codigo_ia(self, modo: str = "gerar"):
+    def _ao_evento_ferramenta_chat(self, evento: dict):
+        nome = str(evento.get("nome") or "").strip() or "ferramenta"
+        estado = str(evento.get("estado") or "").strip().lower()
+        ok = bool(evento.get("ok"))
+        bloqueado = bool(evento.get("bloqueado"))
+        comando = str(evento.get("comando") or evento.get("comando_executado") or "").strip()
+        descricao = str(evento.get("descricao") or "").strip()
+        if estado == "executando":
+            if nome == "diagnostico_pc":
+                self._ativar_status_chat_frase("Alfred está diagnosticando o PC")
+                self._log_chat_bloco(
+                    "// DIAGNÓSTICO DO PC :: EXECUTANDO",
+                    "Coletando RAM, swap, CPU, discos físicos, partições e espaço livre...",
+                    "ferramenta",
+                )
+            else:
+                self._ativar_status_chat_frase("Alfred está executando comando no terminal")
+                corpo = f"$ {comando}" if comando else "Executando comando no terminal..."
+                if descricao:
+                    corpo += f"\n{descricao}"
+                self._log_chat_bloco("// TERMINAL :: EXECUTANDO", corpo, "ferramenta")
+            return
+        saida = str(evento.get("saida") or evento.get("stdout") or "").strip()
+        stderr = str(evento.get("stderr") or "").strip()
+        erro = str(evento.get("erro") or "").strip()
+        duracao = evento.get("duracao_s")
+        rc = evento.get("returncode")
+        if saida and stderr and stderr not in saida:
+            corpo = f"{saida}\n[stderr]\n{stderr}"
+        else:
+            corpo = saida or stderr or erro or ("Concluído." if ok else "Falha sem saída.")
+        if len(corpo) > 6000:
+            corpo = corpo[:6000].rstrip() + "\n... [saída truncada]"
+        if nome == "diagnostico_pc":
+            titulo = "// DIAGNÓSTICO DO PC :: " + ("CONCLUÍDO" if ok else "ERRO")
+            tag = "diagnostico" if ok else "erro"
+            self._log_chat_bloco(titulo, corpo, tag)
+            return
+        if bloqueado:
+            titulo = "// TERMINAL :: BLOQUEADO"
+            tag = "erro"
+        elif ok:
+            titulo = "// TERMINAL :: CONCLUÍDO"
+            tag = "terminal_saida"
+        else:
+            sufixo_rc = f" (rc={rc})" if rc is not None else ""
+            titulo = f"// TERMINAL :: ERRO{sufixo_rc}"
+            tag = "erro"
+        cabecalho = f"$ {comando}" if comando else "$"
+        rodape = ""
+        if rc is not None or duracao is not None:
+            partes = []
+            if rc is not None:
+                partes.append(f"rc={rc}")
+            if duracao is not None:
+                partes.append(f"{float(duracao):.2f}s")
+            rodape = "\n[" + " em ".join(partes) + "]"
+        self._log_chat_bloco(titulo, f"{cabecalho}\n{corpo}{rodape}", tag)
+
+    def _recarregar_apos_chat(self, arquivos):
+        if not arquivos:
+            return
+        for rel in arquivos:
+            bruto = str(rel or "").strip()
+            if not bruto:
+                continue
+            alvo = bruto if os.path.isabs(bruto) else os.path.join(self.projeto_atual, bruto)
+            self._cache_arquivos.pop(os.path.abspath(alvo), None)
+
+    def _agendar_poll_chat(self):
+        if self._chat_poll_agendado:
+            return
+        self._chat_poll_agendado = True
+        try:
+            self.after(40, self._drenar_fila_chat)
+        except Exception:
+            self._chat_poll_agendado = False
+
+    def _drenar_fila_chat(self):
+        self._chat_poll_agendado = False
+        try:
+            if not self.winfo_exists():
+                return
+        except Exception:
+            return
+        try:
+            while True:
+                tipo_item, payload = self._chat_fila.get_nowait()
+                if tipo_item == "evento":
+                    self._ao_evento_chat(payload)
+                elif tipo_item == "resultado":
+                    self._finalizar_chat(payload)
+                elif tipo_item == "reversao":
+                    self._finalizar_reversao_chat(payload)
+        except queue.Empty:
+            pass
+        except Exception as exc:
+            self._log_console(f"[CHAT] Falha ao processar evento: {exc}")
+        if self.gerando or not self._chat_fila.empty():
+            try:
+                self._chat_poll_agendado = True
+                self.after(40, self._drenar_fila_chat)
+            except Exception:
+                self._chat_poll_agendado = False
+
+    def _finalizar_chat(self, resultado):
+        self.gerando = False
+        self._parar_animacao_status_chat()
+        self._cancelar_chat.clear()
+        resultado = resultado if isinstance(resultado, dict) else {}
+        self._checkpoints_pedido = [str(c) for c in (resultado.get("checkpoints") or []) if c]
+        self._recarregar_apos_chat(resultado.get("arquivos_alterados") or [])
+        cancelado = bool(resultado.get("cancelado"))
+        ok = bool(resultado.get("ok"))
+        if cancelado:
+            self._definir_status_chat("CANCELADO", CP_YELLOW)
+            tag_resposta = "status"
+        elif ok:
+            self._definir_status_chat("CONCLUÍDO", CP_AQUA)
+            tag_resposta = "alfred"
+        else:
+            self._definir_status_chat("ERRO", CP_CRIMSON)
+            tag_resposta = "erro"
+        resposta = str(resultado.get("resposta") or "").strip()
+        if not resposta:
+            resposta = "Pedido concluído." if ok else "Não consegui concluir o pedido."
+        self._log_chat("ALFRED", resposta, tag_resposta)
+        duracao = resultado.get("duracao_s", 0)
+        estado = "cancelado" if cancelado else ("concluído" if ok else "com erro")
+        self._log_console(f"[CHAT] Pedido {estado} em {duracao}s.")
+        self._botoes_chat_ocupado(False)
+        if not cancelado and ok:
+            self._definir_status_chat("PRONTO", CP_AQUA)
+
+    def enviar_prompt_chat(self, modo: str = "auto"):
         if self.gerando:
             return
-        pedido = self.entry_prompt_code.get().strip()
-        codigo_atual = self.editor.get("1.0", "end-1c").strip()
-        nome_arq = self.entry_nome_arquivo.get().strip() or "codigo.py"
-        destino = self._resolver_caminho_destino()
-        lang = self._detectar_linguagem(destino)
-
-        if not pedido and modo == "gerar":
+        modo_norm = str(modo or "auto").strip().lower()
+        prompt = self.entry_prompt_code.get("1.0", "end-1c").strip()
+        if not prompt:
+            prompt = _PROMPTS_CHAT_PADRAO.get(modo_norm, "")
+        if not prompt:
             return
-
+        sessao = self._obter_sessao_programacao()
+        if sessao is None:
+            return
         self.gerando = True
-        self.btn_gerar_code.configure(state="disabled", text="GERANDO...")
-        self.btn_debug_code.configure(state="disabled")
-        self._log_console(f"Sintetizando código {lang.upper()} em stream turbo...")
-        t0 = time.perf_counter()
+        self._cancelar_chat.clear()
+        self._checkpoints_pedido = []
+        self._chat_ultimo_status_log = ""
+        rotulo_modo = modo_norm.upper() if modo_norm not in {"", "auto"} else "AUTO"
+        self._log_chat(f"VOCÊ [{rotulo_modo}]", prompt, "user")
+        self.entry_prompt_code.delete("1.0", "end")
+        self._botoes_chat_ocupado(True)
+        self._iniciar_status_chat(prompt)
+        self._log_console(f"[CHAT] Pedido enviado ({rotulo_modo}): {prompt[:160]}")
+        self._agendar_poll_chat()
 
         def _worker():
-            with self._lock_ia:
-                try:
-                    cerca = chr(96) * 3
-                    if modo == "depurar":
-                        prompt_user = (
-                            f"Linguagem: {lang}\nArquivo: {nome_arq}\n"
-                            f"Instrução: {pedido or 'Corrija bugs e otimize desempenho.'}\n\n"
-                            f"Código:\n{cerca}\n{codigo_atual[:18000]}\n{cerca}"
-                        )
-                    else:
-                        prompt_user = (
-                            f"Linguagem: {lang}\nArquivo: {nome_arq}\n"
-                            f"Tarefa: {pedido}\n"
-                            + (f"\nBase existente:\n{cerca}\n{codigo_atual[:14000]}\n{cerca}" if codigo_atual else "")
-                        )
+            try:
+                with self._lock_ia:
+                    resultado = sessao.processar(
+                        prompt,
+                        modo=modo_norm,
+                        cancelar=self._cancelar_chat.is_set,
+                        on_evento=lambda ev: self._chat_fila.put(("evento", dict(ev))),
+                    )
+            except Exception as exc:
+                resultado = {
+                    "ok": False,
+                    "cancelado": False,
+                    "erro": str(exc),
+                    "resposta": f"Falha no agente de programação: {exc}",
+                    "arquivos_alterados": [],
+                    "checkpoints": [],
+                    "duracao_s": 0,
+                }
+            self._chat_fila.put(("resultado", resultado))
 
-                    chunks = []
-                    for parte in ollama.chat(
-                        model=MODELO_TEXTO,
-                        messages=[
-                            {
-                                "role": "system",
-                                "content": (
-                                    "Engenheiro de software sênior. Retorne APENAS código funcional e limpo "
-                                    "dentro de um único bloco markdown, sem explicações longas."
-                                ),
-                            },
-                            {"role": "user", "content": prompt_user},
-                        ],
-                        options=_OPCOES_CODE_TURBO,
-                        keep_alive="60m",
-                        stream=True,
-                    ):
-                        piece = parte.message.content or ""
-                        if piece:
-                            chunks.append(piece)
+        threading.Thread(target=_worker, daemon=True, name="AlfredCodeChat").start()
 
-                    bruto = "".join(chunks)
-                    codigo_limpo = self._extrair_bloco_codigo(bruto)
+    def pedir_codigo_ia(self, modo: str = "gerar"):
+        self.enviar_prompt_chat(modo or "gerar")
 
-                    ok, msg_val = self._validar_rapido_local(os.path.basename(destino), codigo_limpo)
-                    if not ok:
-                        codigo_limpo = corrigir_codigo_com_ia(codigo_limpo, msg_val, lang)
+    def cancelar_geracao_chat(self):
+        if not self.gerando:
+            return
+        self._cancelar_chat.set()
+        self._parar_animacao_status_chat()
+        self._definir_status_chat("CANCELANDO...", CP_YELLOW)
+        try:
+            self.btn_parar_chat.configure(state="disabled")
+        except Exception:
+            pass
+        self._log_console("[CHAT] Cancelamento solicitado.")
 
-                    dt = time.perf_counter() - t0
+    def reverter_ultima_alteracao_chat(self):
+        if self.gerando:
+            return
+        sessao = self.sessao_programacao
+        if sessao is None or not sessao.tem_checkpoint:
+            self._log_chat("ALFRED", "Nenhuma alteração para reverter.", "status")
+            return
+        ids = list(self._checkpoints_pedido or [])
+        self.gerando = True
+        self._botoes_chat_ocupado(True, rotulo="REVERTENDO...", permitir_parar=False)
+        self._parar_animacao_status_chat()
+        self._definir_status_chat("REVERTENDO...", CP_YELLOW)
+        self._agendar_poll_chat()
 
-                    def _aplicar():
-                        self.editor.delete("1.0", "end")
-                        self.editor.insert("1.0", codigo_limpo)
-                        self.entry_prompt_code.delete(0, "end")
-                        self._log_console(f"Código gerado e validado em {dt:.2f}s!")
+        def _worker():
+            try:
+                with self._lock_ia:
+                    resultado = sessao.reverter_ate(ids) if ids else sessao.reverter_ultimo()
+            except Exception as exc:
+                resultado = {"ok": False, "erro": str(exc), "arquivos": [], "revertidos": []}
+            self._chat_fila.put(("reversao", resultado))
 
-                    self.after(0, _aplicar)
-                except Exception as e:
-                    self.after(0, self._log_console, f"Erro ao gerar código: {e}")
-                finally:
-                    self.gerando = False
-                    self.after(0, lambda: self.btn_gerar_code.configure(state="normal", text="✦ GERAR"))
-                    self.after(0, lambda: self.btn_debug_code.configure(state="normal"))
+        threading.Thread(target=_worker, daemon=True, name="AlfredCodeRevert").start()
 
-        threading.Thread(target=_worker, daemon=True).start()
+    def _finalizar_reversao_chat(self, resultado):
+        self.gerando = False
+        self._parar_animacao_status_chat()
+        resultado = resultado if isinstance(resultado, dict) else {}
+        if resultado.get("ok"):
+            arquivos = [str(a) for a in (resultado.get("arquivos") or [])]
+            self._checkpoints_pedido = []
+            self._log_chat(
+                "ALFRED",
+                "Alterações revertidas: " + (", ".join(arquivos) if arquivos else "checkpoint restaurado."),
+                "alfred",
+            )
+            self._recarregar_apos_chat(arquivos)
+            self._definir_status_chat("REVERTIDO", CP_AQUA)
+            self._log_console("[CHAT] Último checkpoint revertido.")
+        else:
+            self._log_chat("ALFRED", f"Não foi possível reverter: {resultado.get('erro') or 'erro desconhecido'}", "erro")
+            self._definir_status_chat("ERRO", CP_CRIMSON)
+        self._botoes_chat_ocupado(False)
+
+    def limpar_conversa_chat(self):
+        if self.gerando:
+            return
+        try:
+            self.chat_code.configure(state="normal")
+            self.chat_code.delete("1.0", "end")
+            self.chat_code.configure(state="disabled")
+        except Exception:
+            pass
+        self.sessao_programacao = None
+        self._sessao_projeto = None
+        self._checkpoints_pedido = []
+        self._chat_ultimo_status_log = ""
+        self._parar_animacao_status_chat()
+        self._definir_status_chat("PRONTO", CP_AQUA)
+        self._botoes_chat_ocupado(False)
+        self._log_chat_intro()

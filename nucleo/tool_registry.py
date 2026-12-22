@@ -9,7 +9,7 @@ from __future__ import annotations
 import inspect
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Callable, Mapping, get_args, get_origin
+from typing import Any, Callable, Mapping, get_args, get_origin, get_type_hints
 
 
 class RiskLevel(str, Enum):
@@ -94,12 +94,28 @@ class ToolRegistry:
             "executar_codigo_universal",
             "executar_comando_sistema",
             "executar_servico_domotica",
+            "executar_comando_terminal_alfred",
+            "criar_rascunho_email_alfred",
         }
         caution = {
             "criar_arquivo",
+            "editar_arquivo",
             "corrigir_codigo_com_ia",
             "escrever_arquivo",
             "excluir_arquivo",
+            "aplicar_patch",
+            "reverter_patch",
+            "abrir_aplicativo_sistema",
+            "abrir_url_sistema",
+            "controlar_volume",
+            "capturar_tela",
+            "analisar_tela",
+            "criar_documento_alfred",
+            "criar_planilha_alfred",
+            "esquecer_memoria",
+            "executar_testes_projeto",
+            "capturar_tela_anotada_alfred",
+            "definir_area_transferencia_alfred",
         }
         for name, fn in mapping.items():
             risk = (
@@ -133,14 +149,21 @@ class ToolRegistry:
             for spec in sorted(self._tools.values(), key=lambda item: item.name)
         ]
 
-    def ollama_tools(self) -> list[dict[str, Any]]:
+    def ollama_tools(self, nomes: list[str] | None = None) -> list[dict[str, Any]]:
         """Retorna as funções no formato tools aceito por ollama.chat()."""
         saida: list[dict[str, Any]] = []
+        filtro = set(nomes) if nomes else None
         for spec in sorted(self._tools.values(), key=lambda item: item.name):
+            if filtro is not None and spec.name not in filtro:
+                continue
             try:
                 assinatura = inspect.signature(spec.handler)
             except (TypeError, ValueError):
                 assinatura = None
+            try:
+                hints = get_type_hints(spec.handler)
+            except Exception:
+                hints = {}
 
             properties: dict[str, Any] = {}
             required: list[str] = []
@@ -150,7 +173,7 @@ class ToolRegistry:
                         continue
                     if param.name in {"self", "cls"}:
                         continue
-                    properties[param.name] = {"type": _json_type(param.annotation)}
+                    properties[param.name] = {"type": _json_type(hints.get(param.name, param.annotation))}
                     if param.default is inspect.Parameter.empty:
                         required.append(param.name)
 

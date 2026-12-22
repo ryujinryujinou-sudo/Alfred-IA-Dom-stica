@@ -1,24 +1,83 @@
-# NETRUNNER OS v11.3 — Wake-word installer hotfix
+# ALFRED — NETRUNNER OS v12.8
 
-Corrige o instalador v11/v11.1 para instalações em que o overlay foi extraído diretamente na raiz do projeto em vez de `v11_overlay/`.
+Assistente local-first para Linux Mint com voz, texto, pesquisa, documentos, agenda, monitores e ferramentas de desenvolvimento. Toda a evolução foi aplicada sobre a infraestrutura existente e a identidade visual NETRUNNER já estabilizada, sem alterações estéticas arbitrárias.
 
-Também corrige a busca pelo ambiente virtual (`.venv` ou `venv`) e pelo arquivo de dependências do wake-word.
+## Arquitetura residente
 
-## Aplicação
+- `systemd --user alfred-agent.service` inicia `app/alfred_daemon.py`.
+- O daemon mantém socket Unix, estado do sistema, rotinas em segundo plano de agenda e monitores e o listener de wake-word.
+- A GUI, o Terminal Neural e o Voice Link são iniciados sob demanda pelo launcher (`app/alfred_launcher.py`).
+- O roteamento determinístico v9 (`nucleo/roteador_v9_alfred.py`) atende comandos locais antes de recorrer ao modelo, reduzindo latência em máquinas modestas.
 
-Extraia este ZIP sobre `/home/sashacurse/Documentos/Alfred`.
+## Evolução aplicada (Fases 0 a 6)
 
-Depois:
+- Governança e registro de ferramentas: `nucleo/tool_registry.py`, `nucleo/seguranca_alfred.py`, `nucleo/agente_contratos.py` e `nucleo/registro_ferramentas_alfred.py`, com níveis de risco, autonomia, aprovação explícita, retry limitado, verificação de resultado e auditoria.
+- Runtime de agentes e orquestração: `nucleo/agent_runtime.py` e `nucleo/multitarefa_alfred_2.py`, com planejamento, seleção de ferramentas relevantes e eventos no event bus.
+- Memória unificada: `nucleo/memoria_2.py` e `nucleo/memoria_unificada.py`, com deduplicação, validade, esquecimento, documentos e migração do legado.
+- Pesquisa profunda: `servicos/pesquisa_profunda_alfred.py`, com fontes, validação, contradições, sessões continuáveis e relatório PDF.
+- Agenda e monitores: `nucleo/agenda_alfred.py` e `nucleo/monitoramento_alfred.py`, com lembretes, recorrência, rotinas, tópicos monitorados e rotinas em segundo plano.
+- Documentos e desktop: `servicos/documentos_alfred.py`, `servicos/acoes_desktop_alfred.py` e `servicos/tela_alfred.py`, com DOCX, XLSX, PDF, Markdown, captura anotada, área de transferência e contexto de tela.
+- Code Studio: `servicos/codigo_studio_alfred.py`, com status e diff git, diagnóstico de projeto, testes com allowlist e terminal integrado com bloqueio de comandos destrutivos, operadores de shell e leitura de segredos.
+- Chat de programação do Code Studio: `servicos/agente_programacao_alfred.py`, `nucleo/indice_projeto_alfred.py` e `interface/programacao_alfred.py` (somente o Alfred Chat em tela cheia, sem explorer/editor/console), com contexto indexado do projeto, ações em lote validadas, diffs NETRUNNER, checkpoints reversíveis, loop editar→testar→corrigir, cancelamento cooperativo e bloqueio de caminhos sensíveis e segredos. O chat também executa comandos no terminal e diagnóstico do PC, registra a timeline de atividades em tempo real e anima frases como "Alfred está pensando".
+- Diagnóstico do PC: `servicos/diagnostico_pc_alfred.py`, com RAM, swap, CPU, discos físicos, partições montadas e espaço livre; disponível no Alfred Chat, no Terminal Neural, no Voice Link e nos roteadores determinísticos, preservando o diagnóstico interno do ALFRED.
+- Observabilidade, avaliação e desempenho: `nucleo/observabilidade_alfred.py`, `nucleo/avaliacao_alfred.py`, `nucleo/budgets_alfred.py` e `nucleo/diagnostico_alfred.py`, com redação de dados sensíveis, benchmark, perfis de desempenho e avaliação golden PT-BR (`dados/avaliacoes/golden_ptbr.jsonl`).
+- Voz e Voice Link: `servicos/voz_alfred.py`, `servicos/voice_session.py`, `interface/voice_overlay_alfred.py` e `interface/voz_sprites_alfred.py`, com barge-in, pré-carregamento de TTS, janela de acompanhamento, prewarm e sprites durante a fala.
+- Wake-word dedicado: `app/alfred_voice_ui.py` abre somente o Voice Link (sem o Terminal Neural) e fala "Olá, criador" ao ouvir a wake-word; o overlay foi reduzido mantendo o layout NETRUNNER. O listener exige confirmação em múltiplos frames (com limiar forte alternativo), cooldown de UI e deduplicação de abertura.
+- Trigger residente "Abrir Terminal": `servicos/trigger_terminal_alfred.py` valida confiança acústica (duração, no_speech, logprob e temperatura), exige correspondência estrita e aplica cooldown/guarda de processo no daemon e launcher para evitar aberturas espontâneas.
+- Estudo autônomo: `servicos/curiosidade_alfred.py` sorteia um tema de interesse, impede sobreposição e expõe início/duração; o botão "ESTUDAR AGORA" em `alfred.py` vira um timer inativo durante o estudo e é restaurado ao concluir.
+- Percepção de tela por voz: gatilhos explícitos para "Olhe isso" e "verifique esse texto na minha tela" em `servicos/tela_alfred.py` e `nucleo/roteador_desktop_alfred.py`.
+- Identidade do app: ícone da janela e dos atalhos usa o avatar oficial (`recursos/avatar_alfred.png`, `recursos/alfred.ico`), com `StartupWMClass=AlfredApp`.
+- Resiliência operacional: `nucleo/armazenamento_alfred.py`, backup/restauração com rotação e trava entre processos, módulos canônicos sem duplicação, watchdog com recuperação controlada no daemon e cancelamento cooperativo/streaming no modelo local.
+
+## CLI local
+
+Use o Python do ambiente virtual do projeto:
 
 ```bash
-cd /home/sashacurse/Documentos/Alfred
-source venv/bin/activate
-python scripts/instalar_alfred_linux_v11.py --root "/home/sashacurse/Documentos/Alfred" --download-wakeword
+.venv/bin/python app/alfredctl.py doctor
+.venv/bin/python app/alfredctl.py benchmark
+.venv/bin/python app/alfredctl.py eval
+.venv/bin/python app/alfredctl.py profile status
+.venv/bin/python app/alfredctl.py profile economico
+.venv/bin/python app/alfredctl.py memory status
+.venv/bin/python app/alfredctl.py memory lembrar "prefiro respostas curtas"
+.venv/bin/python app/alfredctl.py memory buscar respostas
+.venv/bin/python app/alfredctl.py research deep "computação quântica"
+.venv/bin/python app/alfredctl.py research sessions
+.venv/bin/python app/alfredctl.py monitor add "robótica" --intervalo-min 60
+.venv/bin/python app/alfredctl.py agenda list
+.venv/bin/python app/alfredctl.py backup --manter 5
+.venv/bin/python app/alfredctl.py restore --listar
+.venv/bin/python app/alfredctl.py restore
 ```
 
-O instalador agora aceita tanto:
+Esses comandos usam o daemon quando disponível e recorrem à execução local quando ele está offline.
 
-- `root/v11_overlay/...`
-- `root/...`
+## Backup e watchdog
 
-Para Python 3.12, usa `ai-edge-litert` + ONNX Runtime conforme a configuração do v11.1.
+`alfredctl backup` gera um arquivo `.tar.gz` com manifesto e cópia consistente dos bancos SQLite em `backups/dados/`, excluindo `voz/`, logs, cache, temporários e travas. A rotação mantém cinco backups por padrão (`--manter N` para ajustar). `alfredctl restore [arquivo]` restaura o backup mais recente ou um arquivo específico, cria um backup de segurança `alfred_pre_restore_*` antes de substituir os dados e remove sidecars SQLite antigos (`-wal`, `-shm`, `-journal`).
+
+O daemon executa um watchdog periódico (`ALFRED_WATCHDOG_INTERVAL_S`, padrão 5s) que verifica performance, agenda/monitores em background, wake-word e o socket residente. Componentes com falha são reiniciados com cooldown para o wake-word; se o socket ficar inacessível, o daemon solicita um reinício controlado ao systemd. O `alfredctl doctor` consulta o socket canônico e reporta `daemon_socket`, `daemon_status` e `daemon_watchdog` com o detalhe das verificações.
+
+## Perfis e voz
+
+Perfis de desempenho: `economico`, `padrao` e `turbo`. Variáveis úteis de voz:
+
+- `ALFRED_BARGE_IN=0|1` — desativa ou ativa a interrupção durante a fala.
+- `ALFRED_TTS_PREFETCH=0|1` — controla o pré-carregamento de TTS.
+- `ALFRED_VOICE_PREWARM=0|1` — controla o prewarm do sintetizador.
+- `ALFRED_FOLLOWUP_WINDOW_S` — janela de acompanhamento após a resposta.
+- `ALFRED_VOICE_MAX_TURN_S` e `ALFRED_VOICE_END_SILENCE_MS` — limites do turno de voz.
+- `ALFRED_STT_MODEL` e `ALFRED_STT_LANGUAGE` — modelo e idioma de transcrição.
+
+## Dados e legado
+
+Os dados ficam em `dados/` (memória, agenda, monitores, perfil, auditoria, observabilidade, avaliações e relatórios). Diretórios legados como `payload/`, `backups/` e `.backups_alfred/` foram preservados sem remoção ou movimentação.
+
+## Validação
+
+```bash
+.venv/bin/python -m pytest tests -q
+```
+
+A suíte cobre as evoluções v19/v20 (resiliência, backup, watchdog, streaming/cancelamento e smoke residente), o chat de programação do Code Studio (agente, índice, edição→testes→correção, reversão e UI), o timer de estudo autônomo e as regressões de voz, tela, pesquisa e terminal. Estado atual: 245 testes passando.

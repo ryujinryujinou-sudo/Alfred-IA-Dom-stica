@@ -232,7 +232,8 @@ class GerenciadorPrazosBackground:
         time.sleep(5)
         while self._ativo:
             try:
-                if not (callable(self.is_busy_fn) and self.is_busy_fn()):
+                voz_ativa = GerenciadorPrazosBackground._voice_link_ativo()
+                if not voz_ativa and not (callable(self.is_busy_fn) and self.is_busy_fn()):
                     self._processar_proxima_missao()
             except Exception as exc:
                 try:
@@ -241,6 +242,14 @@ class GerenciadorPrazosBackground:
                 except Exception:
                     pass
             time.sleep(8)
+
+    @staticmethod
+    def _voice_link_ativo() -> bool:
+        try:
+            from recursos_alfred import voice_link_ativo
+            return bool(voice_link_ativo())
+        except Exception:
+            return False
 
     @staticmethod
     def _prazo_expirou(tarefa: Dict[str, Any]) -> bool:

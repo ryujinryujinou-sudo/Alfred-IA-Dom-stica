@@ -901,5 +901,124 @@
     "categoria": "Autoestudo",
     "titulo": "Estudo: boas praticas de engenharia de software e refatoracao em Python",
     "conteudo": "Resultados da Web:\n1. Boas Práticas, Testes e Otimização de Código Python para ...\n   Jun 11, 2026 · Refatorar é melhorar o código sem mudar seu comportamento. A principal técnica para loops em Python é a List Comprehension: [numero * 2 for numero in lista if numero > 10] substitui cinco linhas de loop, append e condicional por uma linha clara e eficiente.\n   URL: https://www.dio.me/articles/boas-praticas-testes-e-otimizacao-de-codigo-python-para-projetos-profissionais-6df28ff78bb1\n2. Guia práti"
+  },
+  {
+    "id": 152,
+    "data": "21/12/2026 20:23:40",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: compiladores, interpretadores e analise AST",
+    "conteudo": "Resultados da Web:\n1. Compiladores - Ciência da Computação - Resumo da Prova PosComp\n   Algumas das representações intermediárias comuns incluem: Árvores Sintáticas Abstratas (AST): As ASTs capturam a estrutura hierárquica do código-fonte, eliminando detalhes irrelevantes e…\n   URL: /go/v1/AdDu6AV1WKkdaym01AHHNZWH3Zvm441yjGQhTwWKgo6QOWsOaAncKwBniyTMQ1tOXjgrBTwq67A3nRNZrpZycad6L4p3k6DYWBYVm23S_qZbN2nxClGg3TjtaZZALhTggp3K0RkcoxjnntaZpuMw7t8l-kBDAhN7BEsdVtRcrJqfmXak0f9kEEkjkQ0kkxn-WQr-EfyKjNcTJLNm9"
+  },
+  {
+    "id": 153,
+    "data": "21/12/2026 20:38:50",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: otimizacao de memoria e concorrencia em Python",
+    "conteudo": "Resultados da Web:\n1. Otimização em Python: Técnicas para Código Mais Rápido\n   May 17, 2026 · Aprenda profiling, memoização, otimização de loops, extensões em C e concorrência para acelerar programas Python.\n   URL: https://universopython.com/blog/otimizacao-python-tecnicas-codigo-rapido\n2. Monitoring Memory Usage of a Running Python Program\n   Jul 23, 2025 · Monitoring Memory Usage Using Tracemalloc Tracemalloc is a library module that traces every memory block in Python. The tracing starts by"
+  },
+  {
+    "id": 154,
+    "data": "21/12/2026 22:00:48",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: arquitetura limpa e design patterns modernos",
+    "conteudo": "Resultados da Web:\n1. O que é Clean Architecture? Entenda o Design Pattern Mais ...\n   Dec 19, 2025 · Entenda o Design Pattern Mais Usado em Projetos Modernos. Este artigo explica a Clean Architecture de forma simples e prática, mostrando como esse design pattern ajuda a organizar aplicações e proteger as regras de negócio.\n   URL: https://culturadev.com.br/o-que-e-clean-architecture-entenda-o-design-pattern-mais-usado-em-projetos-modernos\n2. Guia de arquitetura limpa: limites e design pragmátic"
+  },
+  {
+    "id": 155,
+    "data": "21/12/2026 22:02:50",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: automacao de sistemas Linux e shell scripts",
+    "conteudo": "Resultados da Web:\n1. Curso de shell script para iniciantes: Bash, automação e ...\n   Aprenda shell scripting e automação no Linux, desde os fundamentos do Bash, passando por processamento de texto e Python para administração de sistemas, até a automação de infraestrutura com Ansible e Terraform. São 11 tutoriais e 55 lições que desenvolvem as habilidades de automação que todo administrador de sistemas Linux acaba precisando.\n   URL: https://linuxbasecamp.com/pt/tutorials/scripting\n2. Guia de Sh"
+  },
+  {
+    "id": 156,
+    "data": "21/12/2026 22:05:57",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: arquitetura de agentes de IA locais e tool calling",
+    "conteudo": "Nenhum resultado encontrado para 'arquitetura de agentes de IA locais e tool calling'."
+  },
+  {
+    "id": 157,
+    "data": "21/12/2026 22:10:10",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: otimizacao de memoria e concorrencia em Python",
+    "conteudo": "Nenhum resultado encontrado para 'otimizacao de memoria e concorrencia em Python'."
+  },
+  {
+    "id": 158,
+    "data": "21/12/2026 23:43:17",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: historia da computacao e criptografia moderna",
+    "conteudo": "Nenhum resultado encontrado para 'historia da computacao e criptografia moderna'."
+  },
+  {
+    "id": 159,
+    "data": "22/12/2026 00:04:11",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: historia da computacao e criptografia moderna",
+    "conteudo": "RESULTADOS DA WEB PARA: historia da computacao e criptografia moderna\n\n1. A história da criptografia | IBMHistória da criptografia – Wikipédia, a enciclopédia livreCriptografia – Wikipédia, a enciclopédia livreHistória da Criptografia - BinanceLa historia de la criptografía | IBMHistória da Criptografia e Segurança Digital | PDF - ScribdHistoria da Computacao | PETNews - A História da Criptografia.\n   Como um meio crítico de estabelecer confiança digital, matemáticos, cientistas da computação e "
+  },
+  {
+    "id": 160,
+    "data": "22/12/2026 00:19:12",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: automacao de sistemas Linux e shell scripts",
+    "conteudo": "RESULTADOS DA WEB PARA: automacao de sistemas Linux e shell scripts\n\n1. GitHub - flaviooliveira-code/scripts-linux: Scripts e ferramentas para automação de tarefas em Linux, incluindo utilitários para administração de sistemas, configuração de ambientes e produtividade no terminal. · GitHub\n   Coleção de scripts Bash para automação de tarefas comuns em Linux, com foco em Debian, Ubuntu e derivados.\n   URL: /go/v1/Aa9lhiz4Nv4JaynsJAELBLiusNl8mSkWDkpeR1WcgnzRdnF3LklisGj79XY-U7yefieAN8sGPsXlrlHEVJz"
+  },
+  {
+    "id": 161,
+    "data": "22/12/2026 00:34:16",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: algoritmos de busca heuristica e teoria dos jogos",
+    "conteudo": "Nenhum resultado encontrado para 'algoritmos de busca heuristica e teoria dos jogos'."
+  },
+  {
+    "id": 162,
+    "data": "22/12/2026 00:49:23",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: automacao de sistemas Linux e shell scripts",
+    "conteudo": "Nenhum resultado encontrado para 'automacao de sistemas Linux e shell scripts'."
+  },
+  {
+    "id": 163,
+    "data": "22/12/2026 01:04:31",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: automacao de sistemas Linux e shell scripts",
+    "conteudo": "RESULTADOS DA WEB PARA: automacao de sistemas Linux e shell scripts\n\n1. Shell Script: Descomplicando a Automação no Linux\n   Apr 30, 2025 · Neste artigo vamos abordar o básico de Shellscript. Ele é usado para automatizar tarefas em sistemas Linux, aparece com frequência em provas e está presente no dia a dia de profissionais que trabalham com infraestrutura e suporte.\n   URL: https://blog.grancursosonline.com.br/shell-script-descomplicando-a-automacao-no-linux/\n2. Shell Script: Do Iniciante ao A"
+  },
+  {
+    "id": 164,
+    "data": "22/12/2026 01:19:36",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: filosofia da mente, logica e tomada de decisao",
+    "conteudo": "Nenhum resultado encontrado para 'filosofia da mente, logica e tomada de decisao'."
+  },
+  {
+    "id": 165,
+    "data": "22/12/2026 01:23:50",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: filosofia da mente, logica e tomada de decisao",
+    "conteudo": "Nenhum resultado encontrado para 'filosofia da mente, logica e tomada de decisao'."
+  },
+  {
+    "id": 166,
+    "data": "22/12/2026 04:39:39",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: algoritmos de busca heuristica e teoria dos jogos",
+    "conteudo": "RESULTADOS DA WEB PARA: algoritmos de busca heuristica e teoria dos jogos\n\n1. Algoritmos de Busca Heurística e IA - GitHub\n   Repositório focado em algoritmos de busca no espaço de estados, busca informada (A*), teoria dos jogos, árvores de decisão adversariais (Minimax) e estratégias de exploração em grafos.\n   URL: https://github.com/VictorSilvaCamargo/ia-algoritmos-de-busca\n2. Grafos e Algoritmos de Busca em Jogos | PDF | Teoria dos ...\n   O documento aborda conceitos fundamentais de grafos, "
+  },
+  {
+    "id": 167,
+    "data": "22/12/2026 04:54:43",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: algoritmos de busca heuristica e teoria dos jogos",
+    "conteudo": "Nenhum resultado encontrado para 'algoritmos de busca heuristica e teoria dos jogos'."
+  },
+  {
+    "id": 168,
+    "data": "22/12/2026 05:10:07",
+    "categoria": "Autoestudo",
+    "titulo": "Estudo: automacao de sistemas Linux e shell scripts",
+    "conteudo": "RESULTADOS DA WEB PARA: automacao de sistemas Linux e shell scripts\n\n1. Scripts Shell - Automatize suas Tarefas no Linux - YouTube\n   Apr 1, 2023 ... Neste vídeo, você aprenderá a criar scripts shell no Linux para automatizar tarefas e simplificar sua rotina ... sistemas. SE INSCREVAM NO ...\n   URL: https://www.youtube.com/watch?v=gu7JRy1Vv-c\n2. Shell Script: Descomplicando a Automação no Linux\n   Apr 30, 2025 ... Neste artigo vamos abordar o básico de Shellscript. Ele é usado para automatizar t"
   }
 ]

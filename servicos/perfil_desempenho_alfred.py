@@ -106,6 +106,7 @@ class PerformanceManager:
         self.state.gaming = enabled
         self.state.reason = reason if enabled else "normal"
         self.state.changed_at = time.time()
+        os.environ["ALFRED_GAMING_ATIVO"] = "1" if enabled else "0"
         if enabled:
             self._unload_ollama_models()
             self._lower_service_priority()

@@ -1,5 +1,7 @@
 # NETRUNNER OS v12.3 — Wake Word → Voice Call UI
 
+> Atualização posterior: o wake-word agora inicia diretamente `app/alfred_voice_ui.py`, abrindo apenas o Voice Link sem o Terminal Neural, sem notificação de "Estou ouvindo" e com a saudação falada "Olá, criador". O overlay foi redimensionado e os gatilhos de tela foram ampliados.
+
 ## Objetivo
 
 Corrigir a última lacuna do modo residente:

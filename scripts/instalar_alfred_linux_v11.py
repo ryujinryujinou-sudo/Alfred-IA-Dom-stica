@@ -62,7 +62,18 @@ def main() -> int:
     (service_dir / "alfred-agent.service").write_text(unit, encoding="utf-8")
 
     desktop = (overlay / "desktop/alfred.desktop.in").read_text(encoding="utf-8").replace("@ROOT@", str(root))
+    if "recursos/avatar_alfred.png" not in desktop and (root / "recursos/avatar_alfred.png").exists():
+        desktop = desktop.replace(f"Icon={root}/desktop/alfred.svg", f"Icon={root}/recursos/avatar_alfred.png")
     (apps_dir / "alfred.desktop").write_text(desktop, encoding="utf-8")
+    (apps_dir / "alfred.desktop").chmod(0o755)
+    desktop_shortcut = Path.home() / "Desktop" / "Alfred.desktop"
+    desktop_shortcut.parent.mkdir(parents=True, exist_ok=True)
+    desktop_shortcut.write_text(desktop, encoding="utf-8")
+    desktop_shortcut.chmod(0o755)
+    try:
+        subprocess.run(["gio", "set", str(desktop_shortcut), "metadata::trusted", "true"], check=False)
+    except Exception:
+        pass
     setup = (overlay / "desktop/alfred-setup.desktop.in").read_text(encoding="utf-8").replace("@ROOT@", str(root))
     (apps_dir / "alfred-setup.desktop").write_text(setup, encoding="utf-8")
 
@@ -81,6 +92,21 @@ def main() -> int:
         "Exec=systemctl --user start alfred-agent.service\n"
         "X-GNOME-Autostart-enabled=true\n"
         "NoDisplay=true\n",
+        encoding="utf-8",
+    )
+
+    gui_autostart = autostart_dir / "alfred-gui.desktop"
+    gui_autostart.write_text(
+        "[Desktop Entry]\n"
+        "Type=Application\n"
+        "Name=ALFRED // NETRUNNER OS\n"
+        "Comment=Inicia o assistente ALFRED com a sessão gráfica\n"
+        f"Exec={root}/desktop/alfred-autostart.sh\n"
+        f"Icon={root}/recursos/avatar_alfred.png\n"
+        "Terminal=false\n"
+        "X-GNOME-Autostart-enabled=true\n"
+        "X-GNOME-Autostart-Delay=4\n"
+        "StartupNotify=false\n",
         encoding="utf-8",
     )
 

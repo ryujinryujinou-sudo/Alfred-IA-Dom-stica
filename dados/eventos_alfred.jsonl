@@ -80,3 +80,171 @@
 {"id": "d0d390a704b94214bda122823322a365", "ts": 1797819812.087476, "evento": "SystemStopped", "origem": "{'reason': 'ui_shutdown'}", "payload": {"source": "runtime"}}
 {"id": "4fe6fa03509c45d5af751dad89c3b3e6", "ts": 1797819829.317358, "evento": "SystemStarted", "origem": "{'pid': 115176}", "payload": {"source": "runtime"}}
 {"id": "6c46884e4f6a41688812a4e0e201447e", "ts": 1797819837.3567688, "evento": "SystemStopped", "origem": "{'reason': 'ui_shutdown'}", "payload": {"source": "runtime"}}
+{"id": "adf25f32752f4d48b2384e6fde383491", "ts": 1797819932.3262167, "evento": "SystemStarted", "origem": "{'pid': 116718}", "payload": {"source": "runtime"}}
+{"id": "40a98d81698744bbaba4ad5d1fc41931", "ts": 1797819952.7246256, "evento": "SystemStopped", "origem": "{'reason': 'ui_shutdown'}", "payload": {"source": "runtime"}}
+{"id": "85a4fde72f7b4b078e4e856359f91270", "ts": 1797820418.092197, "evento": "SystemStarted", "origem": "{'pid': 122619}", "payload": {"source": "runtime"}}
+{"id": "706aace7cd8748c192df25693541dcc9", "ts": 1797820433.4337041, "evento": "SystemStarted", "origem": "{'pid': 123004}", "payload": {"source": "runtime"}}
+{"id": "f262de33f583454b8291f04407cf9599", "ts": 1797895385.8788655, "evento": "SystemStarted", "origem": "{'pid': 3190}", "payload": {"source": "runtime"}}
+{"id": "f82c2ff14b0f46a085d73a3bfa3c72f1", "ts": 1797896773.158407, "evento": "SystemStopped", "origem": "{'reason': 'ui_shutdown'}", "payload": {"source": "runtime"}}
+{"id": "6343fc7bba2046b49bb9eb110152139e", "ts": 1797900997.921998, "evento": "SystemStarted", "origem": "{'pid': 10692}", "payload": {"source": "runtime"}}
+{"id": "04787ed6cab74307a67ac6e6909c251a", "ts": 1797901054.8939357, "evento": "SystemStarted", "origem": "{'pid': 10906}", "payload": {"source": "runtime"}}
+{"id": "1d5c31de22b644f28f98f276e3a82ea6", "ts": 1797901142.9446042, "evento": "SystemStarted", "origem": "{'pid': 11213}", "payload": {"source": "runtime"}}
+{"id": "f57af4501f2e4c75bc6f1dbe86dda42f", "ts": 1797901196.2411265, "evento": "SystemStarted", "origem": "{'pid': 11396}", "payload": {"source": "runtime"}}
+{"id": "38edcfbaf7504f7f91d2c0b82ce76c9d", "ts": 1797901217.2186763, "evento": "SystemStarted", "origem": "{'pid': 11509}", "payload": {"source": "runtime"}}
+{"id": "1a3aa231abca4ae79e66b18a1e2ae7d6", "ts": 1797901333.2268155, "evento": "SystemStarted", "origem": "{'pid': 11975}", "payload": {"source": "runtime"}}
+{"id": "03a39e76656c4260989de3a5b06206d8", "ts": 1797901525.7267911, "evento": "SystemStarted", "origem": "{'pid': 12684}", "payload": {"source": "runtime"}}
+{"id": "156df6fe4ec648fba1ac849020d4ca3f", "ts": 1797901584.0511532, "evento": "SystemStarted", "origem": "{'pid': 12886}", "payload": {"source": "runtime"}}
+{"id": "d93056d583964b8e8e903f8e3ce55254", "ts": 1797901612.65784, "evento": "SystemStarted", "origem": "{'pid': 12994}", "payload": {"source": "runtime"}}
+{"id": "b9284d2893d446e09bde10a00ddb80b4", "ts": 1797901775.9856346, "evento": "SystemStarted", "origem": "{'pid': 14516}", "payload": {"source": "runtime"}}
+{"id": "40bc232e44864f4c832c928a816815bf", "ts": 1797901937.7956984, "evento": "SystemStopped", "origem": "{'reason': 'ui_shutdown'}", "payload": {"source": "runtime"}}
+{"id": "479ab3188f0e455e91c65ca024b11da9", "ts": 1797903236.4869494, "evento": "SystemStarted", "origem": "{'pid': 21111}", "payload": {"source": "runtime"}}
+{"id": "67530c17db2a4883a7baf1a304ffaa00", "ts": 1797903267.8947494, "evento": "SystemStarted", "origem": "{'pid': 21399}", "payload": {"source": "runtime"}}
+{"id": "15ba17f1a92540da9da9aa40a4993894", "ts": 1797903284.2857463, "evento": "SystemStarted", "origem": "{'pid': 21461}", "payload": {"source": "runtime"}}
+{"id": "c51732b00a2c48bbbe840963b2077bba", "ts": 1797903319.2884815, "evento": "SystemStarted", "origem": "{'pid': 21577}", "payload": {"source": "runtime"}}
+{"id": "25a04e5de6e64da3a327e3af4af90394", "ts": 1797903341.7167344, "evento": "SystemStarted", "origem": "{'pid': 21651}", "payload": {"source": "runtime"}}
+{"id": "05493282bc59498ebbe1fd2d3a73a27f", "ts": 1797903386.1742, "evento": "SystemStarted", "origem": "{'pid': 21729}", "payload": {"source": "runtime"}}
+{"id": "3e684803fb7f4d6484a69efa7c954838", "ts": 1797903397.5458837, "evento": "SystemStarted", "origem": "{'pid': 21789}", "payload": {"source": "runtime"}}
+{"id": "2de3296019cd4f1a8c5682bf2c1166bc", "ts": 1797903414.1019075, "evento": "SystemStarted", "origem": "{'pid': 21851}", "payload": {"source": "runtime"}}
+{"id": "6f60031c10bf4702917e79fa7df1d68b", "ts": 1797903464.841626, "evento": "SystemStarted", "origem": "{'pid': 22126}", "payload": {"source": "runtime"}}
+{"id": "1ab44c6400f14fd0bfd40899a6ca979f", "ts": 1797903476.3758824, "evento": "SystemStarted", "origem": "{'pid': 22164}", "payload": {"source": "runtime"}}
+{"id": "cdf22afa708a43a0ac21b48011eeb9da", "ts": 1797903494.5726087, "evento": "SystemStarted", "origem": "{'pid': 22245}", "payload": {"source": "runtime"}}
+{"id": "3356c0599dfa4fcbbf813cabcdd2540c", "ts": 1797903529.6117437, "evento": "SystemStarted", "origem": "{'pid': 22351}", "payload": {"source": "runtime"}}
+{"id": "967741b11ece4686960e4fb490086a28", "ts": 1797904959.2524078, "evento": "SystemStarted", "origem": "{'pid': 31291}", "payload": {"source": "runtime"}}
+{"id": "088fd50ff87b4ccabd6944b6f4fd3323", "ts": 1797904977.8474572, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T1"}}
+{"id": "da808b2e7d8b47979ac357133de0fff9", "ts": 1797904977.8502529, "evento": "SystemStarted", "origem": "{'pid': 31364}", "payload": {"source": "runtime"}}
+{"id": "220071cbffec44c58533fc5492775f20", "ts": 1797905027.7527397, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T1"}}
+{"id": "5caaa6f508444d2391fdd81893d23983", "ts": 1797905027.752896, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T2"}}
+{"id": "fe380caca74e4657af316aa14a4f0507", "ts": 1797905027.7536511, "evento": "SystemStarted", "origem": "{'pid': 31587}", "payload": {"source": "runtime"}}
+{"id": "4ab57fd67e94483b9ef19e1d77d45b65", "ts": 1797905027.7538548, "evento": "SystemStopped", "origem": "{'reason': 'shutdown'}", "payload": {"source": "runtime"}}
+{"id": "b5cf8a1be7294f44b5c88210b4da7867", "ts": 1797905028.9656212, "evento": "SystemStarted", "origem": "{'pid': 31597}", "payload": {"source": "runtime"}}
+{"id": "d014a78baf5f4a6e939ca1c77a87e11d", "ts": 1797905028.9659724, "evento": "UserMessageReceived", "origem": "system", "payload": {"mensagem": "oi"}}
+{"id": "6619df9096f1448ab51e1bf06e1d242c", "ts": 1797905028.9661431, "evento": "SystemStopped", "origem": "{'reason': 'shutdown'}", "payload": {"source": "runtime"}}
+{"id": "9d56142052ef476991fbfdaa3df3d6d0", "ts": 1797905060.871909, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T1"}}
+{"id": "0104a221935e424882ef7153f826c937", "ts": 1797905060.8722024, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T2"}}
+{"id": "8b2da4ba86334590998cccb81a93e38f", "ts": 1797905060.873203, "evento": "SystemStarted", "origem": "{'pid': 31637}", "payload": {"source": "runtime"}}
+{"id": "6e82f47e69a2463cb73d6d45eb2e891d", "ts": 1797905060.873413, "evento": "SystemStopped", "origem": "{'reason': 'shutdown'}", "payload": {"source": "runtime"}}
+{"id": "e6f9b3e5742d4348b26417cea62230cc", "ts": 1797905136.72863, "evento": "SystemStarted", "origem": "{'pid': 31696}", "payload": {"source": "runtime"}}
+{"id": "712342cc6b104eada70d361aad35504f", "ts": 1797905204.133346, "evento": "SystemStarted", "origem": "{'pid': 32971}", "payload": {"source": "runtime"}}
+{"id": "59b932ca002445f08a727782bac1bd65", "ts": 1797905209.1063492, "evento": "SystemStopped", "origem": "{'reason': 'ui_shutdown'}", "payload": {"source": "runtime"}}
+{"id": "545baa7b287444c7abba78a5063f1b06", "ts": 1797905210.8209195, "evento": "SystemStarted", "origem": "{'pid': 33170}", "payload": {"source": "runtime"}}
+{"id": "532c323521854280b452e5fc022c69ed", "ts": 1797905260.6236088, "evento": "SystemStarted", "origem": "{'pid': 33553}", "payload": {"source": "runtime"}}
+{"id": "d101e1e1fc5e4ea282b00807c9d9dab8", "ts": 1797905277.841016, "evento": "UserMessageReceived", "origem": "user", "payload": {"mensagem": "Eu gostaria que você contasse pra mim um poema"}}
+{"id": "a36d7c1bd652495198c3274647d68751", "ts": 1797905277.8424358, "evento": "TaskCreated", "origem": "PWA Remoto", "payload": {"task_id": "D4FB76", "categoria": "chat_rapido", "titulo": "Eu gostaria que você contasse pra mim um poema"}}
+{"id": "13d65ce5c1774501adf3a3b085c15e87", "ts": 1797905297.4923222, "evento": "TaskCompleted", "origem": "system", "payload": {"task_id": "D4FB76", "categoria": "chat_rapido", "status": "concluida", "resultado": "Claro, aqui está um poema curto para você:\n\nNo horizonte, o sol se põe,\nO céu se enche de cores,\nO dia se encerra com um suspiro,\nMas a noite traz esperança.", "duracao": 19.64664391400038}}
+{"id": "3f07d7e14c214e74917fb4c21fbff170", "ts": 1797905312.1557412, "evento": "UserMessageReceived", "origem": "user", "payload": {"mensagem": "Obrigado, Alfred."}}
+{"id": "ab3ac96c3d41466fa10f94d8af7276b0", "ts": 1797905312.1602557, "evento": "TaskCreated", "origem": "PWA Remoto", "payload": {"task_id": "EBC97B", "categoria": "chat_rapido", "titulo": "Obrigado, Alfred."}}
+{"id": "9c128fd1b9f549c6bb779fc9ca455ec0", "ts": 1797905321.3136048, "evento": "TaskCompleted", "origem": "system", "payload": {"task_id": "EBC97B", "categoria": "chat_rapido", "status": "concluida", "resultado": "De nada! Se tiver mais alguma coisa que eu possa ajudar, é só me chamar.", "duracao": 9.152281935001156}}
+{"id": "59c8601c79e247a3afec2d854b6c0f3e", "ts": 1797905345.580824, "evento": "SystemStarted", "origem": "{'pid': 35343}", "payload": {"source": "runtime"}}
+{"id": "83661f1cb2bd4707a8a0b9f732495c3e", "ts": 1797905351.0908446, "evento": "SystemStopped", "origem": "{'reason': 'ui_shutdown'}", "payload": {"source": "runtime"}}
+{"id": "953076ca24aa4a8f99e602062c881bce", "ts": 1797905352.6826138, "evento": "SystemStarted", "origem": "{'pid': 35536}", "payload": {"source": "runtime"}}
+{"id": "035038829dad4b509cc687926e03e2fa", "ts": 1797905368.0843458, "evento": "SystemStarted", "origem": "{'pid': 35887}", "payload": {"source": "runtime"}}
+{"id": "5d0568be549f480cb5597b5b61a30f4f", "ts": 1797906450.5737228, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T1"}}
+{"id": "464e58c5fa7f4b128d26f211ea5f880f", "ts": 1797906450.5739117, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T2"}}
+{"id": "13ebc9c0609247abb0849df04fd2688c", "ts": 1797906450.574597, "evento": "SystemStarted", "origem": "{'pid': 37810}", "payload": {"source": "runtime"}}
+{"id": "bd54c263f925407186205e26a1302724", "ts": 1797906450.5747926, "evento": "SystemStopped", "origem": "{'reason': 'shutdown'}", "payload": {"source": "runtime"}}
+{"id": "53f30f85b5494bdfb2e0c52c0610ab08", "ts": 1797906510.3832726, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T1"}}
+{"id": "81e36fea634f4be4aad021dc93517cf4", "ts": 1797906510.3834283, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T2"}}
+{"id": "56463c3547914e19ab286dd7dd6ecf90", "ts": 1797906510.3841212, "evento": "SystemStarted", "origem": "{'pid': 37927}", "payload": {"source": "runtime"}}
+{"id": "95cc65bf2d8749dc9fd723fcb24ce6ce", "ts": 1797906510.3844109, "evento": "SystemStopped", "origem": "{'reason': 'shutdown'}", "payload": {"source": "runtime"}}
+{"id": "53fa682889424c2fadfc45e9346cb0b6", "ts": 1797906527.2394826, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T1"}}
+{"id": "fbb220ad5fcc463f88c13c036a30eb70", "ts": 1797906527.2396345, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T2"}}
+{"id": "7cd8b66162b04acb89a37fcc8a2eabec", "ts": 1797906527.2404099, "evento": "SystemStarted", "origem": "{'pid': 37980}", "payload": {"source": "runtime"}}
+{"id": "b0ebb35dd14d40849d74c7fdf251f2b4", "ts": 1797906527.2406013, "evento": "SystemStopped", "origem": "{'reason': 'shutdown'}", "payload": {"source": "runtime"}}
+{"id": "134fb68f9b5249baa616ce660ea7dc00", "ts": 1797907190.807212, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T1"}}
+{"id": "972b6ff3f52e47f2b0e5a09bcd2771ec", "ts": 1797907190.8074534, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T2"}}
+{"id": "e735ebbdad854d29a852c10db21fe8b5", "ts": 1797907190.8088343, "evento": "SystemStarted", "origem": "{'pid': 115096}", "payload": {"source": "runtime"}}
+{"id": "8bb695eb44904feb8483226ec8d0376f", "ts": 1797907190.8092928, "evento": "SystemStopped", "origem": "{'reason': 'shutdown'}", "payload": {"source": "runtime"}}
+{"id": "6a69edd228554b1ebebd2cc1fc839eee", "ts": 1797907362.6281416, "evento": "SystemStarted", "origem": "{'pid': 122924}", "payload": {"source": "runtime"}}
+{"id": "534b169519e1442e9ce406ecc4d88144", "ts": 1797907570.2211535, "evento": "SystemStopped", "origem": "{'reason': 'ui_shutdown'}", "payload": {"source": "runtime"}}
+{"id": "a21c7656ff8f42dcaa5ce8080f395de2", "ts": 1797907939.6457746, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T1"}}
+{"id": "332f759745e24dc8ac912d2fb6d288e1", "ts": 1797907939.6459553, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T2"}}
+{"id": "c8ed77199d994692b04cddde7235cbe8", "ts": 1797907939.646654, "evento": "SystemStarted", "origem": "{'pid': 162543}", "payload": {"source": "runtime"}}
+{"id": "bf7d20343f624e18b7bdc8e61d4cf0d3", "ts": 1797907939.6468856, "evento": "SystemStopped", "origem": "{'reason': 'shutdown'}", "payload": {"source": "runtime"}}
+{"id": "673b730d3cf84d7eb1821a7282ac63d8", "ts": 1797907949.3491004, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T1"}}
+{"id": "5ec59dcede8d4b1cb9ffdd380bd5e1a1", "ts": 1797907949.3492527, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T2"}}
+{"id": "dec87b20abfa48b290d2d5b2c79cb724", "ts": 1797907949.349963, "evento": "SystemStarted", "origem": "{'pid': 162579}", "payload": {"source": "runtime"}}
+{"id": "9a5ad5516fa8424e9341b9ba81176a63", "ts": 1797907949.3501606, "evento": "SystemStopped", "origem": "{'reason': 'shutdown'}", "payload": {"source": "runtime"}}
+{"id": "1e63bbced74648dd903805003c2f05cd", "ts": 1797908384.832261, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T1"}}
+{"id": "a34de225d6f94ab9917846256c04cfd5", "ts": 1797908384.8324146, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T2"}}
+{"id": "4fa78ed6776e49e2b6839039741b089a", "ts": 1797908384.8332465, "evento": "SystemStarted", "origem": "{'pid': 189468}", "payload": {"source": "runtime"}}
+{"id": "eb437f034b07414e93e865e945707395", "ts": 1797908384.8334377, "evento": "SystemStopped", "origem": "{'reason': 'shutdown'}", "payload": {"source": "runtime"}}
+{"id": "6bb260e72c284d7589241bbe8546502e", "ts": 1797908614.1810036, "evento": "SystemStarted", "origem": "{'pid': 239597}", "payload": {"source": "runtime"}}
+{"id": "ed8dc373eba543a09330eb118d5001d2", "ts": 1797909162.463876, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T1"}}
+{"id": "ee33df111f1147cb9ba70aae44c76fc6", "ts": 1797909162.4640317, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T2"}}
+{"id": "70445048ba1e44c2885f7e18e11cfb1a", "ts": 1797909162.4646971, "evento": "SystemStarted", "origem": "{'pid': 331603}", "payload": {"source": "runtime"}}
+{"id": "5d7018b70df54245b9d9281dce6bd201", "ts": 1797909162.4649363, "evento": "SystemStopped", "origem": "{'reason': 'shutdown'}", "payload": {"source": "runtime"}}
+{"id": "2243370cf77647c58f1eadf706eda92b", "ts": 1797909297.7963052, "evento": "AgentRuntimeReady", "origem": "agent_runtime", "payload": {"version": "9.0", "tools": 110}}
+{"id": "9eb9a1f4505f4dc099dd007202d17a00", "ts": 1797910128.948078, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T1"}}
+{"id": "f811c9bc2c244030944f00658aec283e", "ts": 1797910128.9482613, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T2"}}
+{"id": "977e0cffa040451baa1dfe22a74e6771", "ts": 1797910128.949139, "evento": "SystemStarted", "origem": "{'pid': 556791}", "payload": {"source": "runtime"}}
+{"id": "58640fd3efd44fa985352e62a28cf6a1", "ts": 1797910128.950563, "evento": "SystemStopped", "origem": "{'reason': 'shutdown'}", "payload": {"source": "runtime"}}
+{"id": "ff1054f651014448b9029757ec05e117", "ts": 1797910150.9317603, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T1"}}
+{"id": "d46eab45bee94185849b5be0e5cc4dfa", "ts": 1797910150.9320025, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T2"}}
+{"id": "c13507522bc14c5b8102488f85ad0aa9", "ts": 1797910150.9331477, "evento": "SystemStarted", "origem": "{'pid': 559908}", "payload": {"source": "runtime"}}
+{"id": "720ffc95926d4e48976b0103a9182042", "ts": 1797910150.9360695, "evento": "SystemStopped", "origem": "{'reason': 'shutdown'}", "payload": {"source": "runtime"}}
+{"id": "1260b23db9f94b55832bd91582e6c8f6", "ts": 1797911289.2809737, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T1"}}
+{"id": "a4cc1765b7d44171ab042e821170eb56", "ts": 1797911289.2811658, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T2"}}
+{"id": "7230e29605464992a5b7b905f896e970", "ts": 1797911289.2819574, "evento": "SystemStarted", "origem": "{'pid': 727316}", "payload": {"source": "runtime"}}
+{"id": "b1a015fbe3dd45909c335945e20d2854", "ts": 1797911289.2837973, "evento": "SystemStopped", "origem": "{'reason': 'shutdown'}", "payload": {"source": "runtime"}}
+{"id": "14ed0c13b0a64aa0b73cd0c675b739e5", "ts": 1797912004.7571096, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T1"}}
+{"id": "8878e9bf279c455289dae900bc419276", "ts": 1797912004.7573767, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T2"}}
+{"id": "ab684607ce91466ab23c3594c4aea06a", "ts": 1797912004.7589314, "evento": "SystemStarted", "origem": "{'pid': 842233}", "payload": {"source": "runtime"}}
+{"id": "fab8c046d6e248d3840def1f4f4cbf6b", "ts": 1797912004.7607012, "evento": "SystemStopped", "origem": "{'reason': 'shutdown'}", "payload": {"source": "runtime"}}
+{"id": "1e38618c16bf40f5bf56870e00b4d47c", "ts": 1797912328.4082918, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T1"}}
+{"id": "bc13ff1e49714ae9b315d28733f5f58a", "ts": 1797912328.4086697, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T2"}}
+{"id": "219f52c370c643cdabc9a9dd8cd586da", "ts": 1797912328.410208, "evento": "SystemStarted", "origem": "{'pid': 883385}", "payload": {"source": "runtime"}}
+{"id": "3d50297f62774218b22fbba8457f0920", "ts": 1797912328.4131227, "evento": "SystemStopped", "origem": "{'reason': 'shutdown'}", "payload": {"source": "runtime"}}
+{"id": "3b9c5987c864429298f7e6f0e4ded05f", "ts": 1797912387.988078, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T1"}}
+{"id": "93d4c3872cb0487b8115450899382395", "ts": 1797912387.988319, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T2"}}
+{"id": "3df018e880d84a7599938a6757eac9e8", "ts": 1797912387.9894536, "evento": "SystemStarted", "origem": "{'pid': 888597}", "payload": {"source": "runtime"}}
+{"id": "38afad28ea7b479a83adec3c3f0d8c44", "ts": 1797912387.9920628, "evento": "SystemStopped", "origem": "{'reason': 'shutdown'}", "payload": {"source": "runtime"}}
+{"id": "8cd0cb9ce4804537a88fcc3402097e62", "ts": 1797913196.2604718, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T1"}}
+{"id": "27b9e6e316534f118bfead9462e7c9a2", "ts": 1797913196.260747, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T2"}}
+{"id": "b8a73c28148147b59eea651fbf0398ed", "ts": 1797913196.2621326, "evento": "SystemStarted", "origem": "{'pid': 955261}", "payload": {"source": "runtime"}}
+{"id": "fe4f935556c14961aa2e7a555082e9be", "ts": 1797913196.26471, "evento": "SystemStopped", "origem": "{'reason': 'shutdown'}", "payload": {"source": "runtime"}}
+{"id": "863f726e77304bfb83ea01d4252d157d", "ts": 1797913321.9095473, "evento": "SystemStarted", "origem": "{'pid': 969397}", "payload": {"source": "runtime"}}
+{"id": "21c472dcf5034ffd895d307f1e55964e", "ts": 1797913338.7739866, "evento": "SystemStopped", "origem": "{'reason': 'ui_shutdown'}", "payload": {"source": "runtime"}}
+{"id": "d8815f35dbd6403a8bc11d7280483e0a", "ts": 1797913342.7976463, "evento": "SystemStarted", "origem": "{'pid': 973442}", "payload": {"source": "runtime"}}
+{"id": "8a769ebb0fd44b47b18a4086adcf0f92", "ts": 1797913363.8557117, "evento": "SystemStopped", "origem": "{'reason': 'voice_shutdown'}", "payload": {"source": "runtime"}}
+{"id": "45a6ebffc65d41818f8094a6d9c26519", "ts": 1797913368.6716707, "evento": "SystemStarted", "origem": "{'pid': 973671}", "payload": {"source": "runtime"}}
+{"id": "863f9dfda9d840cd835fdd0c0d44866f", "ts": 1797913373.1367762, "evento": "SystemStopped", "origem": "{'reason': 'voice_shutdown'}", "payload": {"source": "runtime"}}
+{"id": "9fc67a4670104e7183b61bb84e380b3c", "ts": 1797913378.0452013, "evento": "SystemStarted", "origem": "{'pid': 973876}", "payload": {"source": "runtime"}}
+{"id": "0847b8936a1b4ab9b4d93206c9c099cc", "ts": 1797913385.89739, "evento": "SystemStopped", "origem": "{'reason': 'voice_shutdown'}", "payload": {"source": "runtime"}}
+{"id": "300276b68d6e4c848fb03a939f3fb348", "ts": 1797913403.0475192, "evento": "SystemStarted", "origem": "{'pid': 974801}", "payload": {"source": "runtime"}}
+{"id": "37541a348fb440518ae47cdb36355b30", "ts": 1797913417.4992442, "evento": "TaskCreated", "origem": "Chat HUD", "payload": {"task_id": "0F5757", "categoria": "chat_rapido", "titulo": "Olá, Alfred."}}
+{"id": "e64c820be4604c3e8e33a06791ee58e9", "ts": 1797913426.1110554, "evento": "TaskCompleted", "origem": "system", "payload": {"task_id": "0F5757", "categoria": "chat_rapido", "status": "concluida", "resultado": "Olá! Como posso ajudar você hoje?", "duracao": 8.610115337000025}}
+{"id": "34f304bc541849dba8fbbbba60c033bb", "ts": 1797913426.111862, "evento": "FirstToken", "origem": "system", "payload": {"task_id": "0F5757", "latencia_ms": 8612.05}}
+{"id": "d4165d3db3d3459fb6001e98885dc58f", "ts": 1797913445.1176822, "evento": "SystemStopped", "origem": "{'reason': 'ui_shutdown'}", "payload": {"source": "runtime"}}
+{"id": "13bc3f14e7e34f6dafa6b3e768955228", "ts": 1797913531.712852, "evento": "SystemStarted", "origem": "{'pid': 985174}", "payload": {"source": "runtime"}}
+{"id": "e207837d5c4d4ae5a1e1ed80c9e1d09c", "ts": 1797913546.535969, "evento": "SystemStopped", "origem": "{'reason': 'ui_shutdown'}", "payload": {"source": "runtime"}}
+{"id": "acdd30cbef84450aa0579372a88ed6de", "ts": 1797913693.6596227, "evento": "SystemStarted", "origem": "{'pid': 1046041}", "payload": {"source": "runtime"}}
+{"id": "510ce47585dd496fb25eb84c0d9769b4", "ts": 1797913697.4961948, "evento": "SystemStopped", "origem": "{'reason': 'voice_shutdown'}", "payload": {"source": "runtime"}}
+{"id": "71a40b9f8f7b482cb852574769e4dba6", "ts": 1797924469.4401543, "evento": "SystemStarted", "origem": "{'pid': 69943}", "payload": {"source": "runtime"}}
+{"id": "d5d31990b7844bd0928023ece3292584", "ts": 1797924476.810037, "evento": "SystemStopped", "origem": "{'reason': 'ui_shutdown'}", "payload": {"source": "runtime"}}
+{"id": "51c63adde62141c1bb267fb9a819ce1e", "ts": 1797924510.5748794, "evento": "SystemStarted", "origem": "{'pid': 80560}", "payload": {"source": "runtime"}}
+{"id": "f93f04ceac6b41488f3cb51e45467b0c", "ts": 1797924516.7968817, "evento": "SystemStopped", "origem": "{'reason': 'ui_shutdown'}", "payload": {"source": "runtime"}}
+{"id": "bd3c9b7fa9504b1c85168e821a40bd3f", "ts": 1797924753.8607578, "evento": "SystemStarted", "origem": "{'pid': 166514}", "payload": {"source": "runtime"}}
+{"id": "e2d8d575b57f456e91e27e3f2e7bb833", "ts": 1797924759.3157737, "evento": "SystemStopped", "origem": "{'reason': 'ui_shutdown'}", "payload": {"source": "runtime"}}
+{"id": "3408424d14d84b05a6390f20e54374f8", "ts": 1797924998.5372488, "evento": "SystemStarted", "origem": "{'pid': 233708}", "payload": {"source": "runtime"}}
+{"id": "58f24332836b4a74acb4328566637a56", "ts": 1797925021.208122, "evento": "SystemStopped", "origem": "{'reason': 'ui_shutdown'}", "payload": {"source": "runtime"}}
+{"id": "a05ef2ae2c7e4f298320f38821af4860", "ts": 1797925132.7412522, "evento": "SystemStarted", "origem": "{'pid': 250193}", "payload": {"source": "runtime"}}
+{"id": "a0c2c578f596492fa60fd5d70bc68227", "ts": 1797925142.188318, "evento": "SystemStopped", "origem": "{'reason': 'ui_shutdown'}", "payload": {"source": "runtime"}}
+{"id": "60b33d75f2c646808475213d551d6c6d", "ts": 1797925147.0346968, "evento": "SystemStarted", "origem": "{'pid': 254697}", "payload": {"source": "runtime"}}
+{"id": "52b40eaf8ac54f21bdf4c40b38bd2a06", "ts": 1797927103.148995, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T1"}}
+{"id": "15499d6f8a794d26a76b083c7356eaae", "ts": 1797927103.1491518, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T2"}}
+{"id": "77ae6116cb874b07bac8f7f121f367a5", "ts": 1797927103.1498518, "evento": "SystemStarted", "origem": "{'pid': 700241}", "payload": {"source": "runtime"}}
+{"id": "9a76a3424abb488cb9092f60a54237ce", "ts": 1797927103.151967, "evento": "SystemStopped", "origem": "{'reason': 'shutdown'}", "payload": {"source": "runtime"}}
+{"id": "ea6018e18dfb4158a6750ec889fc7c3d", "ts": 1797927158.668161, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T1"}}
+{"id": "d832492a7de7499aa5e46f5ab6e35aca", "ts": 1797927158.6683326, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T2"}}
+{"id": "95f9b8516e4341b686f003aba8176e57", "ts": 1797927158.6690617, "evento": "SystemStarted", "origem": "{'pid': 719163}", "payload": {"source": "runtime"}}
+{"id": "346a36f43cda44108b5470d8bfcda102", "ts": 1797927158.67104, "evento": "SystemStopped", "origem": "{'reason': 'shutdown'}", "payload": {"source": "runtime"}}
+{"id": "bf8d1be5d73641ca9c990bc0e3b8b3fe", "ts": 1797927271.553163, "evento": "SystemStarted", "origem": "{'pid': 745776}", "payload": {"source": "runtime"}}
+{"id": "e82146b487e7474fa70884623bda695a", "ts": 1797927284.169085, "evento": "SystemStopped", "origem": "{'reason': 'ui_shutdown'}", "payload": {"source": "runtime"}}
+{"id": "af048ab3857943cca2491fbc42a0b69d", "ts": 1797928213.5000985, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T1"}}
+{"id": "2389898c9b25480ca1181c5c9f22cd15", "ts": 1797928213.5002549, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T2"}}
+{"id": "29011e01a8b34665b999d7de00f4aaea", "ts": 1797928213.5009556, "evento": "SystemStarted", "origem": "{'pid': 977297}", "payload": {"source": "runtime"}}
+{"id": "2523764929e0427ca933e00f9aee1120", "ts": 1797928213.5024872, "evento": "SystemStopped", "origem": "{'reason': 'shutdown'}", "payload": {"source": "runtime"}}
+{"id": "5eadd31641ff472d8d8117e6c5cd8f7d", "ts": 1797928301.8611846, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T1"}}
+{"id": "3a6a19ae49b143919ba8df4941fc7772", "ts": 1797928301.8616567, "evento": "TaskCompleted", "origem": "system", "payload": {"id": "T2"}}
+{"id": "beb82d378b9f439c9c70f1aad64d1a5f", "ts": 1797928301.8634965, "evento": "SystemStarted", "origem": "{'pid': 986794}", "payload": {"source": "runtime"}}
+{"id": "7d3985f824f94579b202d74b9a2c1c5a", "ts": 1797928301.8672788, "evento": "SystemStopped", "origem": "{'reason': 'shutdown'}", "payload": {"source": "runtime"}}

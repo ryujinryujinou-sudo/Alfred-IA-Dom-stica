@@ -596,5 +596,113 @@
     "data": "20/12/2026 15:36:19",
     "titulo": "Estudo Neural: boas praticas de engenharia de software e refatoracao em Python",
     "detalhes": "Investigando boas praticas de engenharia de software e refatoracao em Python para o NETRUNNER OS."
+  },
+  {
+    "id": 90,
+    "data": "21/12/2026 20:23:31",
+    "titulo": "Estudo Neural: compiladores, interpretadores e analise AST",
+    "detalhes": "Investigando compiladores, interpretadores e analise AST para o NETRUNNER OS."
+  },
+  {
+    "id": 91,
+    "data": "21/12/2026 20:38:40",
+    "titulo": "Estudo Neural: otimizacao de memoria e concorrencia em Python",
+    "detalhes": "Investigando otimizacao de memoria e concorrencia em Python para o NETRUNNER OS."
+  },
+  {
+    "id": 92,
+    "data": "21/12/2026 21:59:29",
+    "titulo": "Estudo Neural: seguranca cibernetica e protocolos de rede",
+    "detalhes": "Investigando seguranca cibernetica e protocolos de rede para o NETRUNNER OS."
+  },
+  {
+    "id": 93,
+    "data": "21/12/2026 22:00:44",
+    "titulo": "Estudo Neural: arquitetura limpa e design patterns modernos",
+    "detalhes": "Investigando arquitetura limpa e design patterns modernos para o NETRUNNER OS."
+  },
+  {
+    "id": 94,
+    "data": "21/12/2026 22:02:39",
+    "titulo": "Estudo Neural: automacao de sistemas Linux e shell scripts",
+    "detalhes": "Investigando automacao de sistemas Linux e shell scripts para o NETRUNNER OS."
+  },
+  {
+    "id": 95,
+    "data": "21/12/2026 22:05:52",
+    "titulo": "Estudo Neural: arquitetura de agentes de IA locais e tool calling",
+    "detalhes": "Investigando arquitetura de agentes de IA locais e tool calling para o NETRUNNER OS."
+  },
+  {
+    "id": 96,
+    "data": "21/12/2026 22:10:04",
+    "titulo": "Estudo Neural: otimizacao de memoria e concorrencia em Python",
+    "detalhes": "Investigando otimizacao de memoria e concorrencia em Python para o NETRUNNER OS."
+  },
+  {
+    "id": 97,
+    "data": "21/12/2026 23:43:09",
+    "titulo": "Estudo Neural: historia da computacao e criptografia moderna",
+    "detalhes": "Investigando historia da computacao e criptografia moderna para o NETRUNNER OS."
+  },
+  {
+    "id": 98,
+    "data": "22/12/2026 00:04:02",
+    "titulo": "Estudo Neural: historia da computacao e criptografia moderna",
+    "detalhes": "Investigando historia da computacao e criptografia moderna para o NETRUNNER OS."
+  },
+  {
+    "id": 99,
+    "data": "22/12/2026 00:19:11",
+    "titulo": "Estudo Neural: automacao de sistemas Linux e shell scripts",
+    "detalhes": "Investigando automacao de sistemas Linux e shell scripts para o NETRUNNER OS."
+  },
+  {
+    "id": 100,
+    "data": "22/12/2026 00:34:12",
+    "titulo": "Estudo Neural: algoritmos de busca heuristica e teoria dos jogos",
+    "detalhes": "Investigando algoritmos de busca heuristica e teoria dos jogos para o NETRUNNER OS."
+  },
+  {
+    "id": 101,
+    "data": "22/12/2026 00:49:16",
+    "titulo": "Estudo Neural: automacao de sistemas Linux e shell scripts",
+    "detalhes": "Investigando automacao de sistemas Linux e shell scripts para o NETRUNNER OS."
+  },
+  {
+    "id": 102,
+    "data": "22/12/2026 01:04:23",
+    "titulo": "Estudo Neural: automacao de sistemas Linux e shell scripts",
+    "detalhes": "Investigando automacao de sistemas Linux e shell scripts para o NETRUNNER OS."
+  },
+  {
+    "id": 103,
+    "data": "22/12/2026 01:19:31",
+    "titulo": "Estudo Neural: filosofia da mente, logica e tomada de decisao",
+    "detalhes": "Investigando filosofia da mente, logica e tomada de decisao para o NETRUNNER OS."
+  },
+  {
+    "id": 104,
+    "data": "22/12/2026 01:23:49",
+    "titulo": "Estudo Neural: filosofia da mente, logica e tomada de decisao",
+    "detalhes": "Investigando filosofia da mente, logica e tomada de decisao para o NETRUNNER OS."
+  },
+  {
+    "id": 105,
+    "data": "22/12/2026 04:39:32",
+    "titulo": "Estudo Neural: algoritmos de busca heuristica e teoria dos jogos",
+    "detalhes": "Investigando algoritmos de busca heuristica e teoria dos jogos para o NETRUNNER OS."
+  },
+  {
+    "id": 106,
+    "data": "22/12/2026 04:54:39",
+    "titulo": "Estudo Neural: algoritmos de busca heuristica e teoria dos jogos",
+    "detalhes": "Investigando algoritmos de busca heuristica e teoria dos jogos para o NETRUNNER OS."
+  },
+  {
+    "id": 107,
+    "data": "22/12/2026 05:09:43",
+    "titulo": "Estudo Neural: automacao de sistemas Linux e shell scripts",
+    "detalhes": "Investigando automacao de sistemas Linux e shell scripts para o NETRUNNER OS."
   }
 ]

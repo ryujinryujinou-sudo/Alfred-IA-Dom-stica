@@ -2,14 +2,26 @@ from __future__ import annotations
 
 import logging
 import os
+import queue
+import sys
 import threading
 import time
+from collections import deque
 from pathlib import Path
 from typing import Callable
 
 import numpy as np
 
 _LOG = logging.getLogger("alfred.wakeword")
+
+
+def _modulo_trigger_terminal():
+    root = Path(__file__).resolve().parents[1]
+    for pasta in (root, root / "nucleo", root / "servicos"):
+        if str(pasta) not in sys.path:
+            sys.path.insert(0, str(pasta))
+    import trigger_terminal_alfred as trigger
+    return trigger
 
 
 class WakeWordListener:
@@ -36,6 +48,21 @@ class WakeWordListener:
         self.threshold = float(os.environ.get("ALFRED_WAKEWORD_THRESHOLD", str(threshold)))
         self.framework = os.environ.get("ALFRED_WAKEWORD_FRAMEWORK", "auto").strip().lower()
         self.cooldown_s = max(0.8, float(os.environ.get("ALFRED_WAKEWORD_COOLDOWN", str(cooldown_s))))
+        try:
+            self.min_hits = max(1, int(os.environ.get("ALFRED_WAKEWORD_MIN_HITS", "2")))
+        except (TypeError, ValueError):
+            self.min_hits = 2
+        try:
+            self.confirm_window_s = max(0.16, float(os.environ.get("ALFRED_WAKEWORD_CONFIRM_WINDOW_S", "0.9")))
+        except (TypeError, ValueError):
+            self.confirm_window_s = 0.9
+        try:
+            self.strong_threshold = float(
+                os.environ.get("ALFRED_WAKEWORD_STRONG_THRESHOLD", str(max(0.78, self.threshold + 0.18)))
+            )
+        except (TypeError, ValueError):
+            self.strong_threshold = max(0.78, self.threshold + 0.18)
+        self._last_wake_activation_mono = 0.0
         self.sample_rate = int(os.environ.get("ALFRED_WAKEWORD_SAMPLE_RATE", "16000"))
         self.blocksize = int(os.environ.get("ALFRED_WAKEWORD_BLOCKSIZE", "1280"))
         self.input_device = os.environ.get("ALFRED_WAKEWORD_INPUT_DEVICE", "").strip()
@@ -52,6 +79,22 @@ class WakeWordListener:
         self.last_frame_at = 0.0
         self.state = "DISABLED" if not self.enabled else "STOPPED"
         self._wake_pending = threading.Lock()
+        self.command_trigger_enabled = os.environ.get("ALFRED_TERMINAL_TRIGGER_ENABLED", "1") == "1"
+        self.terminal_trigger_model = (os.environ.get("ALFRED_TERMINAL_TRIGGER_MODEL", "tiny").strip() or "tiny")
+        self.last_terminal_transcript = ""
+        self.last_terminal_score = 0.0
+        self.last_terminal_reason = ""
+        self.terminal_trigger_hits = 0
+        self.terminal_trigger_rejected = 0
+        self._terminal_trigger_error = ""
+        self._terminal_trigger_active = False
+        self._terminal_hit_lock = threading.Lock()
+        self._terminal_hit_cycle: object | None = None
+        try:
+            self._terminal_cooldown_s = max(0.0, float(os.environ.get("ALFRED_TERMINAL_TRIGGER_COOLDOWN", "8.0")))
+        except (TypeError, ValueError):
+            self._terminal_cooldown_s = 8.0
+        self._last_terminal_activation_mono = 0.0
 
     @staticmethod
     def _feature_model_dir() -> Path | None:
@@ -76,7 +119,11 @@ class WakeWordListener:
             _LOG.exception("Falha ao atualizar estado do wake-word (%s)", state)
         _LOG.info("Wake-word state=%s", state)
 
-    def start(self, on_wake: Callable[[], None]) -> None:
+    def start(
+        self,
+        on_wake: Callable[[], None],
+        on_terminal_trigger: Callable[[], None] | None = None,
+    ) -> None:
         if not self.enabled:
             self.error = "Wake-word desativado por ALFRED_WAKEWORD_ENABLED=0."
             self._emit("DISABLED")
@@ -86,7 +133,7 @@ class WakeWordListener:
         self.stop_event.clear()
         self.thread = threading.Thread(
             target=self._run_loop,
-            args=(on_wake,),
+            args=(on_wake, on_terminal_trigger),
             name="alfred-wakeword",
             daemon=True,
         )
@@ -109,6 +156,9 @@ class WakeWordListener:
             "model": str(self.model_path),
             "model_exists": self.model_path.exists(),
             "threshold": self.threshold,
+            "min_hits": self.min_hits,
+            "confirm_window_s": self.confirm_window_s,
+            "strong_threshold": self.strong_threshold,
             "framework": self.framework,
             "ready": self.ready,
             "microphone_open": self.microphone_open,
@@ -119,6 +169,18 @@ class WakeWordListener:
             "last_detection_at": self.last_detection_at,
             "last_frame_at": self.last_frame_at,
             "running": bool(self.thread and self.thread.is_alive()),
+            "terminal_trigger": {
+                "enabled": self.command_trigger_enabled,
+                "active": self._terminal_trigger_active,
+                "model": self.terminal_trigger_model,
+                "last_transcript": self.last_terminal_transcript,
+                "last_score": round(self.last_terminal_score, 4),
+                "last_reason": self.last_terminal_reason,
+                "hits": self.terminal_trigger_hits,
+                "rejected": self.terminal_trigger_rejected,
+                "cooldown_s": self._terminal_cooldown_s,
+                "error": self._terminal_trigger_error,
+            },
         }
 
     def _load_model(self):
@@ -164,7 +226,87 @@ class WakeWordListener:
         except ValueError:
             return self.input_device
 
-    def _run_loop(self, on_wake: Callable[[], None]) -> None:
+    def _confirmar_wake(self, historico: deque, score: float, agora: float) -> bool:
+        limite = agora - self.confirm_window_s
+        while historico and historico[0][0] < limite:
+            historico.popleft()
+        if score >= self.threshold:
+            historico.append((agora, float(score)))
+        if score >= self.strong_threshold:
+            return True
+        return len(historico) >= self.min_hits
+
+    def _processar_utterance_terminal(self, cycle: object, audio_pcm: bytes) -> bool:
+        trigger = _modulo_trigger_terminal()
+        agora_mono = time.monotonic()
+        if (agora_mono - self._last_terminal_activation_mono) < self._terminal_cooldown_s:
+            self.last_terminal_reason = "cooldown"
+            self.terminal_trigger_rejected += 1
+            return False
+        if hasattr(trigger, "avaliar_trigger_terminal"):
+            avaliacao = trigger.avaliar_trigger_terminal(
+                audio_pcm,
+                sample_rate=self.sample_rate,
+                model_name=self.terminal_trigger_model,
+            )
+            texto = str(avaliacao.get("texto") or "")
+            score = float(avaliacao.get("score") or 0.0)
+            aceito = bool(avaliacao.get("aceito"))
+            motivo = str(avaliacao.get("motivo") or "")
+        else:
+            texto = trigger.transcrever_trigger_terminal(
+                audio_pcm,
+                sample_rate=self.sample_rate,
+                model_name=self.terminal_trigger_model,
+            )
+            aceito = bool(trigger.eh_trigger_terminal(texto))
+            score_fn = getattr(trigger, "score_trigger_terminal", None)
+            score = float(score_fn(texto)) if callable(score_fn) else (1.0 if aceito else 0.0)
+            motivo = "ok" if aceito else "score_baixo"
+        self.last_terminal_transcript = str(texto or "")
+        self.last_terminal_score = score
+        self.last_terminal_reason = motivo
+        self._terminal_trigger_error = ""
+        if not aceito:
+            self.terminal_trigger_rejected += 1
+            if self.last_terminal_transcript or score >= 0.55:
+                _LOG.info(
+                    "Candidato a 'Abrir Terminal' rejeitado (%s): transcrição=%r score=%.3f",
+                    motivo, self.last_terminal_transcript, score,
+                )
+            return False
+        self._last_terminal_activation_mono = time.monotonic()
+        with self._terminal_hit_lock:
+            self._terminal_hit_cycle = cycle
+        self.terminal_trigger_hits += 1
+        _LOG.info(
+            "Trigger residente 'Abrir Terminal' detectado: transcrição=%r score=%.3f",
+            self.last_terminal_transcript, score,
+        )
+        return True
+
+    def _worker_trigger_terminal(self, fila: queue.Queue) -> None:
+        while not self.stop_event.is_set():
+            try:
+                item = fila.get(timeout=0.2)
+            except queue.Empty:
+                continue
+            if item is None:
+                return
+            cycle, audio_pcm = item
+            try:
+                self._processar_utterance_terminal(cycle, audio_pcm)
+            except Exception as exc:
+                mensagem = str(exc)
+                if mensagem != self._terminal_trigger_error:
+                    _LOG.warning("Falha ao transcrever trigger 'Abrir Terminal': %s", mensagem)
+                self._terminal_trigger_error = mensagem
+
+    def _run_loop(
+        self,
+        on_wake: Callable[[], None],
+        on_terminal_trigger: Callable[[], None] | None = None,
+    ) -> None:
         try:
             sd, model = self._load_model()
             self.ready = True
@@ -178,18 +320,47 @@ class WakeWordListener:
             _LOG.exception("Falha ao preparar modelo de wake-word: %s", exc)
             return
 
+        fila_trigger: queue.Queue = queue.Queue(maxsize=1)
+        terminal_ativo = bool(self.command_trigger_enabled and callable(on_terminal_trigger))
+        if terminal_ativo:
+            threading.Thread(
+                target=self._worker_trigger_terminal,
+                args=(fila_trigger,),
+                name="alfred-terminal-trigger",
+                daemon=True,
+            ).start()
+
         blocksize = max(320, self.blocksize)
         device = self._resolve_input_device()
         while not self.stop_event.is_set():
             try:
                 if self.paused():
                     self.microphone_open = False
+                    self._terminal_trigger_active = False
                     self._emit("PAUSED")
                     self.stop_event.wait(0.25)
                     continue
 
+                segmentador = None
+                if terminal_ativo:
+                    try:
+                        segmentador = _modulo_trigger_terminal().SegmentadorFalaTrigger(sample_rate=self.sample_rate)
+                    except Exception as exc:
+                        self._terminal_trigger_error = str(exc)
+                        _LOG.warning("Segmentador do trigger 'Abrir Terminal' indisponível: %s", exc)
+                cycle = object()
+                with self._terminal_hit_lock:
+                    self._terminal_hit_cycle = None
+                while True:
+                    try:
+                        fila_trigger.get_nowait()
+                    except queue.Empty:
+                        break
+
                 self._emit("OPENING_MICROPHONE")
                 triggered = False
+                trigger_kind = ""
+                historico_wake: deque = deque()
                 stream_kwargs = {
                     "samplerate": self.sample_rate,
                     "blocksize": blocksize,
@@ -202,8 +373,9 @@ class WakeWordListener:
                 # O callback on_wake é executado somente DEPOIS deste with terminar.
                 with sd.RawInputStream(**stream_kwargs) as stream:
                     self.microphone_open = True
+                    self._terminal_trigger_active = segmentador is not None
                     self._emit("LISTENING")
-                    last_activation = self.last_detection_at
+                    last_activation = self._last_wake_activation_mono
                     while not self.stop_event.is_set() and not self.paused():
                         data, overflowed = stream.read(blocksize)
                         if overflowed:
@@ -215,22 +387,58 @@ class WakeWordListener:
                         self.last_score = score
                         self.last_frame_at = time.time()
                         now = time.monotonic()
-                        if score >= self.threshold and (now - last_activation) >= self.cooldown_s:
-                            self.last_detection_at = now
+                        if self._confirmar_wake(historico_wake, score, now) and (now - last_activation) >= self.cooldown_s:
+                            self.last_detection_at = time.time()
+                            self._last_wake_activation_mono = now
                             last_activation = now
                             triggered = True
+                            trigger_kind = "wake"
                             self._emit("TRIGGERED")
                             break
+                        if segmentador is not None:
+                            try:
+                                for utterance in segmentador.alimentar(data):
+                                    try:
+                                        fila_trigger.put_nowait((cycle, utterance))
+                                    except queue.Full:
+                                        pass
+                            except Exception as exc:
+                                mensagem = str(exc)
+                                if mensagem != self._terminal_trigger_error:
+                                    _LOG.warning("Falha no segmentador do trigger 'Abrir Terminal': %s", mensagem)
+                                self._terminal_trigger_error = mensagem
+                            with self._terminal_hit_lock:
+                                hit = self._terminal_hit_cycle is cycle
+                            if hit:
+                                self.last_detection_at = time.time()
+                                self._last_wake_activation_mono = now
+                                last_activation = now
+                                triggered = True
+                                trigger_kind = "terminal"
+                                self._emit("TRIGGERED")
+                                break
 
                 self.microphone_open = False
+                self._terminal_trigger_active = False
                 if triggered and not self.stop_event.is_set():
                     self._emit("HANDOFF")
                     if self._wake_pending.acquire(blocking=False):
                         try:
-                            _LOG.info("Wake-word detectada (score=%.4f); stream fechado; iniciando Voice Core.", self.last_score)
-                            on_wake()
+                            if trigger_kind == "terminal" and callable(on_terminal_trigger):
+                                _LOG.info(
+                                    "Trigger de voz 'Abrir Terminal' confirmado (score=%.4f); stream fechado; abrindo Terminal Neural.",
+                                    self.last_score,
+                                )
+                                on_terminal_trigger()
+                            else:
+                                _LOG.info(
+                                    "Wake-word confirmada (score=%.4f, min_hits=%d, janela=%.2fs); stream fechado; iniciando Voice Core.",
+                                    self.last_score, self.min_hits, self.confirm_window_s,
+                                )
+                                on_wake()
                         except Exception as exc:
-                            self.error = f"Falha ao iniciar Voice Core após wake-word: {exc}"
+                            alvo = "terminal do ALFRED" if trigger_kind == "terminal" else "Voice Core após wake-word"
+                            self.error = f"Falha ao iniciar {alvo}: {exc}"
                             _LOG.exception(self.error)
                         finally:
                             self._wake_pending.release()
@@ -243,6 +451,7 @@ class WakeWordListener:
 
             except Exception as exc:
                 self.microphone_open = False
+                self._terminal_trigger_active = False
                 self.ready = False
                 self.error = f"Falha na captura do microfone/wake-word: {exc}"
                 self._emit("ERROR")
@@ -262,5 +471,6 @@ class WakeWordListener:
                     _LOG.exception(self.error)
 
         self.microphone_open = False
+        self._terminal_trigger_active = False
         self.ready = False
         self._emit("STOPPED")

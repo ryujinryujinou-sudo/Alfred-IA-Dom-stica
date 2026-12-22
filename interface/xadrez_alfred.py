@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import random
 from typing import Optional
 import threading
@@ -11,7 +13,7 @@ try:
 except ImportError:
     OPCOES_DICAS_RAPIDAS = {
         "temperature": 0.2,
-        "num_ctx": 1024,
+        "num_ctx": int(__import__("os").environ.get("ALFRED_NUM_CTX", "4096")),
         "num_predict": 140,
     }
 
@@ -31,28 +33,26 @@ VALORES_PECA = {
     "p": 100, "n": 320, "b": 330, "r": 500, "q": 900, "k": 20000
 }
 
-CP_BG_DARK = "#090A0F"
-CP_PANEL = "#11131D"
-CP_CARD = "#171A28"
-CP_BORDER = "#2A2F45"
-CP_YELLOW = "#FCEE0A"
-CP_CYAN = "#00F0FF"
-CP_MAGENTA = "#FF003C"
-CP_GREEN = "#00FF9F"
-CP_TEXT = "#E2E8F0"
-CP_MUTED = "#8B95B0"
+import caminhos_alfred  # noqa: F401 (registra sys.path)
+from tema_netrunner import (
+    CP_BLACK, CP_CRIMSON, CP_MAROON, CP_YELLOW, CP_AQUA,
+    CP_CRIMSON_HOVER, CP_CRIMSON_DARK, CP_YELLOW_HOVER, CP_AQUA_HOVER, CP_CARD_HOVER,
+    CP_BG_DARK, CP_PANEL, CP_CARD, CP_BORDER, CP_CYAN, CP_MAGENTA, CP_GREEN, CP_TEXT, CP_MUTED,
+    FONTE_MONO, FONTE_DISPLAY, fonte_display, fonte_mono,
+    avatar_ctk, avatar_pil, avatar_arquivo, garantir_fontes_instaladas, ARQUIVO_AVATAR,
+)
 
 
 class TabuleiroXadrezUI(ctk.CTkFrame):
     def __init__(self, master, on_coach_message=None, **kwargs):
-        super().__init__(master, fg_color=CP_PANEL, corner_radius=14, border_width=1, border_color=CP_BORDER, **kwargs)
+        super().__init__(master, fg_color=CP_PANEL, corner_radius=0, border_width=1, border_color=CP_BORDER, **kwargs)
         self.on_coach_message = on_coach_message
 
         if not HAS_CHESS:
             ctk.CTkLabel(
                 self,
                 text="Biblioteca 'chess' nao instalada.\nRode: pip install chess",
-                font=("Consolas", 15, "bold"),
+                font=(FONTE_MONO, 15, "bold"),
                 text_color=CP_MAGENTA
             ).pack(expand=True, pady=40)
             return
@@ -64,7 +64,7 @@ class TabuleiroXadrezUI(ctk.CTkFrame):
         self.ia_pensando = False
         self.dica_em_andamento = False
         self.margem_coord = 20
-        self.tamanho_casa = 56
+        self.tamanho_casa = 48
         self._cache_dicas = {}
         self.elo_alfred = 1200
         self.streak_vitorias = 0
@@ -78,19 +78,19 @@ class TabuleiroXadrezUI(ctk.CTkFrame):
         self.painel_esq = ctk.CTkFrame(
             self,
             fg_color=CP_CARD,
-            corner_radius=12,
+            corner_radius=0,
             border_width=1,
             border_color=CP_YELLOW
         )
         self.painel_esq.grid(row=0, column=0, padx=(12, 8), pady=12, sticky="ns")
 
-        topo_bar = ctk.CTkFrame(self.painel_esq, fg_color=CP_PANEL, corner_radius=8, border_width=1, border_color=CP_CYAN)
+        topo_bar = ctk.CTkFrame(self.painel_esq, fg_color=CP_PANEL, corner_radius=0, border_width=1, border_color=CP_CYAN)
         topo_bar.pack(fill="x", padx=12, pady=(12, 6))
 
         self.lbl_topo = ctk.CTkLabel(
             topo_bar,
             text=f"ALFRED // ELO {self.elo_alfred} (ADAPTATIVO)",
-            font=("Consolas", 12, "bold"),
+            font=(FONTE_MONO, 12, "bold"),
             text_color=CP_CYAN
         )
         self.lbl_topo.pack(padx=10, pady=(6, 2))
@@ -98,7 +98,7 @@ class TabuleiroXadrezUI(ctk.CTkFrame):
         self.lbl_status = ctk.CTkLabel(
             topo_bar,
             text="Sua vez (Brancas).",
-            font=("Consolas", 11, "bold"),
+            font=(FONTE_MONO, 11, "bold"),
             text_color=CP_YELLOW
         )
         self.lbl_status.pack(padx=10, pady=(0, 6))
@@ -110,34 +110,34 @@ class TabuleiroXadrezUI(ctk.CTkFrame):
         ctk.CTkLabel(
             barra_lado,
             text="LADO:",
-            font=("Consolas", 11, "bold"),
+            font=(FONTE_MONO, 11, "bold"),
             text_color=CP_MUTED
         ).pack(side="left", padx=(0, 6))
 
         self.btn_jogar_brancas = ctk.CTkButton(
             barra_lado,
-            text="♔ BRANCAS",
+            text="BRANCAS",
             height=28,
-            corner_radius=6,
+            corner_radius=0,
             fg_color=CP_YELLOW,
-            hover_color="#D9CC00",
-            text_color="#090A0F",
-            font=("Consolas", 10, "bold"),
+            hover_color=CP_YELLOW_HOVER,
+            text_color="#000000",
+            font=fonte_display(10),
             command=lambda: self.escolher_cor_jogador(chess.WHITE)
         )
         self.btn_jogar_brancas.pack(side="left", expand=True, fill="x", padx=(0, 4))
 
         self.btn_jogar_pretas = ctk.CTkButton(
             barra_lado,
-            text="♚ PRETAS",
+            text="PRETAS",
             height=28,
-            corner_radius=6,
+            corner_radius=0,
             fg_color=CP_PANEL,
-            hover_color="#23283D",
+            hover_color=CP_CARD_HOVER,
             border_width=1,
             border_color=CP_CYAN,
             text_color=CP_CYAN,
-            font=("Consolas", 10, "bold"),
+            font=fonte_display(10),
             command=lambda: self.escolher_cor_jogador(chess.BLACK)
         )
         self.btn_jogar_pretas.pack(side="left", expand=True, fill="x", padx=(4, 0))
@@ -151,52 +151,52 @@ class TabuleiroXadrezUI(ctk.CTkFrame):
             highlightbackground=CP_CYAN,
             bg=CP_BG_DARK
         )
-        self.canvas.pack(padx=12, pady=4)
+        self.canvas.pack(padx=12, pady=2)
         self.canvas.bind("<Button-1>", self._ao_clicar_canvas)
 
         barra_acoes = ctk.CTkFrame(self.painel_esq, fg_color="transparent")
-        barra_acoes.pack(fill="x", padx=12, pady=(8, 12))
+        barra_acoes.pack(fill="x", padx=12, pady=(4, 8))
 
         ctk.CTkButton(
             barra_acoes,
-            text="↻ NOVO",
+            text="NOVO",
             width=84,
             height=32,
-            corner_radius=6,
+            corner_radius=0,
             fg_color=CP_PANEL,
-            hover_color="#23283D",
+            hover_color=CP_CARD_HOVER,
             border_width=1,
             border_color=CP_BORDER,
             text_color=CP_TEXT,
-            font=("Consolas", 10, "bold"),
+            font=fonte_display(10),
             command=self.novo_jogo
         ).pack(side="left", padx=(0, 5))
 
         ctk.CTkButton(
             barra_acoes,
-            text="↩ DESFAZER",
+            text="DESFAZER",
             width=92,
             height=32,
-            corner_radius=6,
+            corner_radius=0,
             fg_color=CP_PANEL,
-            hover_color="#23283D",
+            hover_color=CP_CARD_HOVER,
             border_width=1,
             border_color=CP_BORDER,
             text_color=CP_TEXT,
-            font=("Consolas", 10, "bold"),
+            font=fonte_display(10),
             command=self.desfazer_lance
         ).pack(side="left", padx=(0, 5))
 
         self.btn_dica = ctk.CTkButton(
             barra_acoes,
-            text="⚡ DICA IA",
+            text="DICA IA",
             width=96,
             height=32,
-            corner_radius=6,
+            corner_radius=0,
             fg_color=CP_CYAN,
-            hover_color="#00C4D4",
-            text_color="#090A0F",
-            font=("Consolas", 10, "bold"),
+            hover_color=CP_AQUA_HOVER,
+            text_color="#000000",
+            font=fonte_display(10),
             command=self.pedir_dica_ia
         ).pack(side="right")
 
@@ -204,7 +204,7 @@ class TabuleiroXadrezUI(ctk.CTkFrame):
         self.painel_dir = ctk.CTkFrame(
             self,
             fg_color=CP_CARD,
-            corner_radius=12,
+            corner_radius=0,
             border_width=1,
             border_color=CP_BORDER
         )
@@ -215,43 +215,43 @@ class TabuleiroXadrezUI(ctk.CTkFrame):
 
         ctk.CTkLabel(
             self.painel_dir,
-            text="// MENTOR TÁTICO & ANÁLISE RÁPIDA",
-            font=("Consolas", 12, "bold"),
+            text="// MENTOR TÁTICO",
+            font=fonte_display(11),
             text_color=CP_YELLOW
         ).grid(row=0, column=0, padx=12, pady=(12, 4), sticky="w")
 
         self.box_mentor = ctk.CTkTextbox(
             self.painel_dir,
             wrap="word",
-            font=("Consolas", 12),
+            font=(FONTE_MONO, 12),
             fg_color=CP_BG_DARK,
             text_color=CP_TEXT,
             border_width=1,
             border_color=CP_BORDER,
-            corner_radius=8
+            corner_radius=0
         )
         self.box_mentor.grid(row=1, column=0, padx=12, pady=(0, 10), sticky="nsew")
         self._escrever_mentor(
             "Escolha jogar com BRANCAS ou PRETAS acima, clique em uma peça para mover "
-            "ou use '⚡ DICA IA' para leitura tática rápida."
+            "ou use 'DICA IA' para leitura tática rápida."
         )
 
         ctk.CTkLabel(
             self.painel_dir,
-            text="// HISTÓRICO DE LANCES (PGN / SAN)",
-            font=("Consolas", 12, "bold"),
+            text="// HISTÓRICO DE LANCES",
+            font=fonte_display(11),
             text_color=CP_CYAN
         ).grid(row=2, column=0, padx=12, pady=(0, 4), sticky="w")
 
         self.box_historico = ctk.CTkTextbox(
             self.painel_dir,
             wrap="word",
-            font=("Consolas", 12),
+            font=(FONTE_MONO, 12),
             fg_color=CP_BG_DARK,
             text_color=CP_GREEN,
             border_width=1,
             border_color=CP_BORDER,
-            corner_radius=8
+            corner_radius=0
         )
         self.box_historico.grid(row=3, column=0, padx=12, pady=(0, 12), sticky="nsew")
 
@@ -263,7 +263,7 @@ class TabuleiroXadrezUI(ctk.CTkFrame):
         if self.cor_jogador == chess.WHITE:
             self.btn_jogar_brancas.configure(
                 fg_color=CP_YELLOW,
-                text_color="#090A0F",
+                text_color="#000000",
                 border_width=0
             )
             self.btn_jogar_pretas.configure(
@@ -275,7 +275,7 @@ class TabuleiroXadrezUI(ctk.CTkFrame):
         else:
             self.btn_jogar_pretas.configure(
                 fg_color=CP_YELLOW,
-                text_color="#090A0F",
+                text_color="#000000",
                 border_width=0
             )
             self.btn_jogar_brancas.configure(
@@ -350,10 +350,11 @@ class TabuleiroXadrezUI(ctk.CTkFrame):
         self.canvas.delete("all")
 
         # Fundo tático de alto contraste compatível com peças brancas e pretas
-        cor_clara = "#233044"      # azul-ardósia claro: destaca peças brancas (#FFFFFF) e pretas (#0B0D14)
-        cor_escura = "#101522"     # grafite naval escuro: destaca peças brancas (#FFFFFF) e pretas com halo (#FF2A6D / #E2E8F0)
-        cor_selecionada = "#4A4208"
-        cor_destino = CP_CYAN
+        # Tabuleiro vinho/carmesim: peças claras em amarelo, escuras em carmesim
+        cor_clara = "#3A0515"
+        cor_escura = "#1A0209"
+        cor_selecionada = "#5A4A00"
+        cor_destino = CP_AQUA
 
         ox = self.margem_coord
         oy = 0
@@ -376,13 +377,13 @@ class TabuleiroXadrezUI(ctk.CTkFrame):
                 fill = cor_clara if eh_clara else cor_escura
 
                 if ultimo_lance and (casa == ultimo_lance.from_square or casa == ultimo_lance.to_square):
-                    fill = "#2E2A0E" if eh_clara else "#24210A"
+                    fill = "#5A071D" if eh_clara else "#3A0414"
 
                 if casa == self.casa_selecionada:
                     fill = cor_selecionada
 
                 borda_casa = CP_YELLOW if casa == self.casa_selecionada else (
-                    "#3B4D6B" if eh_clara else "#1E293B"
+                    "#5A0A20" if eh_clara else "#2A0410"
                 )
                 self.canvas.create_rectangle(x0, y0, x1, y1, fill=fill, outline=borda_casa, width=1)
 
@@ -392,7 +393,7 @@ class TabuleiroXadrezUI(ctk.CTkFrame):
                     cy = (y0 + y1) / 2
                     if self.board.piece_at(casa):
                         r = 22
-                        self.canvas.create_oval(cx - r, cy - r, cx + r, cy + r, outline=CP_MAGENTA, width=2)
+                        self.canvas.create_oval(cx - r, cy - r, cx + r, cy + r, outline=CP_CRIMSON, width=2)
                     else:
                         r = 7
                         self.canvas.create_oval(cx - r, cy - r, cx + r, cy + r, fill=cor_destino, outline="")
@@ -404,38 +405,38 @@ class TabuleiroXadrezUI(ctk.CTkFrame):
                     cx = (x0 + x1) / 2
                     cy = (y0 + y1) / 2 + 1
                     if peca.color == chess.WHITE:
-                        # Peças brancas: sombra escura sutil + glifo branco brilhante
+                        # Peças claras: sombra escura + glifo amarelo NETRUNNER
                         self.canvas.create_text(
                             cx + 1.5, cy + 1.5,
                             text=simbolo,
-                            font=("Segoe UI Symbol", 31),
+                            font=("DejaVu Sans", 31),
                             fill="#05060A"
                         )
                         self.canvas.create_text(
                             cx, cy,
                             text=simbolo,
-                            font=("Segoe UI Symbol", 31),
-                            fill="#FFFFFF"
+                            font=("DejaVu Sans", 31),
+                            fill=CP_YELLOW
                         )
                     else:
-                        # Peças pretas: halo claro/ciano sutil para não sumirem no fundo escuro + glifo escuro nítido
+                        # Peças escuras: halo aqua sutil + glifo carmesim
                         self.canvas.create_text(
                             cx - 1, cy - 1,
                             text=simbolo,
-                            font=("Segoe UI Symbol", 31),
-                            fill="#94A3B8"
+                            font=("DejaVu Sans", 31),
+                            fill=CP_AQUA
                         )
                         self.canvas.create_text(
                             cx + 1, cy + 1,
                             text=simbolo,
-                            font=("Segoe UI Symbol", 31),
-                            fill="#94A3B8"
+                            font=("DejaVu Sans", 31),
+                            fill=CP_AQUA
                         )
                         self.canvas.create_text(
                             cx, cy,
                             text=simbolo,
-                            font=("Segoe UI Symbol", 31),
-                            fill="#090A0F"
+                            font=("DejaVu Sans", 31),
+                            fill=CP_CRIMSON
                         )
 
         # Coordenadas nas bordas: números (1-8) à esquerda e letras (a-h) embaixo
@@ -446,7 +447,7 @@ class TabuleiroXadrezUI(ctk.CTkFrame):
             self.canvas.create_text(
                 ox // 2, cy,
                 text=num_label,
-                font=("Consolas", 10, "bold"),
+                font=(FONTE_MONO, 10, "bold"),
                 fill=CP_CYAN
             )
 
@@ -458,7 +459,7 @@ class TabuleiroXadrezUI(ctk.CTkFrame):
             self.canvas.create_text(
                 cx, y_letras,
                 text=letra_label,
-                font=("Consolas", 10, "bold"),
+                font=(FONTE_MONO, 10, "bold"),
                 fill=CP_YELLOW
             )
 
@@ -650,7 +651,7 @@ class TabuleiroXadrezUI(ctk.CTkFrame):
             msg = "Partida encerrada."
 
         self.lbl_status.configure(text=msg)
-        self._escrever_mentor(msg + "\nClique em '↻ NOVO' para jogar outra partida.")
+        self._escrever_mentor(msg + "\nClique em 'NOVO' para jogar outra partida.")
         return True
 
     def novo_jogo(self, iniciar_ia_se_pretas: bool = True):
@@ -734,5 +735,5 @@ class TabuleiroXadrezUI(ctk.CTkFrame):
 
     def _finalizar_dica(self, texto: str):
         self.dica_em_andamento = False
-        self.btn_dica.configure(state="normal", text="⚡ DICA IA")
+        self.btn_dica.configure(state="normal", text="DICA IA")
         self._escrever_mentor(texto)
