@@ -9,33 +9,56 @@ from __future__ import annotations
 
 import os
 import re
+import unicodedata
 from typing import Any
 
 
-_SEARCH_TERMS = (
-    "pesquis", "pesquisa", "pesquise", "buscar", "busque", "procura", "procure",
-    "investigue", "investigar", "internet", "na web", "web", "online", "site",
-    "sites", "notícia", "noticia", "notícias", "noticias", "novidade", "novidades",
-    "atualização", "atualizações", "atualizacao", "atualizacoes", "fontes",
-    "wikipedia", "google", "o que é", "o que e", "quem é", "quem e",
-    "como funciona", "qual a diferença", "qual a diferenca", "me explique",
-    "me explica", "explique", "definição de", "definicao de", "significado de",
-    "me fale sobre", "fale sobre", "estude sobre", "estudar sobre",
-)
 _TIME_TERMS = (
-    "que horas", "qual a hora", "qual é a hora", "qual e a hora", "horário atual",
-    "horario atual", "hora atual", "me diga a hora", "me fala a hora", "me fale a hora",
-    "horas são", "horas sao", "hora agora", "agora são", "agora sao",
+    "que horas", "qual a hora", "qual e a hora", "horario atual",
+    "hora atual", "me diga a hora", "me fala a hora", "me fale a hora",
+    "horas sao", "hora agora", "agora sao",
 )
-_NEWS_TERMS = (
-    "notícia", "noticia", "noticias", "notícias", "novidade", "novidades",
-    "atualizações", "atualizacoes", "últimas notícias", "ultimas noticias",
-    "últimas", "ultimas", "hoje",
+_SEARCH_VERB_RE = re.compile(
+    r"\b(?:pesquise|pesquisar|pesquisou|busque|buscar|procure|procurar|"
+    r"investigue|investigar|consulte|consultar)\b"
+)
+_SEARCH_WEB_RE = re.compile(
+    r"\b(?:na internet|na web|na rede|online|no google|na wikipedia|"
+    r"wikipedia|site|sites|fonte|fontes)\b"
+)
+_SEARCH_FACTUAL_RE = re.compile(
+    r"\b(?:o que e|quem e|como funciona|qual a diferenca|me explique|"
+    r"me explica|explique|definicao de|significado de|me fale sobre|"
+    r"fale sobre|estude sobre|estudar sobre)\b"
+)
+_NEWS_RE = re.compile(
+    r"\b(?:noticia|noticias|novidade|novidades|ultimas noticias|"
+    r"ultimas atualizacoes|atualizacoes recentes)\b"
+)
+_CONVERSA_RE = re.compile(
+    r"\b(?:como (?:voce|vc|tu) (?:se sente|sente|esta|estaria|se sentiria)|"
+    r"o que (?:voce|vc|tu) (?:acha|pensa|sente|acredita|prefere|faria|quer|gosta)|"
+    r"(?:voce|vc|tu) (?:acha|pensa|sente|acredita|prefere)|"
+    r"na sua opiniao|se voce fosse|sabia que|conversando com|"
+    r"(?:seu|teu) criador|como se sente|qual o sentido da vida|"
+    r"o sentido da existencia)\b"
+)
+_REQUEST_START_RE = re.compile(
+    r"^(?:(?:ola|oi|ei|alo)[,\s]+)?(?:(?:alfred)[,\s!.:;-]+)?"
+    r"(?:quais|qual|o que|como|me fale|me diga|me conte|me mostre|"
+    r"me explique|pesquise|busque|procure|novidades|noticias)\b"
 )
 
 
 def _normalizar(texto: str) -> str:
-    return " ".join((texto or "").strip().lower().split())
+    base = unicodedata.normalize("NFKD", str(texto or ""))
+    base = "".join(ch for ch in base if not unicodedata.combining(ch))
+    base = re.sub(r"[^a-z0-9\s]", " ", base.lower())
+    return re.sub(r"\s+", " ", base).strip()
+
+
+def _contem_termo(t: str, termo: str) -> bool:
+    return bool(re.search(r"(?<![a-z0-9])" + re.escape(termo) + r"(?![a-z0-9])", t))
 
 
 def _hora_local() -> str:
@@ -147,16 +170,17 @@ def _pesquisa_web(consulta: str, noticias: bool, para_voz: bool = False) -> str:
 
 
 def classificar_capacidade(texto: str) -> str | None:
-    t = _normalizar(texto)
+    bruto = str(texto or "").strip()
+    t = _normalizar(bruto)
     if not t:
         return None
-    if any(term in t for term in _TIME_TERMS):
+    if any(_contem_termo(t, termo) for termo in _TIME_TERMS):
         # Não confundir previsão meteorológica nem horário explicitamente pedido
         # para outra cidade/país com o relógio local.
-        if any(k in t for k in ("clima", "tempo", "previsão", "previsao", "meteorolog")):
+        if any(k in t for k in ("clima", "tempo", "previsao", "meteorolog")):
             return None
         local_cues = ("em casa", "aqui", "por aqui", "local", "daqui")
-        external_location = re.search(r"\b(?:em|no|na)\s+[a-zà-ÿ][a-zà-ÿ -]{1,40}", t)
+        external_location = re.search(r"\b(?:em|no|na)\s+[a-z][a-z -]{1,40}", t)
         if external_location and not any(cue in t for cue in local_cues):
             return None
         return "horario"
@@ -166,8 +190,28 @@ def classificar_capacidade(texto: str) -> str | None:
             return "diagnostico_pc"
     except Exception:
         pass
-    if any(term in t for term in _SEARCH_TERMS):
-        if any(term in t for term in _NEWS_TERMS):
+
+    buscou_explicito = bool(_SEARCH_VERB_RE.search(t) or _SEARCH_WEB_RE.search(t))
+    if not buscou_explicito:
+        try:
+            from personalidade import eh_pergunta_pessoal
+            if eh_pergunta_pessoal(texto):
+                return None
+        except Exception:
+            pass
+        if _CONVERSA_RE.search(t):
+            return None
+
+    intencao_factual = bool(_SEARCH_FACTUAL_RE.search(t))
+    tem_noticia = bool(_NEWS_RE.search(t))
+    pedido_noticia = tem_noticia and (
+        buscou_explicito
+        or intencao_factual
+        or "?" in bruto
+        or bool(_REQUEST_START_RE.match(t))
+    )
+    if buscou_explicito or intencao_factual or pedido_noticia:
+        if pedido_noticia:
             return "pesquisa_noticias"
         return "pesquisa"
     return None

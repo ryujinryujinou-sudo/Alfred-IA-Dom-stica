@@ -37,7 +37,146 @@ ESTADO_PADRAO: Dict[str, Any] = {
         "Prefere respostas ágeis, claras e diretas, com elegância, calor humano e humor fino, sem enrolação.",
         "Manter o código e a evolução do NETRUNNER OS transparentes, enxutos e continuamente otimizados, abrindo caminho para reconhecimento de voz e voice call.",
     ],
+    "aprendizados_usuario": [],
 }
+
+
+_SENSIVEL_RE = re.compile(
+    r"\b(?:senha|password|passcode|token|api[ _-]?key|chave de api|secret|segredo|"
+    r"cpf|cnpj|cart[aã]o|passaporte|conta banc[aá]ria|pix|iban|swift)\b",
+    re.IGNORECASE,
+)
+_URL_RE = re.compile(r"https?://\S+", re.IGNORECASE)
+_TOKEN_LONGO_RE = re.compile(r"\b[A-Za-z0-9_\-]{28,}\b")
+
+
+def _chave_aprendizado(texto: str) -> str:
+    base = unicodedata.normalize("NFKD", str(texto or ""))
+    base = "".join(ch for ch in base if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9]+", " ", base.lower()).strip()
+
+
+def extrair_aprendizados_do_prompt(texto: str) -> List[str]:
+    """Extrai preferências, instruções e fatos úteis do prompt sem guardar segredos."""
+    bruto = re.sub(r"\s+", " ", str(texto or "")).strip()
+    if len(bruto) < 6:
+        return []
+    frases = [f.strip() for f in re.split(r"(?<=[.!?;])\s+|\n+|;\s*", bruto) if f.strip()]
+    saida: List[str] = []
+    vistos: set[str] = set()
+
+    for frase in frases:
+        if len(frase) > 260:
+            continue
+        if frase.rstrip().endswith("?"):
+            continue
+        if _SENSIVEL_RE.search(frase):
+            continue
+        limpa = _URL_RE.sub("", frase)
+        limpa = _TOKEN_LONGO_RE.sub("", limpa)
+        limpa = re.sub(r"\s+", " ", limpa).strip(" .,:;-")
+        if len(limpa) < 6 or len(limpa) > 200:
+            continue
+        if _SENSIVEL_RE.search(limpa):
+            continue
+
+        aprendido = ""
+        m = re.match(
+            r"^(?:por favor[,\s]+)?(?:lembre(?:-se)?|lembra|guarde|memorize|anote|"
+            r"aprenda|registre)\s+(?:que\s+|de\s+)?(.+)$",
+            limpa,
+            flags=re.IGNORECASE,
+        )
+        if m:
+            aprendido = f"Lembrete: {m.group(1).strip()}"
+        if not aprendido:
+            m = re.match(
+                r"^(?:de agora em diante|a partir de agora|das pr[oó]ximas vezes|"
+                r"nas pr[oó]ximas respostas|daqui pra frente)[,\s]+(.+)$",
+                limpa,
+                flags=re.IGNORECASE,
+            )
+            if m:
+                aprendido = f"Instrução permanente: {m.group(1).strip()}"
+        if not aprendido:
+            m = re.match(
+                r"^(?:(?:eu\s+)?(?:prefiro|gostaria|quero|queria)\s+que\s+(?:voc[eê]\s+)?)(.+)$",
+                limpa,
+                flags=re.IGNORECASE,
+            )
+            if m:
+                aprendido = f"Prefere que: {m.group(1).strip()}"
+        if not aprendido:
+            m = re.match(r"^(?:eu\s+)?prefiro\s+(.+)$", limpa, flags=re.IGNORECASE)
+            if m:
+                aprendido = f"Prefere: {m.group(1).strip()}"
+        if not aprendido:
+            m = re.match(
+                r"^(?:me\s+chame|pode me chamar|chame-me)\s+de\s+(.+)$",
+                limpa,
+                flags=re.IGNORECASE,
+            )
+            if m:
+                aprendido = f"Prefere ser chamado de {m.group(1).strip()}"
+        if not aprendido:
+            m = re.match(
+                r"^((?:sempre|nunca|jamais)\s+.+)$",
+                limpa,
+                flags=re.IGNORECASE,
+            )
+            if m:
+                aprendido = f"Regra: {m.group(1).strip()}"
+        if not aprendido:
+            m = re.match(
+                r"^((?:responda|fale|escreva|seja|use|evite|n[aã]o use)\b.+)$",
+                limpa,
+                flags=re.IGNORECASE,
+            )
+            if m:
+                aprendido = f"Instrução: {m.group(1).strip()}"
+        if not aprendido:
+            m = re.match(
+                r"^(?:eu\s+)?(?:gosto de|curto|adoro)\s+(.+)$",
+                limpa,
+                flags=re.IGNORECASE,
+            )
+            if m:
+                aprendido = f"Gosta de: {m.group(1).strip()}"
+        if not aprendido:
+            m = re.match(
+                r"^(?:eu\s+)?(?:n[aã]o gosto de|odeio)\s+(.+)$",
+                limpa,
+                flags=re.IGNORECASE,
+            )
+            if m:
+                aprendido = f"Não gosta de: {m.group(1).strip()}"
+        if not aprendido:
+            m = re.match(
+                r"^((?:meu|minha)\s+(?:nome|objetivo|meta|profiss[aã]o|cidade|"
+                r"hobby|rotina|projeto|linguagem|editor|sistema)\s+(?:[eé]|:)\s*.+)$",
+                limpa,
+                flags=re.IGNORECASE,
+            )
+            if m:
+                aprendido = f"Contexto pessoal: {m.group(1).strip()}"
+        if not aprendido:
+            m = re.match(
+                r"^((?:eu\s+)?(?:trabalho|estudo|estou estudando|moro)\s+.+)$",
+                limpa,
+                flags=re.IGNORECASE,
+            )
+            if m:
+                aprendido = f"Contexto pessoal: {m.group(1).strip()}"
+        if not aprendido:
+            continue
+        if len(aprendido) > 220:
+            aprendido = aprendido[:217].rstrip() + "..."
+        chave = _chave_aprendizado(aprendido)
+        if not chave or chave in vistos:
+            continue
+        vistos.add(chave)
+        saida.append(aprendido)
+    return saida
 
 
 class GerenciadorPersonalidade:
@@ -73,6 +212,12 @@ class GerenciadorPersonalidade:
                             if nome and str(criador.get("nome") or "").strip().lower() in {"", "criador", "usuário"}:
                                 criador["nome"] = nome
                                 criador["tratamento_preferido"] = nome
+                        aprendizados = dados.get("aprendizados_usuario")
+                        if not isinstance(aprendizados, list):
+                            aprendizados = []
+                        dados["aprendizados_usuario"] = [
+                            str(a).strip() for a in aprendizados if str(a).strip()
+                        ][-24:]
                         return dados
             except Exception:
                 pass
@@ -128,7 +273,30 @@ class GerenciadorPersonalidade:
         if any(p in low for p in ("netrunner", "voz", "voice", "audio", "microfone", "call")):
             tracos["vibe_cyberpunk"] = self._clamp(tracos["vibe_cyberpunk"] + 0.02)
 
+        self.absorver_aprendizados_prompt(txt)
         self._salvar()
+
+    def absorver_aprendizados_prompt(self, mensagem: str) -> List[str]:
+        aprendidos = extrair_aprendizados_do_prompt(mensagem)
+        if not aprendidos:
+            return []
+        lista: List[str] = self.estado.setdefault("aprendizados_usuario", [])
+        if not isinstance(lista, list):
+            lista = []
+            self.estado["aprendizados_usuario"] = lista
+        existentes = {_chave_aprendizado(item) for item in lista if str(item).strip()}
+        adicionados: List[str] = []
+        for item in aprendidos:
+            chave = _chave_aprendizado(item)
+            if not chave or chave in existentes:
+                continue
+            lista.append(item)
+            existentes.add(chave)
+            adicionados.append(item)
+        if adicionados:
+            del lista[:-24]
+            self._salvar()
+        return adicionados
 
     def adicionar_regra_estilo(self, regra: str) -> str:
         regra = (regra or "").strip()
@@ -200,10 +368,21 @@ class GerenciadorPersonalidade:
             f"- Tom atual calibrado: {tom}; {humor}.\n"
             f"- Estilo de resposta: {estilo_resp}.\n"
             f"- Eloquência e carisma: {carisma}\n"
+            f"- Pensamento crítico: separe fatos de interpretações, examine premissas, "
+            f"reconheça incertezas e ofereça nuances sem virar resposta fria ou automática.\n"
         )
         if cyber:
             diretriz += f"- {cyber}\n"
         diretriz += f"Diretrizes aprendidas com o {rotulo}:\n{regras_extras}"
+        aprendidos = self.estado.get("aprendizados_usuario", [])
+        if isinstance(aprendidos, list):
+            recentes = [str(a).strip() for a in aprendidos if str(a).strip()][-6:]
+            if recentes:
+                diretriz += (
+                    "\nAprendizados absorvidos das interações (use como contexto, "
+                    "sem repetir literalmente):\n"
+                    + "\n".join(f"- {a}" for a in recentes)
+                )
         alvo = usuario_id
         if alvo:
             try:
@@ -481,6 +660,13 @@ def sincronizar_perfil_usuario(usuario_id: str, display_name: str) -> None:
 def registrar_interacao_personalidade(mensagem: str, usuario_id: str | None = None) -> None:
     alvo = str(usuario_id) if usuario_id else usuario_ativo()
     _gerenciador(alvo).registrar_interacao(mensagem)
+
+
+def absorver_aprendizados_personalidade(mensagem: str, usuario_id: str | None = None) -> List[str]:
+    if not extrair_aprendizados_do_prompt(mensagem):
+        return []
+    alvo = str(usuario_id) if usuario_id else usuario_ativo()
+    return _gerenciador(alvo).absorver_aprendizados_prompt(mensagem)
 
 
 def obter_prompt_personalidade(usuario_id: str | None = None) -> str:

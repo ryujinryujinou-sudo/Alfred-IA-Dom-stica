@@ -703,7 +703,7 @@ class PainelPatchesUI(ctk.CTkFrame):
             sid = s.get("id", "?")
             titulo = s.get("titulo") or s.get("descricao") or f"Sugestão #{sid}"
             detalhe = s.get("detalhes") or s.get("motivo") or s.get("impacto") or ""
-            arq_padrao = s.get("arquivo") or s.get("alvo") or "nucleo/ferramentas_alfred.py"
+            arq_padrao = s.get("arquivo") or s.get("alvo") or s.get("arquivo_alvo") or "nucleo/ferramentas_alfred.py"
             status = str(s.get("status", "pendente")).lower()
 
             cor_borda = CP_CYAN if status == "pendente" else (CP_GREEN if status == "implementada" else CP_MUTED)
@@ -857,7 +857,7 @@ class PainelPatchesUI(ctk.CTkFrame):
             self.lbl_status_patches.configure(text=f"[SUGESTÃO #{raw_id} NÃO ENCONTRADA]", text_color=CP_MAGENTA)
             return
 
-        arquivo_alvo = arquivo_informado or sug.get("arquivo") or sug.get("alvo") or "nucleo/ferramentas_alfred.py"
+        arquivo_alvo = arquivo_informado or sug.get("arquivo") or sug.get("alvo") or sug.get("arquivo_alvo") or "nucleo/ferramentas_alfred.py"
         caminho_alvo = resolver_caminho_projeto(arquivo_alvo)
         if not os.path.exists(caminho_alvo):
             self.lbl_status_patches.configure(text=f"[ARQUIVO '{arquivo_alvo}' INEXISTENTE]", text_color=CP_MAGENTA)
@@ -873,8 +873,21 @@ class PainelPatchesUI(ctk.CTkFrame):
             pendente_instalacao: ResultadoAutoevolucao | None = None
             titulo = sug.get("titulo") or sug.get("descricao") or f"Sugestão #{raw_id}"
             detalhe = sug.get("detalhes") or sug.get("motivo") or sug.get("impacto") or ""
+            snippet_sugestao = (sug.get("codigo") or sug.get("codigo_sugerido") or "").strip()
 
             try:
+                def _invocar_llm(system_msg: str, user_prompt: str) -> str:
+                    resp = chat_ollama_seguro(
+                        modelo=MODELO_TEXTO,
+                        messages=[
+                            {"role": "system", "content": system_msg},
+                            {"role": "user", "content": user_prompt},
+                        ],
+                        options=OPCOES_CODIGO,
+                        keep_alive=KEEP_ALIVE_PADRAO,
+                    )
+                    return (resp.message.content if hasattr(resp, "message") else resp["message"]["content"]) or ""
+
                 if codigo_pre_gerado:
                     faltantes = self.gerenciador_evolucao.detectar_dependencias_ausentes(codigo_pre_gerado)
                     if faltantes:
@@ -909,19 +922,25 @@ class PainelPatchesUI(ctk.CTkFrame):
                         novo_id = self._registrar_patch_concluido(raw_id, titulo, arquivo_alvo, resultado, sugestoes)
                         ok_resultado = True
                         msg_resultado = f"PATCH #{novo_id} APLICADO"
+                elif snippet_sugestao:
+                    resultado = self.gerenciador_evolucao.aplicar_snippet_sugestao(
+                        caminho_alvo=caminho_alvo,
+                        relativo_alvo=arquivo_alvo,
+                        sugestao_id=raw_id,
+                        titulo=titulo,
+                        detalhe=detalhe,
+                        snippet=snippet_sugestao,
+                        invocar_llm=_invocar_llm,
+                    )
+                    if resultado.requer_instalacao:
+                        pendente_instalacao = resultado
+                    elif not resultado.sucesso:
+                        raise RuntimeError(resultado.motivo)
+                    else:
+                        novo_id = self._registrar_patch_concluido(raw_id, titulo, arquivo_alvo, resultado, sugestoes)
+                        ok_resultado = True
+                        msg_resultado = f"PATCH #{novo_id} APLICADO"
                 else:
-                    def _invocar_llm(system_msg: str, user_prompt: str) -> str:
-                        resp = chat_ollama_seguro(
-                            modelo=MODELO_TEXTO,
-                            messages=[
-                                {"role": "system", "content": system_msg},
-                                {"role": "user", "content": user_prompt},
-                            ],
-                            options=OPCOES_CODIGO,
-                            keep_alive=KEEP_ALIVE_PADRAO,
-                        )
-                        return (resp.message.content if hasattr(resp, "message") else resp["message"]["content"]) or ""
-
                     resultado = self.gerenciador_evolucao.aplicar_sugestao(
                         caminho_alvo=caminho_alvo,
                         relativo_alvo=arquivo_alvo,

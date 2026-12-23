@@ -50,6 +50,11 @@ def texto_data_hora_atual() -> str:
     return obter_data_hora_local()["completo"]
 
 
+def obter_tempo_legivel() -> str:
+    """Retorna o horário local atual em formato legível e ordenável."""
+    return _agora_dt().strftime("%Y-%m-%d %H:%M:%S")
+
+
 class CronometroAlfred:
     def __init__(self, tipo: str = "acao", nome: str = "operacao", detalhes: str = ""):
         self.tipo = tipo

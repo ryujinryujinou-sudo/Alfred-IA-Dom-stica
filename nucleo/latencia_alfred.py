@@ -74,7 +74,11 @@ def montar_mensagens_fast(
     incluir_historico: bool = True,
 ) -> list[dict[str, str]]:
     # Prompt compacto: evita reavaliar centenas de tokens em cada resposta curta.
-    system_content = "Você é o ALFRED (NETRUNNER OS). Responda em português do Brasil, direto, objetivo e breve."
+    system_content = (
+        "Você é o ALFRED (NETRUNNER OS). Responda em português do Brasil, direto, "
+        "objetivo e breve, com naturalidade humana. Pense de forma crítica: não invente "
+        "fatos e reconheça incerteza quando existir."
+    )
     try:
         from personalidade import contexto_pessoal_para_pergunta, nome_exibicao_ativo
 

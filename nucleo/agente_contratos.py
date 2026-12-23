@@ -14,6 +14,8 @@ _CONTRATOS_ESPECIAIS: dict[str, dict[str, Any]] = {
     "executar_comando_sistema": {"custo": "sistema", "reversivel": False, "timeout_s": 60, "rollback": "manual"},
     "executar_codigo_universal": {"custo": "cpu", "reversivel": True, "timeout_s": 30, "rollback": "sandbox_descartado"},
     "pesquisar_e_aprofundar": {"custo": "rede", "reversivel": True, "timeout_s": 20, "rollback": "nenhum"},
+    "buscar_informacao": {"custo": "rede", "reversivel": True, "timeout_s": 25, "rollback": "nenhum"},
+    "navegar_pagina_web": {"custo": "rede", "reversivel": True, "timeout_s": 25, "rollback": "nenhum"},
     "pesquisar_profundo": {"custo": "rede", "reversivel": True, "timeout_s": 40, "rollback": "nenhum"},
     "criar_documento": {"custo": "disco", "reversivel": True, "timeout_s": 15, "rollback": "remover_arquivo_criado"},
     "enviar_email": {"custo": "externo", "reversivel": False, "timeout_s": 20, "rollback": "manual"},
@@ -39,7 +41,7 @@ def contrato_ferramenta(nome: str) -> dict[str, Any]:
         "rollback": "nenhum",
         "aprovacao_obrigatoria": risco >= NivelRisco.CRITICO,
     }
-    if any(k in nome for k in ("pesquis", "buscar_resultados", "ler_pagina", "ler_pagina_web")):
+    if any(k in nome for k in ("pesquis", "buscar_resultados", "buscar_informacao", "ler_pagina", "ler_pagina_web", "navegar_pagina")):
         base.update({"custo": "rede", "timeout_s": 25})
     elif any(k in nome for k in ("arquivo", "documento", "patch", "salvar")):
         base.update({"custo": "disco", "reversivel": risco <= NivelRisco.ALTO})

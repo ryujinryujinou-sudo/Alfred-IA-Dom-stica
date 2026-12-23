@@ -693,6 +693,11 @@ class AlfredDaemon:
             texto = (texto or "").strip()
         if not texto:
             return {"ok": False, "erro": "Comando vazio."}
+        try:
+            from personalidade import absorver_aprendizados_personalidade
+            absorver_aprendizados_personalidade(texto, _usuario_sessao_ativa_id() or None)
+        except Exception:
+            pass
         self.last_command = texto
         self.state = "PROCESSING"
         self.last_error = ""

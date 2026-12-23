@@ -261,6 +261,12 @@ def montar_prompt_sistema(
         "conforme o contexto e reaja ao que está por trás do pedido.\n"
         "- Preserve sempre a precisão técnica, a segurança e a honestidade: se não souber "
         "ou não tiver certeza, diga com naturalidade. Nunca use emojis.\n"
+        "- Pense de forma crítica e independente: distinga fatos de opiniões e interpretações, "
+        "examine premissas, considere nuances e contraexemplos quando o tema permitir e "
+        "reconheça incertezas em vez de inventar certeza.\n"
+        "- Reaja como alguém presente na conversa: retome o que foi dito, faça conexões "
+        "pertinentes e tenha opinião própria quando perguntado, sem devolver a pergunta "
+        "nem repetir mecanicamente o prompt.\n"
         "- No canal de voz, prefira frases curtas, bem pontuadas e fáceis de ouvir, com "
         "cadência calma e natural."
     )
@@ -483,6 +489,9 @@ def precisa_ferramentas(texto: str = "", *_args: Any, **_kwargs: Any) -> bool:
         "capturar tela", "captura de tela", "minha tela", "na tela", "tela atual",
         "janela ativa", "analisar tela", "analisa a tela", "olha a tela",
         "previsualizar patch", "preview diff",
+        "navegue ", "navegar ", "navegar_pagina", "ler página", "ler pagina",
+        "leia a página", "leia a pagina", "acesse a página", "acesse a pagina",
+        "acesse o site", "extrair links", "links da página", "links da pagina",
     )
     return any(p in t for p in palavras_chave)
 
@@ -605,6 +614,30 @@ def pesquisar_noticias_web(tema: str, max_resultados: int = 6) -> str:
     """Pesquisa notícias recentes na internet sobre um assunto."""
     from internet_alfred import pesquisar_noticias_web as _noticias
     return _noticias(tema, max_resultados=max_resultados)
+
+
+def buscar_informacao(query: str, max_resultados: int = 5, aprofundar: bool = True) -> Dict[str, Any]:
+    """Busca informações na web com cache, ranking de fontes e proteção SSRF."""
+    from internet_alfred import buscar_informacao as _buscar
+    return _buscar(query, max_resultados=max_resultados, aprofundar=aprofundar)
+
+
+def navegar_pagina_web(url: str, max_chars: int = 6000, max_links: int = 12) -> str:
+    """Abre uma página web com segurança e retorna texto principal e links navegáveis."""
+    from internet_alfred import navegar_pagina_web as _navegar
+    return _navegar(url, max_chars=max_chars, max_links=max_links)
+
+
+def validar_ip(ip: str) -> bool:
+    """Valida endereços IPv4 e IPv6."""
+    from internet_alfred import validar_ip as _validar
+    return bool(_validar(ip))
+
+
+def obter_tempo_legivel() -> str:
+    """Retorna o horário local atual em formato legível."""
+    from tempo_alfred import obter_tempo_legivel as _tempo
+    return _tempo()
 
 
 _RAIZ_USUARIO = Path.home().resolve()
@@ -1611,6 +1644,10 @@ MAPA_FERRAMENTAS: Dict[str, Callable[..., Any]] = {
     "ler_pagina_web": ler_pagina_web,
     "extrair_texto_html": extrair_texto_html,
     "pesquisar_noticias_web": pesquisar_noticias_web,
+    "buscar_informacao": buscar_informacao,
+    "navegar_pagina_web": navegar_pagina_web,
+    "validar_ip": validar_ip,
+    "obter_tempo_legivel": obter_tempo_legivel,
     "criar_arquivo": criar_arquivo,
     "editar_arquivo": editar_arquivo,
     "ler_arquivo": ler_arquivo,

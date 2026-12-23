@@ -139,6 +139,15 @@ def _registrar_interacao_no_contexto(texto: str) -> None:
         registrar_interacao_personalidade(texto)
 
 
+def _absorver_aprendizado_do_prompt(texto: str) -> None:
+    try:
+        from personalidade import absorver_aprendizados_personalidade
+        uid = _usuario_contexto_atual() or None
+        absorver_aprendizados_personalidade(texto, uid)
+    except Exception:
+        pass
+
+
 def _montar_system_prompt_com_personalidade(usuario_id: str | None = None) -> dict[str, str]:
     base = montar_prompt_sistema(modo_rapido=True)
     uid = str(usuario_id or _usuario_contexto_atual() or "").strip() or None
@@ -238,6 +247,7 @@ def responder_alfred(mensagem: str, timeout_segundos: float = 90.0, origem: str 
     if not texto:
         return "Comando vazio recebido."
     origem_nome = str(origem or "gui").strip().lower() or "gui"
+    _absorver_aprendizado_do_prompt(texto)
 
     # Comandos rápidos de desktop: apps, URLs, volume, captura, comandos confirmados.
     try:

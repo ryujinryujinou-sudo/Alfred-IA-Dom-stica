@@ -388,6 +388,17 @@ def _resposta_extrativa(consulta: str, material: str, fontes: list[dict[str, str
                 if len(trechos) >= 3:
                     break
     if not trechos:
+        for m in re.finditer(
+            r"^\s*\d+\.\s+(?:\[[^\]]+\]\s+)?[^:\n]+:\s*(.+?)\s*\|\s*URL:\s*\S+",
+            material or "",
+            re.M,
+        ):
+            frase = re.sub(r"\s+", " ", m.group(1)).strip()
+            if len(frase) >= 40 and frase not in trechos:
+                trechos.append(frase)
+            if len(trechos) >= 3:
+                break
+    if not trechos:
         for n in re.finditer(r"^\s*\d+\.\s*([^\n]+)$", material or "", re.M):
             titulo = n.group(1).strip()
             if titulo and titulo not in trechos:
@@ -476,7 +487,12 @@ def sintetizar_resposta_web(
         "- Responda diretamente à pergunta, em linguagem clara e natural.\n"
         "- Use SOMENTE as informações das fontes e do contexto da tela abaixo.\n"
         "- Cite as fontes usadas no formato [1], [2] pelo número correspondente.\n"
-        "- Se as fontes não sustentarem algo com segurança, diga isso claramente; não invente.\n"
+        "- Pense de forma crítica: contraste as fontes, diferencie consenso de hipótese e "
+        "registre divergências ou incertezas quando existirem.\n"
+        "- Se as fontes não sustentarem algo com segurança, diga isso claramente; não invente "
+        "nem complete lacunas com conhecimento externo.\n"
+        "- Se houver apenas resumos curtos ou trechos parciais, responda de forma proporcional "
+        "à evidência disponível.\n"
         "- Se houver contexto da tela, use-o para entender a dúvida e relacione-o à resposta.\n"
         "- Evite markdown pesado, listas longas, URLs e repetições.\n"
         + ("- Como a resposta será falada em voz alta, prefira frases curtas e diretas.\n" if para_voz else "")

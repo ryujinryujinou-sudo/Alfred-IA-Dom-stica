@@ -296,7 +296,7 @@ class OrquestradorMultitarefaAlfred:
         pesquisa = {
             "pesquisar_e_aprofundar", "ler_pagina_web", "pesquisar_noticias_web",
             "extrair_texto_html", "realizar_estudo_autonomo", "registrar_pensamento_pesquisa",
-            "salvar_relatorio_pesquisa",
+            "salvar_relatorio_pesquisa", "buscar_informacao", "navegar_pagina_web",
         }
         desktop = {
             "listar_aplicativos_sistema", "abrir_aplicativo_sistema",
@@ -391,6 +391,11 @@ class OrquestradorMultitarefaAlfred:
         cancelar: Optional[Callable[[], bool]] = None,
     ) -> str:
         msg_limpa = str(mensagem or "").strip()
+        try:
+            from personalidade import absorver_aprendizados_personalidade
+            absorver_aprendizados_personalidade(msg_limpa)
+        except Exception:
+            pass
         capacidade = resolver_capacidade(msg_limpa)
         usar_tools = precisa_ferramentas(msg_limpa)
         cat = "capacidades" if capacidade else ("ferramentas" if usar_tools else "chat_rapido")

@@ -662,6 +662,203 @@ class GerenciadorAutoEvolucao:
             tentativas=tentativas,
         )
 
+    @staticmethod
+    def _mesclar_snippet(codigo_original: str, snippet: str) -> Tuple[bool, str, str]:
+        texto = (snippet or "").strip()
+        if not texto:
+            return False, "", "Snippet vazio."
+        try:
+            arvore_snip = ast.parse(texto)
+            arvore_orig = ast.parse(codigo_original)
+        except SyntaxError as exc:
+            return False, "", f"Erro de sintaxe no snippet (linha {exc.lineno}): {exc.msg}"
+
+        permitidos = (
+            ast.Import,
+            ast.ImportFrom,
+            ast.FunctionDef,
+            ast.AsyncFunctionDef,
+            ast.ClassDef,
+            ast.Assign,
+            ast.AnnAssign,
+        )
+        for indice, no in enumerate(arvore_snip.body):
+            if isinstance(no, ast.Expr) and isinstance(no.value, ast.Constant) and isinstance(no.value.value, str):
+                if indice == 0:
+                    continue
+            if not isinstance(no, permitidos):
+                return False, "", f"Snippet contém instrução de topo não permitida ({type(no).__name__})."
+            if isinstance(no, (ast.Assign, ast.AnnAssign)) and no.value is not None:
+                if any(isinstance(sub, ast.Call) for sub in ast.walk(no.value)):
+                    return False, "", "Snippet contém chamada executável em constante de topo."
+
+        simbolos_originais = set(GerenciadorAutoEvolucao._extrair_simbolos_topo(codigo_original))
+        simbolos_snippet = GerenciadorAutoEvolucao._extrair_simbolos_topo(texto)
+        conflitos = [nome for nome in simbolos_snippet if nome in simbolos_originais]
+        if conflitos:
+            return False, "", f"Símbolo(s) já existente(s) no arquivo: {', '.join(conflitos[:5])}."
+
+        linhas_snip = texto.splitlines()
+        linhas_orig = codigo_original.splitlines()
+
+        chaves_originais = {
+            ast.dump(no, include_attributes=False)
+            for no in arvore_orig.body
+            if isinstance(no, (ast.Import, ast.ImportFrom))
+        }
+        novos_imports: List[str] = []
+        for no in arvore_snip.body:
+            if not isinstance(no, (ast.Import, ast.ImportFrom)):
+                continue
+            if isinstance(no, ast.ImportFrom) and no.module == "__future__":
+                continue
+            chave = ast.dump(no, include_attributes=False)
+            if chave in chaves_originais:
+                continue
+            chaves_originais.add(chave)
+            inicio = (no.lineno or 1) - 1
+            fim = no.end_lineno or no.lineno or 1
+            trecho = "\n".join(linhas_snip[inicio:fim]).strip()
+            if trecho:
+                novos_imports.append(trecho)
+
+        blocos_corpo: List[str] = []
+        for indice, no in enumerate(arvore_snip.body):
+            if isinstance(no, (ast.Import, ast.ImportFrom)):
+                continue
+            if indice == 0 and isinstance(no, ast.Expr) and isinstance(no.value, ast.Constant) and isinstance(no.value.value, str):
+                continue
+            inicio = (no.lineno or 1) - 1
+            fim = no.end_lineno or no.lineno or 1
+            bloco = "\n".join(linhas_snip[inicio:fim]).rstrip()
+            if bloco:
+                blocos_corpo.append(bloco)
+
+        if not blocos_corpo:
+            return False, "", "Snippet não contém funções, classes ou constantes novas."
+
+        if novos_imports:
+            indice_insercao = 0
+            for indice, no in enumerate(arvore_orig.body):
+                eh_docstring = (
+                    indice == 0
+                    and isinstance(no, ast.Expr)
+                    and isinstance(no.value, ast.Constant)
+                    and isinstance(no.value.value, str)
+                )
+                if eh_docstring or isinstance(no, (ast.Import, ast.ImportFrom)):
+                    indice_insercao = no.end_lineno or no.lineno or indice_insercao
+                    continue
+                break
+            linhas_orig[indice_insercao:indice_insercao] = novos_imports
+
+        base = "\n".join(linhas_orig).rstrip()
+        corpo = "\n\n\n".join(blocos_corpo)
+        candidato = f"{base}\n\n\n{corpo}\n" if base else f"{corpo}\n"
+        return True, candidato, "OK"
+
+    def aplicar_snippet_sugestao(
+        self,
+        caminho_alvo: str,
+        relativo_alvo: str,
+        sugestao_id: str,
+        titulo: str,
+        detalhe: str,
+        snippet: str,
+        invocar_llm: Optional[Callable[[str, str], str]] = None,
+        ignorar_verificacao_dependencias: bool = False,
+    ) -> ResultadoAutoevolucao:
+        with open(caminho_alvo, "r", encoding="utf-8", errors="replace") as f:
+            codigo_original = f.read()
+
+        snippet_atual = self._extrair_bloco_codigo(snippet or "").strip()
+        if not snippet_atual:
+            motivo = "Snippet da sugestão está vazio."
+            licao = self.registrar_licao_erro(relativo_alvo, sugestao_id, titulo, motivo)
+            return ResultadoAutoevolucao(sucesso=False, motivo=motivo, licao_aprendida=licao)
+
+        if any(token in snippet_atual for token in ("__import__", "eval(", "exec(", "os.system(", "subprocess.Popen(")):
+            motivo = "Snippet contém operação executável de risco e foi bloqueado."
+            licao = self.registrar_licao_erro(relativo_alvo, sugestao_id, titulo, motivo, codigo_candidato=snippet_atual)
+            return ResultadoAutoevolucao(sucesso=False, motivo=motivo, licao_aprendida=licao)
+
+        contexto_licoes = self.obter_contexto_licoes_para_prompt(arquivo=relativo_alvo)
+        ultimo_erro = ""
+
+        for tentativa in range(1, self.max_tentativas_reparo + 1):
+            ok_merge, candidato, motivo_merge = self._mesclar_snippet(codigo_original, snippet_atual)
+            if not ok_merge:
+                ultimo_erro = motivo_merge
+            else:
+                if not ignorar_verificacao_dependencias:
+                    faltantes = self.detectar_dependencias_ausentes(candidato)
+                    if faltantes:
+                        pacotes = [f["pacote"] for f in faltantes]
+                        return ResultadoAutoevolucao(
+                            sucesso=False,
+                            motivo=f"Dependência(s) externa(s) exigida(s): {', '.join(pacotes)}",
+                            tentativas=tentativa,
+                            requer_instalacao=True,
+                            pacotes_faltantes=pacotes,
+                            comando_bash=self.montar_comando_bash_instalacao(pacotes),
+                            argumento_alfred=self.gerar_argumentacao_instalacao(
+                                arquivo=relativo_alvo,
+                                titulo=titulo,
+                                detalhe=detalhe,
+                                faltantes=faltantes,
+                                invocar_llm=invocar_llm,
+                            ),
+                            codigo_pendente=candidato,
+                        )
+                valido, motivo_val = self._validar_codigo_candidato(codigo_original, candidato, caminho_alvo)
+                if valido:
+                    return self.gravar_codigo_validado(
+                        caminho_alvo=caminho_alvo,
+                        relativo_alvo=relativo_alvo,
+                        sugestao_id=sugestao_id,
+                        titulo=titulo,
+                        codigo_original=codigo_original,
+                        codigo_candidato=candidato,
+                        tentativas=tentativa,
+                    )
+                ultimo_erro = motivo_val
+
+            if invocar_llm is None or tentativa >= self.max_tentativas_reparo:
+                break
+            system_msg = (
+                "Você é um engenheiro Python sênior. Reescreva o snippet para cumprir a melhoria "
+                "sem alterar símbolos já existentes no arquivo, sem instruções executáveis no topo, "
+                "com imports válidos e sintaxe Python correta. Retorne apenas o código dentro de ```python ... ```."
+            )
+            user_prompt = (
+                f"Arquivo destino: {relativo_alvo}\n"
+                f"Melhoria (#{sugestao_id}): {titulo}\n"
+                f"Detalhes: {detalhe}\n"
+                f"TENTATIVA ANTERIOR FALHOU COM: {ultimo_erro}\n"
+                f"{contexto_licoes}\n"
+                "SNIPPET ATUAL:\n"
+                f"```python\n{snippet_atual}\n```"
+            )
+            bruto = invocar_llm(system_msg, user_prompt)
+            reparado = self._extrair_bloco_codigo(bruto)
+            if not reparado or reparado == snippet_atual:
+                break
+            snippet_atual = reparado
+
+        licao = self.registrar_licao_erro(
+            relativo_alvo,
+            sugestao_id,
+            titulo,
+            ultimo_erro or "Falha de validação do snippet.",
+            codigo_candidato=snippet_atual,
+        )
+        return ResultadoAutoevolucao(
+            sucesso=False,
+            motivo=ultimo_erro or "Falha de validação do snippet.",
+            licao_aprendida=licao,
+            tentativas=self.max_tentativas_reparo,
+        )
+
     def aplicar_sugestao(
         self,
         caminho_alvo: str,

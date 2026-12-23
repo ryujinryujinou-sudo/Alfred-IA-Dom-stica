@@ -108,6 +108,18 @@ def _ip_publico(ip: str) -> bool:
     )
 
 
+def validar_ip(ip: str) -> bool:
+    """Valida endereços IPv4 e IPv6 usando a biblioteca padrão."""
+    texto = str(ip or "").strip()
+    if not texto:
+        return False
+    try:
+        ipaddress.ip_address(texto)
+        return True
+    except ValueError:
+        return False
+
+
 def validar_url_web(url: str) -> tuple[bool, str, str]:
     """Valida http/https e bloqueia destinos locais/privados para evitar SSRF."""
     raw = (url or "").strip()
@@ -192,13 +204,20 @@ def extrair_texto_html(html: str, max_chars: int = 12000) -> dict[str, Any]:
                 obj = json.loads(dados) if isinstance(dados, str) else dados
                 texto = re.sub(r"\s+", " ", str(obj.get("text") or "")).strip()
                 if texto:
+                    links: list[tuple[str, str]] = []
+                    try:
+                        parser_links = _ExtratorTextoHTML()
+                        parser_links.feed(bruto)
+                        links = parser_links.links[:80]
+                    except Exception:
+                        links = []
                     return {
                         "texto": texto[:max_chars],
                         "titulo": str(obj.get("title") or ""),
                         "autor": str(obj.get("author") or ""),
                         "data": str(obj.get("date") or ""),
                         "site": str(obj.get("sitename") or ""),
-                        "links": [],
+                        "links": links,
                     }
         except Exception:
             pass
@@ -385,14 +404,8 @@ def extrair_trechos_relevantes(texto: str, termo: str, max_chars: int = 1800, ma
     return saida[:max_chars]
 
 
-def ler_pagina_web(url: str, max_chars: int = 12000) -> str:
-    ok, motivo, url_limpa = validar_url_web(url)
-    if not ok:
-        return f"ERRO DE SEGURANÇA: {motivo}"
-    chave = f"url:{url_limpa}:{max_chars}"
-    cached = _get_cache(chave)
-    if cached:
-        return cached
+def _baixar_html_validado(url_limpa: str) -> tuple[bool, str, str, str]:
+    """Baixa HTML de uma URL já validada, aplicando limites e checagem de redirect."""
     try:
         req = urllib.request.Request(
             url_limpa,
@@ -406,20 +419,38 @@ def ler_pagina_web(url: str, max_chars: int = 12000) -> str:
             final_url = resp.geturl()
             ok_final, motivo_final, _ = validar_url_web(final_url)
             if not ok_final:
-                return f"ERRO DE SEGURANÇA: redirecionamento bloqueado: {motivo_final}"
+                return False, "", "", f"ERRO DE SEGURANÇA: redirecionamento bloqueado: {motivo_final}"
             content_type = (resp.headers.get("Content-Type") or "").lower()
             if not any(t in content_type for t in ("text/html", "application/xhtml", "text/plain", "application/xml")):
-                return f"Conteúdo não textual não extraído: {content_type or 'tipo desconhecido'}"
+                return False, "", "", f"Conteúdo não textual não extraído: {content_type or 'tipo desconhecido'}"
             tamanho = int(resp.headers.get("Content-Length") or 0)
             if tamanho > _MAX_HTML_BYTES:
-                return "Página excede o limite de 2,5 MB para extração segura."
+                return False, "", "", "Página excede o limite de 2,5 MB para extração segura."
             chunks = []; total = 0
             while total < _MAX_HTML_BYTES:
                 chunk = resp.read(min(65536, _MAX_HTML_BYTES - total))
-                if not chunk: break
+                if not chunk:
+                    break
                 chunks.append(chunk); total += len(chunk)
             charset = resp.headers.get_content_charset() or "utf-8"
             html = b"".join(chunks).decode(charset, errors="ignore")
+        return True, final_url, html, ""
+    except Exception as exc:
+        return False, "", "", f"Erro ao acessar página '{url_limpa}': {exc}"
+
+
+def ler_pagina_web(url: str, max_chars: int = 12000) -> str:
+    ok, motivo, url_limpa = validar_url_web(url)
+    if not ok:
+        return f"ERRO DE SEGURANÇA: {motivo}"
+    chave = f"url:{url_limpa}:{max_chars}"
+    cached = _get_cache(chave)
+    if cached:
+        return cached
+    ok_html, final_url, html, erro = _baixar_html_validado(url_limpa)
+    if not ok_html:
+        return erro
+    try:
         dados = extrair_texto_html(html, max_chars=max_chars)
         if not dados["texto"]:
             return f"Página '{url_limpa}' acessada, mas sem texto legível."
@@ -432,6 +463,122 @@ def ler_pagina_web(url: str, max_chars: int = 12000) -> str:
         return saida
     except Exception as exc:
         return f"Erro ao acessar página '{url_limpa}': {exc}"
+
+
+def navegar_pagina_web(url: str, max_chars: int = 6000, max_links: int = 12) -> str:
+    """Abre uma página com validação SSRF e devolve texto principal e links navegáveis."""
+    ok, motivo, url_limpa = validar_url_web(url)
+    if not ok:
+        return f"ERRO DE SEGURANÇA: {motivo}"
+    limite_links = max(1, min(int(max_links), 30))
+    chave = f"nav:{url_limpa}:{max_chars}:{limite_links}"
+    cached = _get_cache(chave)
+    if cached:
+        return cached
+    ok_html, final_url, html, erro = _baixar_html_validado(url_limpa)
+    if not ok_html:
+        return erro
+    try:
+        dados = extrair_texto_html(html, max_chars=max_chars)
+        texto = _sanitizar_externo(str(dados.get("texto") or "")[:max_chars])
+        links_saida: list[tuple[str, str]] = []
+        vistos: set[str] = set()
+        for rotulo, href in dados.get("links", []) or []:
+            href_txt = str(href or "").strip()
+            if not href_txt or href_txt.startswith(("#", "javascript:", "mailto:", "tel:", "data:")):
+                continue
+            absoluto = urllib.parse.urljoin(final_url, href_txt)
+            partes = urllib.parse.urlsplit(absoluto)
+            if partes.scheme not in {"http", "https"} or not partes.hostname:
+                continue
+            host = partes.hostname.rstrip(".").lower()
+            if host in {"localhost", "localhost.localdomain"} or host.endswith(".localhost"):
+                continue
+            chave_link = absoluto.split("#", 1)[0].rstrip("/").lower()
+            if chave_link in vistos:
+                continue
+            vistos.add(chave_link)
+            rotulo_limpo = _sanitizar_externo(re.sub(r"\s+", " ", str(rotulo or "")).strip())[:120]
+            links_saida.append((rotulo_limpo or partes.hostname, absoluto))
+            if len(links_saida) >= limite_links:
+                break
+        partes_saida = [f"NAVEGAÇÃO WEB: {final_url}"]
+        meta = []
+        for k, label in (("titulo", "Título"), ("autor", "Autor"), ("data", "Data"), ("site", "Site")):
+            if dados.get(k):
+                meta.append(f"{label}: {_sanitizar_externo(str(dados[k]))[:180]}")
+        if meta:
+            partes_saida.append(" | ".join(meta))
+        if texto:
+            partes_saida.append("Texto principal:\n" + texto)
+        else:
+            partes_saida.append("A página foi acessada, mas não continha texto principal legível.")
+        if links_saida:
+            linhas_links = [f"- {rotulo} -> {link}" for rotulo, link in links_saida]
+            partes_saida.append("Links encontrados:\n" + "\n".join(linhas_links))
+        else:
+            partes_saida.append("Nenhum link interno relevante encontrado.")
+        saida = "\n\n".join(partes_saida)
+        _set_cache(chave, saida)
+        return saida
+    except Exception as exc:
+        return f"Erro ao navegar pela página '{url_limpa}': {exc}"
+
+
+def buscar_informacao(query: str, max_resultados: int = 5, aprofundar: bool = True) -> dict[str, Any]:
+    """Busca informações na web usando a camada segura (DDGS, cache e SSRF)."""
+    termo = str(query or "").strip()
+    if not termo:
+        return {
+            "ok": False, "consulta": "", "resultados": [], "fontes": [], "resumo": "",
+            "erro": "Consulta vazia.",
+        }
+    max_resultados = max(1, min(int(max_resultados), 10))
+    chave = f"info:{termo.lower()}:{max_resultados}:{int(bool(aprofundar))}"
+    cached = _get_cache(chave)
+    if cached is not None:
+        return {
+            **cached,
+            "resultados": [dict(r) for r in cached.get("resultados", [])],
+            "fontes": [dict(f) for f in cached.get("fontes", [])],
+        }
+    resultados = buscar_resultados_web(termo, max_resultados=max_resultados)
+    if not resultados:
+        saida = {
+            "ok": False, "consulta": termo, "resultados": [], "fontes": [],
+            "resumo": "", "erro": f"Nenhum resultado encontrado para '{termo}'.",
+        }
+        _set_cache(chave, saida)
+        return saida
+    if aprofundar:
+        resumo = pesquisar_e_aprofundar(termo)
+    else:
+        linhas = []
+        for i, r in enumerate(resultados, 1):
+            linhas.append(
+                f"{i}. {r.get('titulo', 'Sem título')}\n"
+                f"   {str(r.get('resumo', '')).strip()}\n"
+                f"   URL: {r.get('url', '')}"
+            )
+        resumo = "Resultados da Web:\n" + "\n".join(linhas)
+    fontes = [
+        {
+            "titulo": str(r.get("titulo") or _dominio_url(str(r.get("url") or ""))),
+            "url": str(r.get("url") or ""),
+            "dominio": _dominio_url(str(r.get("url") or "")),
+        }
+        for r in resultados
+    ]
+    saida = {
+        "ok": True,
+        "consulta": termo,
+        "resultados": [dict(r) for r in resultados],
+        "fontes": fontes,
+        "resumo": _sanitizar_externo(str(resumo or "")),
+        "erro": "",
+    }
+    _set_cache(chave, saida)
+    return {**saida, "resultados": [dict(r) for r in saida["resultados"]], "fontes": [dict(f) for f in saida["fontes"]]}
 
 
 def pesquisar_e_aprofundar(tema: str) -> str:
