@@ -62,6 +62,8 @@ class WakeWordListener:
             )
         except (TypeError, ValueError):
             self.strong_threshold = max(0.78, self.threshold + 0.18)
+        self.adjacent_threshold = max(0.22, self.threshold * 0.70)
+        self.adjacent_window_s = min(0.32, max(0.16, self.confirm_window_s * 0.35))
         self._last_wake_activation_mono = 0.0
         self.sample_rate = int(os.environ.get("ALFRED_WAKEWORD_SAMPLE_RATE", "16000"))
         self.blocksize = int(os.environ.get("ALFRED_WAKEWORD_BLOCKSIZE", "1280"))
@@ -178,6 +180,8 @@ class WakeWordListener:
             "min_hits": self.min_hits,
             "confirm_window_s": self.confirm_window_s,
             "strong_threshold": self.strong_threshold,
+            "adjacent_threshold": round(self.adjacent_threshold, 4),
+            "adjacent_window_s": round(self.adjacent_window_s, 4),
             "framework": self.framework,
             "ready": self.ready,
             "microphone_open": self.microphone_open,
@@ -261,11 +265,21 @@ class WakeWordListener:
         limite = agora - self.confirm_window_s
         while historico and historico[0][0] < limite:
             historico.popleft()
-        if score >= self.threshold:
-            historico.append((agora, float(score)))
+        score = float(score)
         if score >= self.strong_threshold:
+            historico.append((agora, score))
             return True
-        return len(historico) >= self.min_hits
+        if score < self.adjacent_threshold:
+            return len([s for _, s in historico if s >= self.threshold]) >= self.min_hits
+        historico.append((agora, score))
+        hits = sum(1 for _, s in historico if s >= self.threshold)
+        if hits >= self.min_hits:
+            return True
+        if len(historico) >= 2:
+            t_ant, s_ant = historico[-2]
+            if (agora - t_ant) <= self.adjacent_window_s and max(s_ant, score) >= self.threshold:
+                return True
+        return False
 
     def _processar_utterance_terminal(self, cycle: object, audio_pcm: bytes) -> bool:
         trigger = _modulo_trigger_terminal()

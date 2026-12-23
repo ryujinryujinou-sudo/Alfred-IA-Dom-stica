@@ -9,7 +9,7 @@ DEFAULTS = {
     "ALFRED_STT_LANGUAGE": "pt",
     "ALFRED_STT_BEAM_SIZE": "3",
     "ALFRED_STT_HOTWORDS": "Alfred,A.L.F.R.E.D.,abrir,pesquisar,estudar,e-mail,aplicativo,sistema,modo jogo",
-    "ALFRED_PIPER_MODEL": "dados/voz/pt_BR-faber-medium.onnx",
+    "ALFRED_PIPER_MODEL": "dados/voz/pt_BR-cadu-medium.onnx",
 }
 
 def main():

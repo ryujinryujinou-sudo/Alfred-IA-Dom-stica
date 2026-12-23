@@ -426,6 +426,47 @@ def test_ocr_extrai_e_limpa_linhas(monkeypatch, tmp_path):
     assert texto == "Linha um\nLinha dois"
 
 
+def test_ocr_descobre_tesseract_local_instalado_no_usuario(monkeypatch, tmp_path):
+    import tela_alfred as ta
+
+    wrapper = tmp_path / ".local" / "bin" / "tesseract"
+    wrapper.parent.mkdir(parents=True)
+    wrapper.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    wrapper.chmod(0o755)
+
+    class FakePyTesseract:
+        class pytesseract:
+            tesseract_cmd = ""
+
+    monkeypatch.setattr(ta, "pytesseract", FakePyTesseract)
+    monkeypatch.setattr(ta.shutil, "which", lambda _nome: None)
+    monkeypatch.setattr(ta.Path, "home", classmethod(lambda cls: tmp_path))
+    monkeypatch.delenv("ALFRED_TESSERACT_CMD", raising=False)
+    assert ta.ocr_disponivel() is True
+    assert FakePyTesseract.pytesseract.tesseract_cmd == str(wrapper)
+
+
+def test_ocr_real_le_texto_de_imagem_local(tmp_path):
+    import tela_alfred as ta
+    from PIL import Image, ImageDraw
+
+    if not ta.ocr_disponivel():
+        pytest.skip("Tesseract/pytesseract indisponível neste ambiente")
+    img_path = tmp_path / "ocr_teste.png"
+    try:
+        img = Image.new("RGB", (640, 180), "white")
+        ImageDraw.Draw(img).text((24, 60), "ALFRED OCR 2026 janela de teste", fill="black")
+        img.save(img_path)
+        texto = ta.extrair_texto_ocr(str(img_path))
+        assert "ALFRED" in texto.upper()
+        assert "OCR" in texto.upper()
+    finally:
+        try:
+            img_path.unlink()
+        except Exception:
+            pass
+
+
 def test_chrome_cdp_lista_abas_e_ignora_paginas_internas(monkeypatch):
     import tela_alfred as ta
 
@@ -606,6 +647,82 @@ def test_responder_sobre_tela_sem_acesso_responde_honesto(monkeypatch):
     })
     resp = ta.responder_sobre_tela("olha minha tela", origem="voice")
     assert "Não consegui acessar" in resp and "captura indisponível" in resp
+
+
+def test_analise_tela_sem_conteudo_legivel_nao_chama_llm(monkeypatch):
+    import tela_alfred as ta
+
+    class OllamaProibido:
+        @staticmethod
+        def chat(**kwargs):
+            raise AssertionError("não deveria chamar o LLM sem conteúdo legível")
+
+    monkeypatch.setattr(ta, "ollama", OllamaProibido())
+    ctx = {
+        "ok": True, "app": "Qoder", "titulo": "projeto",
+        "texto_pagina": "", "texto_ocr": "", "descricao_visual": "",
+        "resumo": "Janela ativa: projeto (aplicativo: Qoder).\n\nLimitação: sem OCR.",
+        "limitacao": "sem OCR",
+    }
+    monkeypatch.setattr(ta, "capturar_contexto_tela", lambda pergunta="", **k: ctx)
+    resp = ta.responder_sobre_tela("Olhe isso", origem="voice")
+    assert "projeto" in resp
+    assert "não consegui ler" in resp
+    assert "Qoder" in resp
+
+
+def test_sintese_tela_usa_cliente_ollama_com_timeout(monkeypatch):
+    import tela_alfred as ta
+
+    monkeypatch.setenv("ALFRED_SCREEN_LLM_TIMEOUT_S", "7.5")
+    capturado = {}
+
+    class FakeClient:
+        def __init__(self, timeout=None, **_kwargs):
+            capturado["timeout"] = timeout
+
+        def chat(self, **kwargs):
+            capturado["model"] = kwargs.get("model")
+            capturado["num_predict"] = kwargs["options"]["num_predict"]
+            return {"message": {"content": "Resposta sintetizada da página."}}
+
+    class FakeOllama:
+        Client = FakeClient
+
+    monkeypatch.setattr(ta, "ollama", FakeOllama())
+    ctx = {
+        "ok": True, "app": "Google Chrome", "titulo": "Fotossíntese",
+        "texto_pagina": "A fotossíntese ocorre nos cloroplastos.",
+        "texto_ocr": "", "descricao_visual": "",
+        "resumo": "Janela ativa: Fotossíntese.\n\nTexto visível da página:\nA fotossíntese ocorre nos cloroplastos.",
+        "limitacao": "",
+    }
+    resp = ta._sintetizar_resposta_tela("explique a página", ctx, para_voz=True)
+    assert resp == "Resposta sintetizada da página."
+    assert capturado["timeout"] == 7.5
+    assert capturado["num_predict"] == 200
+
+
+def test_extrair_texto_navegador_limita_abas_e_usa_prazo(monkeypatch):
+    import tela_alfred as ta
+
+    abas = [
+        {"id": str(i), "titulo": f"Aba {i}", "url": f"https://exemplo.org/{i}", "ws": f"ws://127.0.0.1:9222/devtools/page/{i}"}
+        for i in range(6)
+    ]
+    monkeypatch.setattr(ta, "listar_abas_chrome", lambda timeout=1.2: abas)
+    monkeypatch.setenv("ALFRED_SCREEN_CDP_MAX_TABS", "2")
+    monkeypatch.setenv("ALFRED_SCREEN_CDP_DEADLINE_S", "3")
+    vistas = []
+
+    def fake_ws(ws, expressao, timeout=2.5):
+        vistas.append((ws, timeout))
+        return None
+
+    monkeypatch.setattr(ta, "_ws_evaluate", fake_ws)
+    assert ta.extrair_texto_navegador("teste", "Aba") is None
+    assert len(vistas) == 2
+    assert all(0 < t <= 2.0 for _ws, t in vistas)
 
 
 # --------------------------------------------------------------------------- #

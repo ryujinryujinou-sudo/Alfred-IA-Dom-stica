@@ -12,11 +12,11 @@ from urllib.request import urlretrieve
 ROOT = Path(__file__).resolve().parent.parent
 VOICE_DIR = ROOT / "dados" / "voz"
 VOICE_DIR.mkdir(parents=True, exist_ok=True)
-VOICE = "pt_BR-faber-medium"
-BASE = "https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium"
+VOICE = "pt_BR-cadu-medium"
+BASE = "https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/cadu/medium"
 EXPECTED_MD5 = {
-    f"{VOICE}.onnx": "9bf6f0670e3651512a786434bd0a6efe",
-    f"{VOICE}.onnx.json": "ab7990a354da6eca95f2f259f8f6464a",
+    f"{VOICE}.onnx": "323b2ccfbe2d82de949cac94813855e7",
+    f"{VOICE}.onnx.json": "b07e0a48e257d9472623d7f204efdb87",
 }
 
 

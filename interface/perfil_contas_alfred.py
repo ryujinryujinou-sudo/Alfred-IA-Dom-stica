@@ -43,6 +43,7 @@ from sessao_desktop_alfred import (
     salvar_config,
     trocar_conta,
 )
+from termos_alfred import AVISO_LOCAL, VERSAO_TERMOS, documento
 
 
 def avatar_img_de_data_url(data_url: str, tamanho: int) -> ctk.CTkImage | None:
@@ -392,6 +393,70 @@ class OverlayLoginUI(ctk.CTkFrame):
             command=lambda: self._toggle_cadastro(False),
         ).grid(row=0, column=1, padx=(4, 0), sticky="ew")
 
+        self.frame_termos = ctk.CTkFrame(
+            self.scroll,
+            fg_color=CP_CARD,
+            corner_radius=0,
+            border_width=1,
+            border_color=CP_BORDER,
+        )
+        self.frame_termos.pack(fill="x", padx=18, pady=(2, 6))
+        self.var_termos = ctk.BooleanVar(master=self, value=False)
+        self.chk_termos = ctk.CTkCheckBox(
+            self.frame_termos,
+            text="Li e aceito os Termos de Uso e a Política de Privacidade.",
+            variable=self.var_termos,
+            font=fonte_mono(10),
+            text_color=CP_TEXT,
+            fg_color=CP_CRIMSON,
+            hover_color=CP_CRIMSON_HOVER,
+            border_color=CP_AQUA,
+            checkmark_color=CP_YELLOW,
+            corner_radius=0,
+            border_width=1,
+        )
+        self.chk_termos.pack(anchor="w", padx=10, pady=(8, 4))
+        botoes_termos = ctk.CTkFrame(self.frame_termos, fg_color="transparent")
+        botoes_termos.pack(fill="x", padx=10, pady=(0, 4))
+        self.btn_termos = ctk.CTkButton(
+            botoes_termos,
+            text="TERMOS DE USO",
+            height=26,
+            corner_radius=0,
+            fg_color=CP_PANEL,
+            hover_color=CP_CARD_HOVER,
+            border_width=1,
+            border_color=CP_AQUA,
+            text_color=CP_AQUA,
+            font=fonte_display(9),
+            command=lambda: self._abrir_documento("uso"),
+        )
+        self.btn_termos.pack(side="left", padx=(0, 4))
+        self.btn_privacidade = ctk.CTkButton(
+            botoes_termos,
+            text="POLÍTICA DE PRIVACIDADE",
+            height=26,
+            corner_radius=0,
+            fg_color=CP_PANEL,
+            hover_color=CP_CARD_HOVER,
+            border_width=1,
+            border_color=CP_AQUA,
+            text_color=CP_AQUA,
+            font=fonte_display(9),
+            command=lambda: self._abrir_documento("privacidade"),
+        )
+        self.btn_privacidade.pack(side="left")
+        self.lbl_termos_aviso = ctk.CTkLabel(
+            self.frame_termos,
+            text=f"{AVISO_LOCAL} Versão dos termos: {VERSAO_TERMOS}.",
+            font=fonte_mono(8),
+            text_color=CP_MUTED,
+            anchor="w",
+            justify="left",
+            wraplength=520,
+        )
+        self.lbl_termos_aviso.pack(fill="x", padx=10, pady=(0, 8))
+
         self.frame_outros = ctk.CTkFrame(self.scroll, fg_color="transparent")
         self.frame_outros.pack(fill="x", padx=18, pady=(6, 16))
 
@@ -623,16 +688,84 @@ class OverlayLoginUI(ctk.CTkFrame):
             return
         self.app._aplicar_sessao(resultado)
 
+    def _termos_aceitos(self) -> bool:
+        try:
+            return bool(self.var_termos.get())
+        except Exception:
+            return False
+
+    def _abrir_documento(self, tipo: str = "uso") -> None:
+        doc = documento(tipo)
+        titulo = doc["titulo"]
+        texto = doc["texto"]
+        try:
+            janela = ctk.CTkToplevel(self)
+            janela.title(f"ALFRED // {titulo}")
+            janela.geometry("720x640")
+            janela.configure(fg_color=CP_BLACK)
+            janela.grid_columnconfigure(0, weight=1)
+            janela.grid_rowconfigure(1, weight=1)
+            ctk.CTkLabel(
+                janela,
+                text=f"// {titulo.upper()} :: VERSÃO {VERSAO_TERMOS}",
+                font=fonte_display(14),
+                text_color=CP_YELLOW,
+                anchor="w",
+            ).grid(row=0, column=0, padx=14, pady=(12, 6), sticky="ew")
+            caixa = ctk.CTkTextbox(
+                janela,
+                wrap="word",
+                font=fonte_mono(11),
+                fg_color=CP_PANEL,
+                text_color=CP_TEXT,
+                border_width=1,
+                border_color=CP_BORDER,
+                corner_radius=0,
+            )
+            caixa.grid(row=1, column=0, padx=14, pady=(0, 8), sticky="nsew")
+            caixa.insert("1.0", texto)
+            caixa.configure(state="disabled")
+            ctk.CTkButton(
+                janela,
+                text="FECHAR",
+                height=32,
+                corner_radius=0,
+                fg_color=CP_CRIMSON,
+                hover_color=CP_CRIMSON_HOVER,
+                text_color=CP_YELLOW,
+                font=fonte_display(11),
+                command=janela.destroy,
+            ).grid(row=2, column=0, padx=14, pady=(0, 12), sticky="e")
+            try:
+                janela.transient(self.winfo_toplevel())
+                janela.lift()
+                janela.focus_force()
+            except Exception:
+                pass
+        except Exception:
+            messagebox.showinfo(titulo, texto)
+
     def _entrar(self) -> None:
         usuario = self.entry_usuario.get().strip()
         senha = self.entry_senha.get()
         if not usuario or not senha:
             self.lbl_login_status.configure(text="Informe usuário e senha.", text_color=CP_CRIMSON)
             return
+        if not self._termos_aceitos():
+            self.lbl_login_status.configure(
+                text="Marque o aceite dos Termos de Uso e da Política de Privacidade para continuar.",
+                text_color=CP_CRIMSON,
+            )
+            return
         self.btn_entrar.configure(state="disabled", text="VALIDANDO...")
         self.update_idletasks()
         try:
-            resultado = autenticar_e_entrar(usuario, senha)
+            resultado = autenticar_e_entrar(
+                usuario,
+                senha,
+                aceite_termos=True,
+                versao_termos=VERSAO_TERMOS,
+            )
         except Exception as exc:
             self.btn_entrar.configure(state="normal", text="ENTRAR >>")
             self.lbl_login_status.configure(text=str(exc), text_color=CP_CRIMSON)
@@ -653,8 +786,20 @@ class OverlayLoginUI(ctk.CTkFrame):
         if not usuario or not nome or not senha:
             self.lbl_cadastro_status.configure(text="Preencha usuário, nome de exibição e senha.", text_color=CP_CRIMSON)
             return
+        if not self._termos_aceitos():
+            self.lbl_cadastro_status.configure(
+                text="Marque o aceite dos Termos de Uso e da Política de Privacidade para criar a conta.",
+                text_color=CP_CRIMSON,
+            )
+            return
         try:
-            resultado = criar_conta_e_entrar(usuario, senha, nome)
+            resultado = criar_conta_e_entrar(
+                usuario,
+                senha,
+                nome,
+                aceite_termos=True,
+                versao_termos=VERSAO_TERMOS,
+            )
         except Exception as exc:
             self.lbl_cadastro_status.configure(text=str(exc), text_color=CP_CRIMSON)
             return

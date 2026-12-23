@@ -106,11 +106,14 @@ def _salvar(estado: dict[str, Any]) -> None:
     usuarios._escrever_json_privado(_arquivo(), estado)
 
 
-def _payload(usuario: dict[str, Any], sessao: str) -> dict[str, Any]:
-    return {
+def _payload(usuario: dict[str, Any], sessao: str, *, novo_usuario: bool = False) -> dict[str, Any]:
+    payload = {
         "session": str(sessao or ""),
         "usuario": usuarios.dados_publicos(usuario, proprio=True) or {},
     }
+    if novo_usuario:
+        payload["novo_usuario"] = True
+    return payload
 
 
 def _sincronizar_personalidade(usuario: dict[str, Any]) -> None:
@@ -190,10 +193,18 @@ def salvar_config(valores: dict[str, Any]) -> dict[str, Any]:
         return dict(config)
 
 
-def autenticar_e_entrar(username: str, senha: str) -> dict[str, Any]:
+def autenticar_e_entrar(
+    username: str,
+    senha: str,
+    *,
+    aceite_termos: bool = False,
+    versao_termos: str = "",
+) -> dict[str, Any]:
     usuario = usuarios.autenticar(username, senha)
     if not usuario:
         raise ValueError("Usuário ou senha inválidos.")
+    if aceite_termos:
+        usuario = usuarios.registrar_aceite_termos(str(usuario["id"]), versao_termos)
     with _LOCK:
         estado = _carregar()
         token = _criar_sessao_interna(estado, usuario)
@@ -209,6 +220,8 @@ def criar_conta_e_entrar(
     *,
     bio: str = "",
     avatar: str = "",
+    aceite_termos: bool = False,
+    versao_termos: str = "",
 ) -> dict[str, Any]:
     usuario = usuarios.criar_usuario(
         username,
@@ -216,13 +229,26 @@ def criar_conta_e_entrar(
         display_name,
         bio=bio,
         avatar=avatar,
+        aceite_termos=aceite_termos,
+        versao_termos=versao_termos,
     )
     with _LOCK:
         estado = _carregar()
         token = _criar_sessao_interna(estado, usuario)
         _salvar(estado)
     _sincronizar_personalidade(usuario)
-    return _payload(usuario, token)
+    return _payload(usuario, token, novo_usuario=True)
+
+
+def marcar_tour_concluido(user_id: str = "") -> dict[str, Any]:
+    uid = str(user_id or "")
+    if not uid:
+        ativo = sessao_ativa()
+        uid = str(((ativo or {}).get("usuario") or {}).get("id") or "")
+    if not uid:
+        raise ValueError("Nenhum usuário informado para concluir o tour.")
+    atualizado = usuarios.marcar_tour_concluido(uid)
+    return {"ok": True, "usuario": usuarios.dados_publicos(atualizado, proprio=True) or {}}
 
 
 def sessao_ativa() -> dict[str, Any] | None:

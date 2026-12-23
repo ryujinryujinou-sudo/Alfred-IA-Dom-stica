@@ -234,6 +234,19 @@ def test_listener_confirmacao_wake_exige_multiplos_frames(monkeypatch):
     assert listener._confirmar_wake(historico2, 0.60, 201.3) is True
     historico3 = deque()
     assert listener._confirmar_wake(historico3, 0.90, 300.0) is True
+    historico4 = deque()
+    assert listener._confirmar_wake(historico4, 0.60, 400.0) is False
+    assert listener._confirmar_wake(historico4, 0.38, 400.1) is True
+    historico5 = deque()
+    assert listener._confirmar_wake(historico5, 0.38, 500.0) is False
+    assert listener._confirmar_wake(historico5, 0.60, 500.1) is True
+    historico6 = deque()
+    assert listener._confirmar_wake(historico6, 0.60, 600.0) is False
+    assert listener._confirmar_wake(historico6, 0.20, 600.1) is False
+    assert listener._confirmar_wake(historico6, 0.10, 600.5) is False
+    historico7 = deque()
+    assert listener._confirmar_wake(historico7, 0.55, 700.0) is False
+    assert listener._confirmar_wake(historico7, 0.38, 700.8) is False
 
 
 def test_listener_rejeita_trigger_terminal_sem_confianca_e_aplica_cooldown(monkeypatch):

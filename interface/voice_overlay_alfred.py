@@ -2,8 +2,9 @@
 
 Janela sem moldura (overrideredirect) com recorte real de transparência via
 XShape (X11) e fallback para alfa caso a extensão não esteja disponível.
-O cartão (avatar em moldura carmesim com entalhes, selo, nome aqua) e o painel
-de telemetria são compostos em PIL; a região opaca define a máscara do shape.
+O cartão (avatar em moldura carmesim com entalhes, selo, nome aqua) e o bloco
+de status/waveform são compostos em PIL na resolução final de 360x248; a
+região opaca define a máscara do shape.
 """
 from __future__ import annotations
 
@@ -31,13 +32,27 @@ from tema_netrunner import (
     CP_MAROON,
     CP_MUTED,
     CP_SURFACE,
-    CP_TEXT,
     CP_YELLOW,
     PASTA_FONTES,
 )
 
-LARGURA = 792
-ALTURA = 544
+LARGURA = 360
+ALTURA = 248
+MARGEM_DIREITA = 22
+MARGEM_TOPO = 20
+
+_PAINEL = (145, 6, 354, 242)
+REG_ESTADO = (152, 14, 194, 54)
+REG_INFO = (152, 76, 194, 20)
+REG_BOTAO = (264, 216, 84, 20)
+_BARRA_YC = 168
+
+
+def _posicao_inicial(tela_w: int, tela_h: int, largura: int = LARGURA, altura: int = ALTURA) -> tuple[int, int]:
+    x0 = max(0, int(tela_w) - int(largura) - MARGEM_DIREITA)
+    y0 = max(0, min(MARGEM_TOPO, max(0, int(tela_h) - int(altura))))
+    return x0, y0
+
 
 ESTADOS = ("IDLE", "LISTENING", "PROCESSING", "THINKING", "SPEAKING")
 
@@ -64,12 +79,6 @@ DETALHE_ESTADO = {
     "THINKING": "roteador de capacidades // núcleo",
     "SPEAKING": "Piper TTS // pt-BR",
 }
-
-# regiões dinâmicas dentro do painel (origem x, origem y, largura, altura)
-REG_ESTADO = (315, 52, 450, 103)
-REG_INFO = (315, 155, 450, 31)
-REG_TRANSCRICAO = (315, 290, 450, 171)
-REG_BOTAO = (617, 477, 148, 40)
 
 
 # --------------------------------------------------------------------------- #
@@ -251,24 +260,20 @@ class VoiceOverlay:
         self._fala_total = 1
 
         self._pil = {
-            "cod": _fonte_pil("DepartureMono-Regular.otf", 9),
-            "cod_p": _fonte_pil("DepartureMono-Regular.otf", 7),
-            "top": _fonte_pil("FasterOne-Regular.ttf", 14),
-            "nome": _fonte_pil("FasterOne-Regular.ttf", 40),
-            "badge": _fonte_pil("FasterOne-Regular.ttf", 16),
-            "strip": _fonte_pil("FasterOne-Regular.ttf", 11),
-            "mini": _fonte_pil("DepartureMono-Regular.otf", 7),
-            "hdr": _fonte_pil("FasterOne-Regular.ttf", 13),
-            "tag": _fonte_pil("DepartureMono-Regular.otf", 8),
-            "grande": _fonte_pil("FasterOne-Regular.ttf", 25),
+            "cod": _fonte_pil("DepartureMono-Regular.otf", 6),
+            "cod_p": _fonte_pil("DepartureMono-Regular.otf", 5),
+            "top": _fonte_pil("FasterOne-Regular.ttf", 7),
+            "nome": _fonte_pil("FasterOne-Regular.ttf", 22),
+            "badge": _fonte_pil("FasterOne-Regular.ttf", 9),
+            "strip": _fonte_pil("FasterOne-Regular.ttf", 6),
+            "mini": _fonte_pil("DepartureMono-Regular.otf", 6),
+            "grande": _fonte_pil("FasterOne-Regular.ttf", 26),
             "grande_menor": _fonte_pil("FasterOne-Regular.ttf", 20),
-            "grande_mini": _fonte_pil("FasterOne-Regular.ttf", 15),
-            "chip": _fonte_pil("FasterOne-Regular.ttf", 12),
-            "detalhe": _fonte_pil("DepartureMono-Regular.otf", 10),
-            "timer": _fonte_pil("DepartureMono-Regular.otf", 16),
-            "link": _fonte_pil("DepartureMono-Regular.otf", 9),
-            "linha": _fonte_pil("DepartureMono-Regular.otf", 11),
-            "botao": _fonte_pil("FasterOne-Regular.ttf", 13),
+            "grande_mini": _fonte_pil("FasterOne-Regular.ttf", 16),
+            "grande_micro": _fonte_pil("FasterOne-Regular.ttf", 13),
+            "detalhe": _fonte_pil("DepartureMono-Regular.otf", 9),
+            "timer": _fonte_pil("DepartureMono-Regular.otf", 8),
+            "link": _fonte_pil("DepartureMono-Regular.otf", 6),
         }
 
         self.janela = tk.Toplevel(master)
@@ -280,8 +285,12 @@ class VoiceOverlay:
             self.janela.attributes("-topmost", True)
         except Exception:
             pass
-        x0 = max(0, (self.janela.winfo_screenwidth() - self._largura) // 2)
-        y0 = max(0, (self.janela.winfo_screenheight() - self._altura) // 2 - 30)
+        x0, y0 = _posicao_inicial(
+            self.janela.winfo_screenwidth(),
+            self.janela.winfo_screenheight(),
+            self._largura,
+            self._altura,
+        )
         self.janela.geometry(f"{self._largura}x{self._altura}+{x0}+{y0}")
 
         self.canvas = tk.Canvas(
@@ -294,7 +303,7 @@ class VoiceOverlay:
         )
         self.canvas.pack(fill="both", expand=True)
 
-        # --- camada estática PIL (cartão + painel) -------------------------- #
+        # --- camada estática PIL (cartão + painel de status) ---------------- #
         self._estatico = self._renderizar_estatico(avatar_img)
         try:
             from voz_sprites_alfred import carregar_sprites
@@ -310,7 +319,6 @@ class VoiceOverlay:
         self._montar_dinamicos()
         self._redesenhar_estado()
         self._redesenhar_info()
-        self._redesenhar_transcricao()
         self._redesenhar_botao()
 
         self.janela.bind("<Escape>", lambda _e: self.on_close())
@@ -346,32 +354,32 @@ class VoiceOverlay:
             pass
 
     def _renderizar_estatico(self, avatar_img: Image.Image) -> Image.Image:
-        W, H = self._largura, self._altura
+        W, H = LARGURA, ALTURA
         img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         d = ImageDraw.Draw(img)
         fp = self._pil
 
         # ---------------- bloco de códigos + CONNECTION SECURED ---------- #
-        d.text((18, 13), "4848181", font=fp["cod"], fill=_rgba(CP_CRIMSON))
-        d.text((86, 8), "CONNECTION SECURED", font=fp["top"], fill=_rgba(CP_CRIMSON))
-        d.text((18, 31), "4150135", font=fp["cod_p"], fill=_rgba(CP_MUTED))
-        d.text((18, 41), "0021334", font=fp["cod_p"], fill=_rgba(CP_MUTED))
-        d.text((18, 52), "3381213", font=fp["cod_p"], fill=_rgba(CP_MUTED))
+        d.text((5, 9), "4848181", font=fp["cod"], fill=_rgba(CP_CRIMSON))
+        d.text((39, 6), "CONNECTION SECURED", font=fp["top"], fill=_rgba(CP_CRIMSON))
+        d.text((5, 17), "4150135", font=fp["cod_p"], fill=_rgba(CP_MUTED))
+        d.text((5, 23), "0021334", font=fp["cod_p"], fill=_rgba(CP_MUTED))
+        d.text((5, 29), "3381213", font=fp["cod_p"], fill=_rgba(CP_MUTED))
 
         # ---------------- selo circular ------------------------------------ #
-        cx, cy, r = 41, 108, 19
+        cx, cy, r = 17, 56, 10
         d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=_rgba(CP_CRIMSON), width=2)
-        d.ellipse((cx - r + 5, cy - r + 5, cx + r - 5, cy + r - 5), outline=_rgba(CP_MAROON), width=1)
-        d.text((cx - 7, cy - 12), "A", font=fp["badge"], fill=_rgba(CP_CRIMSON))
+        d.ellipse((cx - r + 3, cy - r + 3, cx + r - 3, cy + r - 3), outline=_rgba(CP_MAROON), width=1)
+        d.text((cx, cy), "A", font=fp["badge"], fill=_rgba(CP_CRIMSON), anchor="mm")
 
         # ---------------- nome grande aqua --------------------------------- #
-        d.text((68, 83), "ALFRED", font=fp["nome"], fill=_rgba(CP_AQUA))
-        d.text((70, 133), "NP-001 // BUTLER-CLASS IA", font=fp["mini"], fill=_rgba(CP_MUTED))
+        d.text((35, 38), "ALFRED", font=fp["nome"], fill=_rgba(CP_AQUA))
+        d.text((33, 63), "NP-001 // BUTLER-CLASS IA", font=fp["mini"], fill=_rgba(CP_MUTED))
 
         # ---------------- retrato em moldura carmesim com entalhes --------- #
-        ox0, oy0, ox1, oy1 = 18, 153, 284, 419
-        recuo = 22
-        enc = 7
+        ox0, oy0, ox1, oy1 = 5, 79, 138, 212
+        recuo = 11
+        enc = 4
         externo = [
             (ox0 + recuo, oy0),
             (ox1, oy0),
@@ -404,7 +412,7 @@ class VoiceOverlay:
         conteudo = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         dc = ImageDraw.Draw(conteudo)
         dc.rectangle((ix0, iy0, ix1, iy1), fill=(10, 1, 5, 255))
-        passo = 13
+        passo = 7
         for off in range(-(iy1 - iy0), ix1 - ix0 + (iy1 - iy0), passo):
             p1 = (ix0 + off, iy0)
             p2 = (ix0 + off + (iy1 - iy0), iy1)
@@ -412,7 +420,6 @@ class VoiceOverlay:
         dc.rectangle((ix0 + 3, iy0 + 3, ix1 - 3, iy1 - 3), outline=_rgba(CP_MAROON), width=1)
 
         alvo = ix1 - ix0
-        self._reg_avatar = (ix0, iy0, alvo, alvo)
         av = avatar_img.convert("RGBA")
         if av.size != (alvo, alvo):
             av = av.resize((alvo, alvo), Image.LANCZOS)
@@ -420,7 +427,7 @@ class VoiceOverlay:
 
         scan = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         ds = ImageDraw.Draw(scan)
-        for yy in range(iy0, iy1, 3):
+        for yy in range(iy0, iy1, 2):
             ds.line([(ix0, yy), (ix1, yy)], fill=(0, 0, 0, 48))
         conteudo = Image.alpha_composite(conteudo, scan)
 
@@ -434,18 +441,18 @@ class VoiceOverlay:
         d = ImageDraw.Draw(img)
 
         # ---------------- faixa inferior aqua ------------------------------ #
-        sy0 = 436
-        d.rectangle((18, sy0, 227, sy0 + 25), fill=(5, 20, 17, 255), outline=_rgba(CP_AQUA), width=1)
-        d.line([(29, sy0 + 7), (36, sy0 + 13), (29, sy0 + 18)], fill=_rgba(CP_AQUA), width=2)
-        d.line([(38, sy0 + 7), (45, sy0 + 13), (38, sy0 + 18)], fill=_rgba(CP_AQUA), width=2)
-        d.text((54, sy0 + 5), "CONNECTION SECURED", font=fp["strip"], fill=_rgba(CP_AQUA))
-        d.text((18, sy0 + 34), "LINK ESTAVEL // BAIXA LATENCIA", font=fp["mini"], fill=_rgba(CP_MUTED))
+        sy0 = 220
+        d.rectangle((5, sy0, 110, sy0 + 13), fill=(5, 20, 17, 255), outline=_rgba(CP_AQUA), width=1)
+        d.line([(9, sy0 + 3), (13, sy0 + 6), (9, sy0 + 10)], fill=_rgba(CP_AQUA), width=1)
+        d.line([(15, sy0 + 3), (19, sy0 + 6), (15, sy0 + 10)], fill=_rgba(CP_AQUA), width=1)
+        d.text((23, sy0 + 3), "CONNECTION SECURED", font=fp["strip"], fill=_rgba(CP_AQUA))
+        d.text((5, sy0 + 17), "LINK ESTAVEL // BAIXA LATENCIA", font=fp["mini"], fill=_rgba(CP_MUTED))
 
-        # ---------------- painel direito (NETWATCH box) -------------------- #
-        px0, py0, px1, py1 = 306, 13, 774, 531
+        # ---------------- painel direito (status + waveform) --------------- #
+        px0, py0, px1, py1 = _PAINEL
         d.rectangle((px0, py0, px1, py1), fill=_rgba(CP_SURFACE))
         d.rectangle((px0, py0, px1, py1), outline=_rgba(CP_CRIMSON), width=2)
-        cl = 13
+        cl = 10
         cor_canto = _rgba(CP_YELLOW)
         for (bx, by, dx, dy) in (
             (px0, py0, 1, 1),
@@ -455,18 +462,7 @@ class VoiceOverlay:
         ):
             d.line([(bx, by + dy * cl), (bx, by), (bx + dx * cl, by)], fill=cor_canto, width=2)
 
-        d.text((px0 + 14, py0 + 9), "// VOICE LINK :: CANAL NEURAL DIRETO", font=fp["hdr"], fill=_rgba(CP_YELLOW))
-        tag = "[ NETRUNNER // SECURE ]"
-        larg_tag = d.textlength(tag, font=fp["tag"])
-        d.text((px1 - 13 - larg_tag, py0 + 13), tag, font=fp["tag"], fill=_rgba(CP_AQUA))
-        d.line([(px0 + 13, py0 + 36), (px1 - 13, py0 + 36)], fill=_rgba(CP_CRIMSON), width=1)
-
-        d.line([(px0 + 13, py0 + 250), (px1 - 13, py0 + 250)], fill=_rgba(CP_CRIMSON), width=1)
-        d.text((px0 + 14, py0 + 257), "// TRANSCRICAO DO CANAL", font=fp["hdr"], fill=_rgba(CP_AQUA))
-
-        d.line([(px0 + 13, py0 + 463), (px1 - 13, py0 + 463)], fill=_rgba(CP_MAROON), width=1)
-        d.text((px0 + 14, py0 + 475), "[ ESC ] ENCERRAR   //   ARRASTE PARA MOVER", font=fp["mini"], fill=_rgba(CP_MUTED))
-
+        self._reg_avatar = (ix0, iy0, alvo, alvo)
         return img
 
     # ------------------------------------------------------------------ #
@@ -475,38 +471,33 @@ class VoiceOverlay:
         # retrato dinâmico: fica oculto em repouso (usa o avatar estático da base)
         ax, ay, _aw, _ah = self._reg_avatar
         self._item_avatar = c.create_image(ax, ay, anchor="nw", state="hidden")
-        # imagens dinâmicas (estado, info, transcrição, botão)
+        # imagens dinâmicas (estado + linha de timer/subsistemas)
         self._itens_img: dict[str, int] = {}
-        for chave, (rx, ry, rw, rh) in (
+        for chave, (rx, ry, _rw, _rh) in (
             ("estado", REG_ESTADO),
             ("info", REG_INFO),
-            ("transcricao", REG_TRANSCRICAO),
             ("botao", REG_BOTAO),
         ):
             item = c.create_image(rx, ry, anchor="nw")
-            c.tag_bind(item, "<Button-1>", lambda _e: self._click_item())
             self._itens_img[chave] = item
-
-        # botão fecha (hover/clique)
         c.tag_bind("btn_close", "<Button-1>", lambda _e: self.on_close())
         c.tag_bind("btn_close", "<Enter>", self._hover_entrar)
         c.tag_bind("btn_close", "<Leave>", self._hover_sair)
 
-        # barras do waveform
-        self._n_barras = 40
-        self._bar_w = 6
-        self._bar_gap = 4
-        self._bar_x0 = REG_ESTADO[0] + 5
-        self._bar_yc = 222
+        # barras do waveform preenchendo o rodapé do painel
+        self._n_barras = 36
+        self._bar_w = 3
+        self._bar_gap = 2
+        largura_barras = self._n_barras * self._bar_w + (self._n_barras - 1) * self._bar_gap
+        self._bar_x0 = REG_INFO[0] + max(0, (REG_INFO[2] - largura_barras) // 2)
+        self._bar_yc = _BARRA_YC
+        self._onda_escala = 1.4
         self._barras: list[int] = []
         for i in range(self._n_barras):
             bx = self._bar_x0 + i * (self._bar_w + self._bar_gap)
             self._barras.append(
                 c.create_rectangle(bx, self._bar_yc - 2, bx + self._bar_w, self._bar_yc + 2, fill=CP_MAROON, width=0)
             )
-
-    def _click_item(self):
-        pass
 
     def _hover_entrar(self, _e=None):
         self._hover_botao = True
@@ -515,6 +506,25 @@ class VoiceOverlay:
     def _hover_sair(self, _e=None):
         self._hover_botao = False
         self._redesenhar_botao()
+
+    def _no_botao(self, x: int, y: int) -> bool:
+        bx, by, bw, bh = REG_BOTAO
+        return bx <= x < bx + bw and by <= y < by + bh
+
+    def _redesenhar_botao(self):
+        rw, rh = REG_BOTAO[2], REG_BOTAO[3]
+        img = Image.new("RGB", (rw, rh), _rgb(CP_SURFACE))
+        d = ImageDraw.Draw(img)
+        fill = CP_CRIMSON_HOVER if self._hover_botao else CP_CRIMSON
+        d.rectangle((1, 1, rw - 2, rh - 2), fill=_rgb(fill), outline=_rgb(CP_YELLOW), width=1)
+        texto = "X  ENCERRAR"
+        fonte = self._pil["link"]
+        lt = d.textlength(texto, font=fonte)
+        tb = d.textbbox((0, 0), texto, font=fonte)
+        th = tb[3] - tb[1]
+        d.text(((rw - lt) / 2, (rh - th) / 2 - tb[1]), texto, font=fonte, fill=_rgb(CP_YELLOW))
+        self.canvas.itemconfigure(self._itens_img["botao"], tags=("btn_close",))
+        self._definir_imagem("botao", img)
 
     def _definir_imagem(self, chave: str, img_rgb: Image.Image):
         photo = ImageTk.PhotoImage(img_rgb, master=self.janela)
@@ -601,130 +611,52 @@ class VoiceOverlay:
 
     # ------------------------------------------------------------------ #
     def _redesenhar_estado(self):
-        rx, ry, rw, rh = REG_ESTADO
+        _rx, _ry, rw, rh = REG_ESTADO
         img = Image.new("RGB", (rw, rh), _rgb(CP_SURFACE))
         d = ImageDraw.Draw(img)
         fp = self._pil
         cor = COR_ESTADO.get(self._estado, CP_MUTED)
 
-        # chips
-        cw, ch, gap = 83, 20, 4
-        x = 3
-        y = 3
-        for nome in ESTADOS:
-            ativo = nome == self._estado
-            if ativo:
-                d.rectangle((x, y, x + cw, y + ch), fill=_rgba(cor), outline=_rgba(cor))
-                cor_txt = _rgba(CP_YELLOW if cor == CP_CRIMSON else CP_BLACK)
-            else:
-                d.rectangle((x, y, x + cw, y + ch), fill=_rgb(CP_SURFACE), outline=_rgba(CP_MAROON))
-                cor_txt = _rgba(CP_MUTED)
-            lt = d.textlength(nome, font=fp["chip"])
-            d.text((x + (cw - lt) / 2, y + 3), nome, font=fp["chip"], fill=cor_txt)
-            x += cw + gap
-
         texto_estado, fonte_estado = _ajustar_texto_pil(
             d,
             self._texto_estado,
-            rw - 12,
-            [fp["grande"], fp["grande_menor"], fp["grande_mini"]],
+            rw - 4,
+            [fp["grande"], fp["grande_menor"], fp["grande_mini"], fp["grande_micro"]],
         )
-        tamanho_fonte = int(getattr(fonte_estado, "size", 25))
-        y_estado = 31 + max(0, (25 - tamanho_fonte) // 3)
-        d.text((6, y_estado), texto_estado, font=fonte_estado, fill=_rgba(cor))
+        tamanho_fonte = int(getattr(fonte_estado, "size", 26))
+        y_estado = max(0, (26 - tamanho_fonte) // 2)
+        d.text((2, y_estado), texto_estado, font=fonte_estado, fill=_rgba(cor))
         detalhe_txt, fonte_detalhe = _ajustar_texto_pil(
             d,
             self._detalhe_estado,
-            rw - 16,
-            [fp["detalhe"], fp["cod"]],
+            rw - 4,
+            [fp["detalhe"], fp["link"]],
         )
-        d.text((8, 71), detalhe_txt, font=fonte_detalhe, fill=_rgba(CP_MUTED))
+        d.text((2, 35), detalhe_txt, font=fonte_detalhe, fill=_rgba(CP_MUTED))
         self._definir_imagem("estado", img)
 
     def _redesenhar_info(self):
-        rx, ry, rw, rh = REG_INFO
+        _rx, _ry, rw, rh = REG_INFO
         img = Image.new("RGB", (rw, rh), _rgb(CP_SURFACE))
         d = ImageDraw.Draw(img)
         fp = self._pil
         decorrido = max(0, int(time.monotonic() - self._inicio))
         mm, ss = divmod(decorrido, 60)
-        d.text((6, 5), f"[ {mm:02d}:{ss:02d} ]", font=fp["timer"], fill=_rgba(CP_AQUA))
+        d.text((0, 4), f"[ {mm:02d}:{ss:02d} ]", font=fp["timer"], fill=_rgba(CP_AQUA))
         chips = [
             ("MIC", bool(self._status.get("microfone"))),
             ("VAD", bool(self._status.get("vad"))),
             ("STT", bool(self._status.get("stt"))),
             ("TTS", bool(self._status.get("tts"))),
         ]
-        x = rw - 4
+        x = rw - 2
         for rotulo, pronto in reversed(chips):
             texto = f"[{rotulo}::{'ON' if pronto else 'OFF'}]"
             lt = d.textlength(texto, font=fp["link"])
             x -= lt
-            d.text((x, 9), texto, font=fp["link"], fill=_rgba(CP_AQUA if pronto else CP_CRIMSON))
-            x -= 12
+            d.text((x, 6), texto, font=fp["link"], fill=_rgba(CP_AQUA if pronto else CP_CRIMSON))
+            x -= 2
         self._definir_imagem("info", img)
-
-    def _redesenhar_transcricao(self):
-        _, _, rw, rh = REG_TRANSCRICAO
-        img = Image.new("RGB", (rw, rh), _rgb(CP_SURFACE))
-        d = ImageDraw.Draw(img)
-        fp = self._pil
-        x_label = 8
-        x_corpo = x_label + 76
-        larg_corpo = rw - x_corpo - 6
-        altura_linha = 17
-        linhas: list[tuple[str, str, str, bool]] = []
-        for origem, texto in self._transcricoes:
-            corpo = " ".join(str(texto).split())
-            if len(corpo) > 260:
-                corpo = corpo[:257] + "..."
-            quebradas = self._quebrar(corpo, larg_corpo, fp["linha"])
-            for idx, ln in enumerate(quebradas):
-                linhas.append((ln, origem, origem, idx == 0))
-        max_linhas = 9
-        if len(linhas) > max_linhas:
-            linhas = linhas[-max_linhas:]
-        y = 5
-        for texto_linha, _x, origem, primeira in linhas:
-            if primeira:
-                cor_origem = CP_AQUA if origem == "VOCÊ" else CP_YELLOW
-                d.text((x_label, y), f"{origem} >", font=fp["linha"], fill=_rgba(cor_origem))
-            d.text((x_corpo, y), texto_linha, font=fp["linha"], fill=_rgba(CP_TEXT))
-            y += altura_linha
-        self._definir_imagem("transcricao", img)
-
-    @staticmethod
-    def _quebrar(texto: str, largura: int, fonte) -> list[str]:
-        palavras = texto.split()
-        if not palavras:
-            return [""]
-        linhas: list[str] = []
-        atual = ""
-        for p in palavras:
-            teste = f"{atual} {p}".strip()
-            if not atual or fonte.getlength(teste) <= largura:
-                atual = teste
-            else:
-                linhas.append(atual)
-                atual = p
-        if atual:
-            linhas.append(atual)
-        return linhas
-
-    def _redesenhar_botao(self):
-        rw, rh = REG_BOTAO[2], REG_BOTAO[3]
-        img = Image.new("RGB", (rw, rh), _rgb(CP_SURFACE))
-        d = ImageDraw.Draw(img)
-        fp = self._pil
-        bx0, by0, bx1, by1 = 2, 2, rw - 2, rh - 2
-        fill = _rgba(CP_CRIMSON_HOVER if self._hover_botao else CP_CRIMSON)
-        d.rectangle((bx0, by0, bx1, by1), fill=fill, outline=_rgba(CP_YELLOW), width=2)
-        texto = "X  ENCERRAR"
-        lt = d.textlength(texto, font=fp["botao"])
-        d.text(((rw - lt) / 2, 9), texto, font=fp["botao"], fill=_rgba(CP_YELLOW))
-        # marca a área inteira do botão com a tag de clique
-        self.canvas.itemconfigure(self._itens_img["botao"], tags=("btn_close",))
-        self._definir_imagem("botao", img)
 
     # ------------------------------------------------------------------ #
     def _animar(self):
@@ -756,6 +688,7 @@ class VoiceOverlay:
                 else:
                     osc = abs(math.sin(t * 0.5 + i * 0.9)) * 0.75 + abs(math.sin(t * 0.23 - i * 0.4)) * 0.25
                     h = 5.4 + 30.6 * osc * env
+                h = max(1.0, float(h) * self._onda_escala)
                 bx = self._bar_x0 + i * (self._bar_w + self._bar_gap)
                 c.coords(item, bx, self._bar_yc - h, bx + self._bar_w, self._bar_yc + h)
 
@@ -806,22 +739,12 @@ class VoiceOverlay:
             pass
 
     def append(self, origem: str, texto: str):
-        def _ui():
-            try:
-                if self._fechado:
-                    return
-                self._transcricoes.append((origem, texto))
-                self._redesenhar_transcricao()
-            except Exception:
-                pass
-
-        try:
-            self.master.after(0, _ui)
-        except Exception:
-            pass
+        self._transcricoes.append((str(origem), str(texto)))
 
     # ------------------------------------------------------------------ #
     def _drag_inicio(self, evento):
+        if self._no_botao(evento.x, evento.y):
+            return
         try:
             self.janela.focus_force()
         except Exception:

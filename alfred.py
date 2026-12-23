@@ -27,6 +27,7 @@ from ferramentas_alfred import (
     registrar_log,
 )
 from personalidade import (
+    definir_usuario_ativo,
     registrar_interacao_personalidade,
     obter_prompt_personalidade,
 )
@@ -172,6 +173,43 @@ def _registrar_resposta_direta(usuario: str, resposta: str) -> None:
             pass
     except Exception:
         pass
+
+
+def _executar_com_timeout(nome: str, funcao, timeout_segundos: float, cancelar=None):
+    resultado: dict[str, object] = {}
+    concluido = threading.Event()
+    cancelado = threading.Event()
+
+    def _cancelamento() -> bool:
+        if cancelado.is_set():
+            return True
+        if callable(cancelar):
+            try:
+                return bool(cancelar())
+            except Exception:
+                return False
+        return False
+
+    def _runner():
+        try:
+            resultado["valor"] = funcao(_cancelamento)
+        except BaseException as exc:
+            resultado["erro"] = exc
+        finally:
+            concluido.set()
+
+    thread = threading.Thread(
+        target=_runner,
+        daemon=True,
+        name=f"AlfredVozTimeout-{nome}",
+    )
+    thread.start()
+    if not concluido.wait(max(0.1, float(timeout_segundos))):
+        cancelado.set()
+        raise TimeoutError(f"{nome} excedeu {timeout_segundos:.1f}s")
+    if "erro" in resultado:
+        raise resultado["erro"]
+    return resultado.get("valor")
 
 
 def responder_alfred(mensagem: str, timeout_segundos: float = 90.0, origem: str = "gui",
@@ -390,7 +428,9 @@ class AlfredApp(ctk.CTk):
 
         self.usuario_atual: dict | None = None
         self.sessao_atual = ""
+        definir_usuario_ativo(None)
         self._login_overlay = None
+        self._tour_overlay = None
         self._servicos_iniciados = False
         self._auto_voice_pending = False
         self.notificar_pc_ao_terminar = True
@@ -649,6 +689,8 @@ class AlfredApp(ctk.CTk):
 
     def _encerrar_aplicacao(self):
         """Encerra serviços do runtime antes de destruir a UI."""
+        definir_usuario_ativo(None)
+        self._fechar_tour()
         self._cancelar_timer_estudo()
         self._encerrar_voice_call()
         try:
@@ -865,6 +907,7 @@ class AlfredApp(ctk.CTk):
             pass
         self.usuario_atual = usuario
         self.sessao_atual = str((resultado or {}).get("session") or "")
+        definir_usuario_ativo(str(usuario.get("id") or ""))
         try:
             from personalidade import sincronizar_perfil_usuario
             sincronizar_perfil_usuario(str(usuario.get("id")), str(usuario.get("display_name") or ""))
@@ -873,6 +916,13 @@ class AlfredApp(ctk.CTk):
         self._atualizar_card_usuario()
         self._reiniciar_chat_usuario()
         self._fechar_login_overlay()
+        try:
+            if usuario.get("is_admin") or usuario.get("tour_concluido") is not False:
+                self._fechar_tour()
+            else:
+                self._mostrar_tour_boas_vindas()
+        except Exception:
+            pass
         try:
             tela_perfil = self.telas.get("perfil")
             if tela_perfil is not None and hasattr(tela_perfil, "atualizar"):
@@ -975,6 +1025,74 @@ class AlfredApp(ctk.CTk):
         except Exception:
             pass
 
+    def _mostrar_tour_boas_vindas(self):
+        usuario = getattr(self, "usuario_atual", None) or {}
+        if not usuario.get("id") or usuario.get("is_admin"):
+            return
+        if usuario.get("tour_concluido") is not False:
+            return
+        if getattr(self, "_tour_overlay", None) is not None:
+            try:
+                self._tour_overlay.lift()
+            except Exception:
+                pass
+            return
+        try:
+            from tour_alfred import TourAlfredUI
+
+            self._fechar_login_overlay()
+            self._tour_overlay = TourAlfredUI(
+                self,
+                self,
+                on_finish=lambda pulado=False: self._concluir_tour(pulado),
+            )
+            self._tour_overlay.place(relx=0, rely=0, relwidth=1, relheight=1)
+            self._tour_overlay.lift()
+        except Exception as exc:
+            registrar_log(f"Falha ao abrir tour de boas-vindas: {exc}", "WARN")
+            self._tour_overlay = None
+
+    def _fechar_tour(self):
+        overlay = getattr(self, "_tour_overlay", None)
+        self._tour_overlay = None
+        if overlay is not None:
+            try:
+                overlay.destroy()
+            except Exception:
+                pass
+
+    def _concluir_tour(self, pulado: bool = False):
+        overlay = getattr(self, "_tour_overlay", None)
+        self._tour_overlay = None
+        if overlay is not None:
+            try:
+                overlay.destroy()
+            except Exception:
+                pass
+        usuario = getattr(self, "usuario_atual", None) or {}
+        uid = str(usuario.get("id") or "")
+        if uid:
+            user = dict(usuario)
+            user["tour_concluido"] = True
+            self.usuario_atual = user
+            try:
+                sessao_desktop.marcar_tour_concluido(uid)
+            except Exception as exc:
+                registrar_log(f"Falha ao salvar conclusão do tour: {exc}", "WARN")
+            try:
+                registrar_log(
+                    f"Tour de boas-vindas {'pulado' if pulado else 'concluído'} para {user.get('display_name')}",
+                    "INFO",
+                )
+            except Exception:
+                pass
+        try:
+            tela_perfil = self.telas.get("perfil")
+            if tela_perfil is not None and hasattr(tela_perfil, "atualizar"):
+                tela_perfil.atualizar()
+        except Exception:
+            pass
+
     def _mostrar_login(
         self,
         *,
@@ -985,6 +1103,7 @@ class AlfredApp(ctk.CTk):
     ):
         from perfil_contas_alfred import OverlayLoginUI
 
+        self._fechar_tour()
         self._fechar_login_overlay()
         self._login_overlay = OverlayLoginUI(
             self,
@@ -1081,6 +1200,7 @@ class AlfredApp(ctk.CTk):
             registrar_log(f"Falha ao sair da conta desktop: {exc}", "WARN")
         self.usuario_atual = None
         self.sessao_atual = ""
+        definir_usuario_ativo(None)
         self._atualizar_card_usuario()
         self._reiniciar_chat_usuario()
         self._mostrar_login(
@@ -1096,6 +1216,7 @@ class AlfredApp(ctk.CTk):
             pass
         self.usuario_atual = None
         self.sessao_atual = ""
+        definir_usuario_ativo(None)
         self._atualizar_card_usuario()
         self._reiniciar_chat_usuario()
         self._mostrar_login(
@@ -1872,7 +1993,7 @@ class AlfredApp(ctk.CTk):
             except Exception:
                 executor = None
         sessao_voz = None
-        usar_barge_in = os.environ.get("ALFRED_BARGE_IN", "1") != "0" and callable(getattr(engine, "parar_reproducao", None))
+        usar_barge_in = os.environ.get("ALFRED_BARGE_IN", "0") == "1" and callable(getattr(engine, "parar_reproducao", None))
         if usar_barge_in:
             try:
                 from voice_session import VoiceSession
@@ -2104,6 +2225,7 @@ class AlfredApp(ctk.CTk):
                         inicio_silencio_ms=max(320, min(end_silence_ms, 2000)),
                         sample_rate=16000,
                         min_fala_ms=max(80, min(min_speech_ms, 1000)),
+                        parar=stop.is_set if stop is not None else None,
                     )
                     if stop.is_set():
                         break
@@ -2112,7 +2234,27 @@ class AlfredApp(ctk.CTk):
 
                     self._set_voice_status("TRANSCRIBINDO...", CP_CYAN)
                     t0_stt = time.perf_counter()
-                    stt = engine.transcrever_audio(audio_in, suffix=".wav")
+                    timeout_stt = max(0.1, float(os.environ.get("ALFRED_VOICE_STT_TIMEOUT_S", "45")))
+                    try:
+                        stt = _executar_com_timeout(
+                            "stt",
+                            lambda _cancelar: engine.transcrever_audio(audio_in, suffix=".wav"),
+                            timeout_stt,
+                            cancelar=stop.is_set if stop is not None else None,
+                        )
+                    except TimeoutError:
+                        self._registrar_metrica_voz(
+                            "voice_stt",
+                            time.perf_counter() - t0_stt,
+                            False,
+                            erro="timeout",
+                        )
+                        try:
+                            engine._stt = None
+                        except Exception:
+                            pass
+                        self._set_voice_status("NÃO ENTENDI // TENTE NOVAMENTE", CP_YELLOW)
+                        continue
                     t0_turno = time.monotonic()
                     texto = str(stt.get("texto") or "").strip()
                     if texto:
@@ -2144,7 +2286,7 @@ class AlfredApp(ctk.CTk):
                         frase_com_animacao = lambda frase, passo=0: f"{frase}{'.' * (1 + int(passo) % 3)}"
                     if overlay is not None:
                         overlay.set_state("THINKING", frase_com_animacao(frases_status[0], 0), detalhe)
-                    timeout_resposta = float(os.environ.get("ALFRED_VOICE_CHAT_TIMEOUT_S", "60"))
+                    timeout_resposta = max(0.1, min(float(os.environ.get("ALFRED_VOICE_CHAT_TIMEOUT_S", "60")), 180.0))
                     t0_resp = time.monotonic()
                     parar_ticker = threading.Event()
 
@@ -2166,13 +2308,23 @@ class AlfredApp(ctk.CTk):
                                 return
 
                     threading.Thread(target=_ticker, daemon=True, name="AlfredVoiceTicker").start()
+                    resposta_ok = True
                     try:
-                        resposta = responder_alfred(
-                            texto,
-                            timeout_segundos=max(10.0, min(timeout_resposta, 180.0)),
-                            origem="voice",
+                        limite_interno = timeout_resposta - min(1.0, timeout_resposta * 0.1)
+                        resposta = _executar_com_timeout(
+                            "resposta",
+                            lambda cancelar_extra: responder_alfred(
+                                texto,
+                                timeout_segundos=max(0.05, limite_interno),
+                                origem="voice",
+                                cancelar=lambda: (stop is not None and stop.is_set()) or cancelar_extra(),
+                            ),
+                            timeout_resposta,
                             cancelar=stop.is_set if stop is not None else None,
                         )
+                    except TimeoutError:
+                        resposta_ok = False
+                        resposta = "Esse pedido demorou mais do que o esperado. Pode tentar de novo ou reformular?"
                     finally:
                         parar_ticker.set()
 
@@ -2184,8 +2336,9 @@ class AlfredApp(ctk.CTk):
                     self._registrar_metrica_voz(
                         "voice_llm",
                         time.monotonic() - t0_resp,
-                        True,
+                        resposta_ok,
                         caracteres=len(resposta),
+                        **({} if resposta_ok else {"erro": "timeout"}),
                     )
                     self._append_voice_transcript("ALFRED", resposta)
 
@@ -2223,7 +2376,6 @@ class AlfredApp(ctk.CTk):
                 pass
 
     def _encerrar_voice_call(self):
-        self._marcar_voice_flag(False)
         stop = self._voice_call_stop
         if stop is not None:
             stop.set()
@@ -2232,10 +2384,18 @@ class AlfredApp(ctk.CTk):
                 self._voice_engine.parar_reproducao()
         except Exception:
             pass
+        thread = getattr(self, "_voice_call_thread", None)
+        if thread is not None and thread is not threading.current_thread() and thread.is_alive():
+            try:
+                thread.join(timeout=1.5)
+            except Exception:
+                pass
+        self._marcar_voice_flag(False)
         overlay = getattr(self, "_voice_overlay", None)
         self._voice_overlay = None
         self._voice_call_window = None
         self._voice_call_stop = None
+        self._voice_call_thread = None
         self._voice_engine = None
         if overlay is not None:
             try:

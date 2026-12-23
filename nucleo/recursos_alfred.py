@@ -11,9 +11,9 @@ def _flag_voz() -> str:
     return str(caminhos_alfred.PASTA_RUNTIME / "voice_active.flag")
 
 
-def voice_link_ativo() -> bool:
+def voice_link_ativo(caminho: str | os.PathLike[str] | None = None) -> bool:
     """True enquanto o Voice Link estiver aberto/falando neste ou em outro processo."""
-    caminho = _flag_voz()
+    caminho = os.fspath(caminho) if caminho is not None else _flag_voz()
     if not os.path.exists(caminho):
         return False
     try:

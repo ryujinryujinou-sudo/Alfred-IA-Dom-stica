@@ -345,6 +345,57 @@
     .status-msg { min-height: 15px; font-size: 0.7rem; color: var(--aqua); margin: 5px 0 0; }
     .status-msg.erro { color: #FF9EB5; }
 
+    .termos-check {
+      display: flex; align-items: flex-start; gap: 8px; margin: 10px 0 0;
+      font-size: 0.7rem; color: var(--text); line-height: 1.45;
+    }
+    .termos-check input[type=checkbox] {
+      width: 16px; height: 16px; margin: 2px 0 0; flex: 0 0 auto;
+      accent-color: var(--crimson); cursor: pointer;
+    }
+    .termos-check label { display: inline; margin: 0; color: var(--text); font-size: 0.7rem; letter-spacing: 0; cursor: pointer; }
+    .termos-link {
+      background: transparent; border: 0; padding: 0; margin: 0; color: var(--aqua);
+      font: inherit; text-decoration: underline; cursor: pointer;
+    }
+    .termos-link:hover { color: var(--yellow); }
+    .termos-aviso { color: var(--muted); font-size: 0.64rem; line-height: 1.45; margin: 6px 0 0; }
+    #modal-termos {
+      display: none; position: fixed; inset: 0; z-index: 110; background: rgba(0,0,0,0.9);
+      align-items: center; justify-content: center; padding: 16px;
+    }
+    .termos-modal-box {
+      background: var(--panel); border: 1px solid var(--aqua); width: 100%; max-width: 620px;
+      max-height: 88vh; display: flex; flex-direction: column; padding: 16px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.75);
+    }
+    .termos-modal-box h3 { font-family: var(--display); font-weight: normal; letter-spacing: 0.5px; margin: 0 0 8px; color: var(--yellow); }
+    .termos-conteudo {
+      white-space: pre-wrap; overflow-y: auto; font-size: 0.72rem; line-height: 1.55;
+      color: var(--text); border: 1px solid var(--border); background: var(--card);
+      padding: 12px; margin: 8px 0; flex: 1; min-height: 180px; font-family: var(--mono);
+    }
+    #tour-overlay {
+      display: none; position: fixed; inset: 0; z-index: 120; background: rgba(0,0,0,0.92);
+      align-items: center; justify-content: center; padding: 16px; overflow-y: auto;
+    }
+    #tour-overlay.active { display: flex; }
+    .tour-box {
+      width: 100%; max-width: 560px; background: var(--panel); border: 1px solid var(--aqua);
+      padding: 16px; box-shadow: 0 12px 40px rgba(0,0,0,0.75);
+    }
+    .tour-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--aqua); font-size: 0.72rem; letter-spacing: 0.5px; }
+    .tour-top #tour-passo { color: var(--yellow); font-family: var(--display); font-size: 0.8rem; white-space: nowrap; }
+    .tour-progresso { height: 6px; background: var(--bg); border: 1px solid var(--border); margin: 10px 0 12px; }
+    #tour-progresso-barra { height: 100%; width: 0; background: var(--crimson); transition: width 0.2s; }
+    .tour-box h2 { margin: 0 0 8px; font-family: var(--display); font-weight: normal; color: var(--yellow); font-size: 1.05rem; letter-spacing: 0.5px; }
+    .tour-texto { color: var(--text); font-size: 0.78rem; line-height: 1.55; margin: 0 0 10px; }
+    .tour-dicas { background: var(--card); border: 1px solid var(--border); padding: 10px; color: var(--aqua); font-size: 0.7rem; line-height: 1.5; }
+    .tour-dicas div { margin: 2px 0; }
+    .tour-acoes { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+    .tour-acoes .btn-primary, .tour-acoes .btn-cyan, .tour-acoes .link-btn { width: auto; margin-top: 0; padding: 8px 12px; flex: 0 0 auto; }
+    .tour-acoes .tour-nav { display: flex; gap: 8px; }
+
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: var(--bg); }
     ::-webkit-scrollbar-thumb { background: var(--border); }
@@ -612,6 +663,11 @@
       <input type="text" id="login-usuario" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Digite seu usuário" onkeydown="if(event.key==='Enter'){event.preventDefault();fazerLogin();}" />
       <label>SENHA</label>
       <input type="password" id="login-senha" autocomplete="current-password" placeholder="Digite sua senha" onkeydown="if(event.key==='Enter'){event.preventDefault();fazerLogin();}" />
+      <div class="termos-check">
+        <input type="checkbox" id="login-aceite-termos" />
+        <label for="login-aceite-termos">Li e aceito os <button type="button" class="termos-link" onclick="event.preventDefault();event.stopPropagation();abrirTermos('uso');">Termos de Uso</button> e a <button type="button" class="termos-link" onclick="event.preventDefault();event.stopPropagation();abrirTermos('privacidade');">Política de Privacidade</button>.</label>
+      </div>
+      <p class="termos-aviso">A coleta de dados é local e não fica guardada em um servidor universal.</p>
       <button type="button" id="btn-login" class="btn-primary" onclick="fazerLogin()">ENTRAR</button>
       <p id="login-status" class="status-msg"></p>
       <button type="button" id="btn-login-cancelar" class="link-btn" style="display:none;" onclick="cancelarLoginAdicionar()">VOLTAR PARA CONTA ATIVA</button>
@@ -628,6 +684,11 @@
         <input type="password" id="cadastro-senha-confirmar" autocomplete="new-password" placeholder="Repita a senha" />
         <label>TOKEN DO SERVIDOR (SE ACESSO REMOTO)</label>
         <input type="password" id="cadastro-token" autocomplete="off" placeholder="Obrigatório fora deste computador" />
+        <div class="termos-check">
+          <input type="checkbox" id="cadastro-aceite-termos" />
+          <label for="cadastro-aceite-termos">Li e aceito os <button type="button" class="termos-link" onclick="event.preventDefault();event.stopPropagation();abrirTermos('uso');">Termos de Uso</button> e a <button type="button" class="termos-link" onclick="event.preventDefault();event.stopPropagation();abrirTermos('privacidade');">Política de Privacidade</button>.</label>
+        </div>
+        <p class="termos-aviso">A coleta de dados é local e não fica guardada em um servidor universal.</p>
         <button type="button" id="btn-criar-conta-login" class="btn-primary" onclick="criarContaLogin()">CRIAR CONTA</button>
         <p id="cadastro-status" class="status-msg"></p>
         <button type="button" class="link-btn" onclick="fecharCadastroConta()">CANCELAR CADASTRO</button>
@@ -649,6 +710,39 @@
         <button type="button" class="btn-cyan" onclick="fecharContas();abrirPerfil();">GERENCIAR PERFIL</button>
       </div>
       <button type="button" class="link-btn" onclick="fecharContas()">FECHAR</button>
+    </div>
+  </div>
+
+  <div id="modal-termos">
+    <div class="termos-modal-box">
+      <h3 id="termos-titulo">// TERMOS DE USO</h3>
+      <div class="row" style="margin:0 0 6px 0;">
+        <button type="button" id="btn-doc-uso" class="btn-cyan" onclick="abrirTermos('uso')">TERMOS DE USO</button>
+        <button type="button" id="btn-doc-privacidade" class="btn-cyan" onclick="abrirTermos('privacidade')">POLÍTICA DE PRIVACIDADE</button>
+      </div>
+      <div id="termos-conteudo" class="termos-conteudo"></div>
+      <p id="termos-versao" class="meta"></p>
+      <button type="button" class="btn-danger" onclick="fecharTermos()">FECHAR</button>
+    </div>
+  </div>
+
+  <div id="tour-overlay">
+    <div class="tour-box">
+      <div class="tour-top">
+        <span id="tour-icone">01 // TERMINAL NEURAL</span>
+        <span id="tour-passo">1 / 9</span>
+      </div>
+      <div class="tour-progresso"><div id="tour-progresso-barra"></div></div>
+      <h2 id="tour-titulo">Tour de boas-vindas</h2>
+      <p id="tour-texto" class="tour-texto"></p>
+      <div id="tour-dicas" class="tour-dicas"></div>
+      <div class="tour-acoes">
+        <button type="button" id="btn-tour-pular" class="link-btn" onclick="concluirTour(true)">PULAR TOUR</button>
+        <div class="tour-nav">
+          <button type="button" id="btn-tour-voltar" class="btn-cyan" onclick="voltarPassoTour()">&lt; VOLTAR</button>
+          <button type="button" id="btn-tour-proximo" class="btn-primary" onclick="proximoPassoTour()">PRÓXIMO &gt;</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -690,6 +784,244 @@
     let statusAlfredFrases = ["Alfred está pensando", "Alfred está pesquisando", "Alfred está preparando a resposta"];
     let statusAlfredInicio = 0;
     let statusAlfredDetalhe = "";
+
+    const VERSAO_TERMOS = "2026-12-22";
+    const TERMOS_DOCS = {
+      uso: {
+        titulo: "Termos de Uso",
+        texto: `ALFRED // TERMOS DE USO
+Versão 2026-12-22
+
+1. OBJETO
+O ALFRED é um assistente pessoal local-first executado no seu próprio computador. Ao criar uma conta ou entrar no ALFRED, você declara que leu e aceita estes Termos de Uso e a Política de Privacidade.
+
+2. COLETA E ARMAZENAMENTO LOCAL
+A coleta de dados é local e não fica guardada em um servidor universal. Contas, senhas (armazenadas apenas como hash), sessões, preferências, histórico, anotações, missões e memórias permanecem no armazenamento local do seu dispositivo, dentro da pasta de dados do ALFRED.
+
+3. RECURSOS DE VOZ, TELA E OCR
+Os recursos de voz, wakeword, transcrição, síntese, análise de tela e OCR (Tesseract/pytesseract) são processados localmente. A captura de tela ocorre apenas quando você solicita uma análise ou pergunta relacionada à tela; não há monitoramento contínuo em segundo plano. Imagens e textos capturados para contexto não são enviados para servidores universais do ALFRED.
+
+4. PESQUISA WEB E SERVIÇOS DE TERCEIROS
+Quando você pede uma pesquisa na internet ou usa uma integração externa, as consultas necessárias podem ser enviadas diretamente ao provedor escolhido. Esses serviços seguem as próprias políticas de privacidade. O ALFRED não mantém um servidor universal com seus dados pessoais.
+
+5. SERVIDOR LOCAL E ACESSO REMOTO
+O servidor/HUD do ALFRED roda na sua máquina e é destinado ao acesso local ou à sua rede privada. O acesso remoto exige o token do servidor. Mantenha seus tokens, senhas e dispositivos protegidos; você é responsável pelas credenciais da sua conta.
+
+6. USO ADEQUADO
+Você se compromete a usar o ALFRED para fins legítimos, respeitando a legislação aplicável e os direitos de terceiros. Não utilize automações, terminal, Code Studio ou diagnóstico para causar danos ou acessar sistemas sem autorização.
+
+7. CONTAS E DADOS
+Você pode alterar seu perfil, trocar de conta, sair ou excluir sua própria conta na aba de perfil. A exclusão remove os dados locais associados à conta. A conta administrativa local é protegida e não pode ser excluída pela interface.
+
+8. ACEITE
+Ao marcar a caixa de aceite na tela de login ou de cadastro, você concorda com estes Termos de Uso e com a Política de Privacidade na versão vigente (2026-12-22).
+`
+      },
+      privacidade: {
+        titulo: "Política de Privacidade",
+        texto: `ALFRED // POLÍTICA DE PRIVACIDADE
+Versão 2026-12-22
+
+1. COMPROMISSO LOCAL-FIRST
+O ALFRED foi projetado para funcionar no seu computador. A coleta de dados é local e não fica guardada em um servidor universal. Não existe uma nuvem central do ALFRED responsável por reunir seu histórico, arquivos, anotações, voz ou capturas de tela.
+
+2. DADOS ARMAZENADOS NO DISPOSITIVO
+Ficam no seu computador, em dados/runtime e nos arquivos locais do ALFRED:
+- conta, nome de exibição, bio, avatar, hash da senha e token pessoal do servidor;
+- sessões salvas, contas locais e preferências da interface;
+- histórico e contexto de conversa, memórias, anotações, prazos, missões e logs;
+- registros de personalidade e uso das ferramentas.
+
+3. VOZ E WAKEWORD
+A escuta da wakeword e o canal de voz são processados localmente. O áudio não é armazenado em servidor universal. Quando o Voice Link é aberto, o microfone é usado somente durante a sessão de voz.
+
+4. ANÁLISE DE TELA E OCR
+A ferramenta de análise de tela só captura a tela quando você pede, por exemplo com "Olhe isso" ou "verifique esse texto na minha tela". A leitura de texto usa OCR local (Tesseract e pytesseract). As capturas temporárias ficam no armazenamento local do runtime e não são enviadas para um servidor universal.
+
+5. MODELOS LOCAIS E PESQUISA
+A síntese e a compreensão de texto usam modelos locais (Ollama). Quando você solicita pesquisa na internet, as consultas são feitas a provedores públicos escolhidos para a busca e ficam sujeitas às políticas desses terceiros.
+
+6. SERVIDOR LOCAL / HUD
+O HUD e a API do ALFRED são servidos pelo seu próprio computador. O acesso remoto, quando habilitado, exige token do servidor e deve ser usado apenas em redes confiáveis. Tokens individuais aparecem somente no Manager do Servidor, não no perfil público.
+
+7. SEUS DIREITOS E CONTROLE
+Você pode visualizar, editar e excluir seus dados nas telas de perfil, memória, database e contas. Excluir a conta remove os arquivos locais do usuário. Você também pode apagar manualmente a pasta local de dados do ALFRED se desejar remover todo o histórico do dispositivo.
+
+8. TRANSPARÊNCIA
+Esta política pode ser atualizada quando novas ferramentas forem adicionadas. A versão vigente é 2026-12-22. A coleta de dados é local e não fica guardada em um servidor universal.
+`
+      }
+    };
+    const TOUR_PASSOS = [
+      {
+        icone: "01 // TERMINAL NEURAL",
+        titulo: "Conversa e comandos em linguagem natural",
+        texto: "O Terminal Neural é o centro de comando do ALFRED. Peça respostas, explicações, resumos, automações ou ações no computador.",
+        dicas: ["Digite pedidos diretos, como 'resuma este texto' ou 'abra o navegador'.", "Use o botão [VOZ] para abrir o canal de voz com microfone e wakeword."]
+      },
+      {
+        icone: "02 // VOICE LINK & WAKEWORD",
+        titulo: "Fale com o ALFRED sem tirar as mãos do teclado",
+        texto: "A wakeword abre somente o Voice Link, uma janela compacta com status, nível de áudio e botão de encerrar. O ALFRED cumprimenta com voz e mantém o canal até você fechar.",
+        dicas: ["Diga 'Abrir terminal' para abrir o Terminal Neural por voz.", "Diga 'Olhe isso' ou 'verifique esse texto na minha tela' para análise de tela."]
+      },
+      {
+        icone: "03 // ANÁLISE DE TELA + OCR",
+        titulo: "Veja o que está aberto na sua tela",
+        texto: "O ALFRED identifica a janela ativa, captura a tela sob demanda e lê o conteúdo com OCR local (Tesseract/pytesseract). Também pode usar a aba ativa do Chrome, visão local e pesquisa web.",
+        dicas: ["A captura só acontece quando você pede; não há monitoramento contínuo.", "Combine OCR com pesquisa: 'Olhe isso e explique o conceito desta página'."]
+      },
+      {
+        icone: "04 // PESQUISA & ESTUDO",
+        titulo: "Pesquisa web e estudo autônomo",
+        texto: "O ALFRED pesquisa fontes na internet, sintetiza o conteúdo e mantém o modo de estudo autônomo com temas escolhidos por interesse. O botão [ESTUDAR AGORA] inicia um ciclo com timer.",
+        dicas: ["Peça comparações, notícias recentes ou referências com links.", "Acompanhe temas estudados na memória e nos logs."]
+      },
+      {
+        icone: "05 // CODE STUDIO",
+        titulo: "Programação assistida com salvamento real",
+        texto: "O Code Studio recebe prompts de programação, gera código em várias linguagens e pode criar pastas e arquivos direto no seu computador, com execução e depuração assistidas.",
+        dicas: ["Descreva linguagem, objetivo, arquivos e exemplo de entrada/saída.", "Use o terminal integrado para testar o projeto gerado."]
+      },
+      {
+        icone: "06 // TERMINAL & DIAGNÓSTICO",
+        titulo: "Execute comandos e monitore a máquina",
+        texto: "O ALFRED pode rodar comandos no terminal, registrar a saída no chat e fazer diagnóstico local de RAM, disco, CPU e processos. Tudo é mostrado em tempo real.",
+        dicas: ["Peça 'diagnóstico do PC' para ver memória, discos e uso atual.", "Operações sensíveis exigem confirmação e ficam registradas nos logs."]
+      },
+      {
+        icone: "07 // PRAZOS, MISSÕES & FILA",
+        titulo: "Organize tarefas e acompanhe a multitarefa",
+        texto: "Crie prazos e missões com prazo relativo, prioridade e prompt. A Fila Multitarefa mostra o que está rodando, na fila ou concluído, sem travar o chat.",
+        dicas: ["Use missões para pedir que o ALFRED estude um tema e entregue uma síntese.", "Acompanhe a fila para saber o que está consumindo processamento."]
+      },
+      {
+        icone: "08 // MEMÓRIA, DATABASE & PATCHES",
+        titulo: "Seu conhecimento e histórico sob controle",
+        texto: "Anotações, memórias, Database SQLite e sugestões de patches ficam organizados em abas próprias. A personalidade adaptativa aprende seu jeito de falar e preferências.",
+        dicas: ["Salve notas e fatos importantes para o ALFRED lembrar depois.", "Consulte a aba PATCHES para revisar melhorias sugeridas."]
+      },
+      {
+        icone: "09 // PERFIL, CONTAS & SERVIDOR",
+        titulo: "Privacidade local, perfis e HUD",
+        texto: "Tudo é armazenado localmente no seu dispositivo: não existe um servidor universal com seus dados. Gerencie perfis, avatares e senhas na aba PERFIL, e use o HUD/Manager do Servidor para acesso remoto.",
+        dicas: ["Troque entre contas salvas sem redigitar a senha e use SAIR para bloquear.", "O token do servidor aparece somente no Manager do Servidor, nunca no perfil."]
+      }
+    ];
+    let tourPassoAtual = 0;
+    let tourUsuarioAtual = null;
+
+    function abrirTermos(tipo) {
+      const chave = (String(tipo || "uso").toLowerCase() === "privacidade") ? "privacidade" : "uso";
+      const doc = TERMOS_DOCS[chave] || TERMOS_DOCS.uso;
+      const titulo = document.getElementById("termos-titulo");
+      const conteudo = document.getElementById("termos-conteudo");
+      const versao = document.getElementById("termos-versao");
+      if (titulo) titulo.textContent = "// " + doc.titulo.toUpperCase();
+      if (conteudo) conteudo.textContent = doc.texto;
+      if (versao) versao.textContent = "Versão vigente: " + VERSAO_TERMOS + " // " + "A coleta de dados é local e não fica guardada em um servidor universal.";
+      const modal = document.getElementById("modal-termos");
+      if (modal) modal.style.display = "flex";
+    }
+
+    function fecharTermos() {
+      const modal = document.getElementById("modal-termos");
+      if (modal) modal.style.display = "none";
+    }
+
+    function _tourChave(userId) {
+      return "alfred_tour_v1_" + String(userId || "");
+    }
+
+    function tourJaConcluido(userId) {
+      try { return localStorage.getItem(_tourChave(userId)) === "1"; } catch (e) { return false; }
+    }
+
+    function fecharTour() {
+      const overlay = document.getElementById("tour-overlay");
+      if (overlay) overlay.classList.remove("active");
+    }
+
+    function renderizarPassoTour() {
+      const passo = TOUR_PASSOS[tourPassoAtual] || TOUR_PASSOS[0];
+      const icone = document.getElementById("tour-icone");
+      const contador = document.getElementById("tour-passo");
+      const titulo = document.getElementById("tour-titulo");
+      const texto = document.getElementById("tour-texto");
+      const dicas = document.getElementById("tour-dicas");
+      const barra = document.getElementById("tour-progresso-barra");
+      const btnVoltar = document.getElementById("btn-tour-voltar");
+      const btnProximo = document.getElementById("btn-tour-proximo");
+      if (icone) icone.textContent = passo.icone;
+      if (contador) contador.textContent = (tourPassoAtual + 1) + " / " + TOUR_PASSOS.length;
+      if (titulo) titulo.textContent = passo.titulo;
+      if (texto) texto.textContent = passo.texto;
+      if (dicas) dicas.innerHTML = (passo.dicas || []).map(d => "<div>- " + esc(d) + "</div>").join("");
+      if (barra) barra.style.width = Math.round(((tourPassoAtual + 1) / TOUR_PASSOS.length) * 100) + "%";
+      if (btnVoltar) btnVoltar.disabled = tourPassoAtual <= 0;
+      if (btnProximo) btnProximo.textContent = tourPassoAtual >= TOUR_PASSOS.length - 1 ? "CONCLUIR TOUR >>" : "PRÓXIMO >";
+    }
+
+    function iniciarTour(usuario) {
+      tourUsuarioAtual = usuario || USUARIO_ATUAL || null;
+      tourPassoAtual = 0;
+      renderizarPassoTour();
+      const overlay = document.getElementById("tour-overlay");
+      if (overlay) overlay.classList.add("active");
+    }
+
+    function talvezIniciarTour(usuario) {
+      if (!usuario || !usuario.id) return;
+      const overlay = document.getElementById("tour-overlay");
+      if (overlay && overlay.classList.contains("active") && tourUsuarioAtual && String(tourUsuarioAtual.id) === String(usuario.id)) return;
+      if (usuario.tour_concluido === false && !tourJaConcluido(usuario.id)) {
+        iniciarTour(usuario);
+      }
+    }
+
+    async function marcarTourConcluidoBackend() {
+      try {
+        const res = await fetch("/api/usuarios/me/tour", {
+          method: "POST",
+          headers: headersAuth(),
+          cache: "no-store"
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.usuario) {
+            USUARIO_ATUAL = Object.assign({}, USUARIO_ATUAL || {}, data.usuario, {tour_concluido: true});
+            atualizarContaSalva(USUARIO_ATUAL, SESSAO || undefined);
+          }
+        }
+      } catch (e) {}
+    }
+
+    function proximoPassoTour() {
+      if (tourPassoAtual < TOUR_PASSOS.length - 1) {
+        tourPassoAtual += 1;
+        renderizarPassoTour();
+        return;
+      }
+      concluirTour(false);
+    }
+
+    function voltarPassoTour() {
+      if (tourPassoAtual > 0) {
+        tourPassoAtual -= 1;
+        renderizarPassoTour();
+      }
+    }
+
+    function concluirTour(pulado) {
+      const uid = (tourUsuarioAtual && tourUsuarioAtual.id) || (USUARIO_ATUAL && USUARIO_ATUAL.id) || "";
+      if (uid) {
+        try { localStorage.setItem(_tourChave(uid), "1"); } catch (e) {}
+      }
+      if (USUARIO_ATUAL) USUARIO_ATUAL.tour_concluido = true;
+      if (tourUsuarioAtual) tourUsuarioAtual.tour_concluido = true;
+      fecharTour();
+      marcarTourConcluidoBackend();
+    }
 
     function esc(v) {
       return String(v ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
@@ -938,6 +1270,10 @@
       if (ov) ov.classList.add("active");
       const senha = document.getElementById("login-senha");
       if (senha) senha.value = "";
+      ["login-aceite-termos", "cadastro-aceite-termos"].forEach(id => {
+        const chk = document.getElementById(id);
+        if (chk) chk.checked = false;
+      });
       _msgStatus("login-status", "");
       fecharCadastroConta();
       carregarContasSalvas();
@@ -960,6 +1296,8 @@
         const el = document.getElementById(id);
         if (el) el.value = "";
       });
+      const chkCad = document.getElementById("cadastro-aceite-termos");
+      if (chkCad) chkCad.checked = false;
       _msgStatus("cadastro-status", "");
       box.style.display = "block";
       if (btn) btn.style.display = "none";
@@ -1036,8 +1374,10 @@
         if (btnSair) btnSair.style.display = (TOKEN || SESSAO) ? "inline-block" : "none";
         if (btnVoltar) btnVoltar.style.display = "none";
         if (btnUsuarios) btnUsuarios.style.display = "none";
+        fecharTour();
       }
       preencherPerfil();
+      if (USUARIO_ATUAL) talvezIniciarTour(USUARIO_ATUAL);
     }
 
     function preencherPerfil() {
@@ -1369,13 +1709,18 @@
         _msgStatus("cadastro-status", "A senha deve ter pelo menos 6 caracteres.", true);
         return;
       }
+      const aceiteCad = document.getElementById("cadastro-aceite-termos");
+      if (!aceiteCad || !aceiteCad.checked) {
+        _msgStatus("cadastro-status", "Marque o aceite dos Termos de Uso e da Política de Privacidade para criar a conta.", true);
+        return;
+      }
       if (btn) btn.disabled = true;
       _msgStatus("cadastro-status", "CRIANDO CONTA...");
       try {
         const res = await fetch("/api/auth/registrar", {
           method: "POST",
           headers: {"Content-Type": "application/json"},
-          body: JSON.stringify({username, password, display_name, token_servidor: tokenServidor})
+          body: JSON.stringify({username, password, display_name, token_servidor: tokenServidor, aceite_termos: true, versao_termos: VERSAO_TERMOS})
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || "Não foi possível criar a conta.");
@@ -1410,13 +1755,18 @@
         _msgStatus("login-status", "Informe usuário e senha.", true);
         return;
       }
+      const aceiteLogin = document.getElementById("login-aceite-termos");
+      if (!aceiteLogin || !aceiteLogin.checked) {
+        _msgStatus("login-status", "Marque o aceite dos Termos de Uso e da Política de Privacidade para continuar.", true);
+        return;
+      }
       btn.disabled = true;
       _msgStatus("login-status", "AUTENTICANDO...");
       try {
         const res = await fetch("/api/auth/login", {
           method: "POST",
           headers: {"Content-Type": "application/json"},
-          body: JSON.stringify({username, password})
+          body: JSON.stringify({username, password, aceite_termos: true, versao_termos: VERSAO_TERMOS})
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || "Usuário ou senha inválidos.");

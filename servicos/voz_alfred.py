@@ -6,6 +6,7 @@ saída Piper compatível com wave.Wave_write, síntese por blocos e estado opera
 from __future__ import annotations
 
 import base64
+import inspect
 import io
 import os
 import re
@@ -16,14 +17,32 @@ import wave
 from collections import deque
 from difflib import SequenceMatcher
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import numpy as np
 
 PASTA_VOZ = Path(__file__).resolve().parent.parent / "dados" / "voz"
 MODELO_STT = os.environ.get("ALFRED_STT_MODEL", "base")
 IDIOMA_STT = os.environ.get("ALFRED_STT_LANGUAGE", "pt")
-PIPER_MODEL = os.environ.get("ALFRED_PIPER_MODEL", str(PASTA_VOZ / "pt_BR-faber-medium.onnx"))
+MODELO_PIPER_CADU = PASTA_VOZ / "pt_BR-cadu-medium.onnx"
+MODELO_PIPER_FABER = PASTA_VOZ / "pt_BR-faber-medium.onnx"
+
+
+def resolver_modelo_piper(ambiente: dict[str, str] | None = None) -> str:
+    """Escolhe a voz Piper: override explícito, depois cadu (grave) e faber (fallback)."""
+    env = os.environ if ambiente is None else ambiente
+    override = str(env.get("ALFRED_PIPER_MODEL", "") or "").strip()
+    if override:
+        override_path = Path(override).expanduser()
+        legado_faber = override_path.name == MODELO_PIPER_FABER.name
+        if not (legado_faber and MODELO_PIPER_CADU.exists()):
+            return override
+    if MODELO_PIPER_CADU.exists():
+        return str(MODELO_PIPER_CADU)
+    return str(MODELO_PIPER_FABER)
+
+
+PIPER_MODEL = resolver_modelo_piper()
 
 _WAKE_VARIANTES = (
     "o lao ao frio", "ola ao frio", "o lao o frio", "ola o frio",
@@ -123,11 +142,33 @@ def _stt_config() -> dict[str, Any]:
     }
 
 
+def _float_env(nome: str, padrao: float, minimo: float, maximo: float) -> float:
+    try:
+        valor = float(os.environ.get(nome, str(padrao)))
+    except (TypeError, ValueError):
+        valor = float(padrao)
+    return round(max(minimo, min(maximo, valor)), 4)
+
+
+def _tts_perfil_config() -> dict[str, Any]:
+    """Perfil de timbre grave, calmo e articulado inspirado em narração cinematográfica."""
+    return {
+        "length_scale": _float_env("ALFRED_TTS_LENGTH_SCALE", 1.03, 0.80, 1.40),
+        "noise_scale": _float_env("ALFRED_TTS_NOISE_SCALE", 0.42, 0.0, 1.5),
+        "noise_w_scale": _float_env("ALFRED_TTS_NOISE_W", 0.28, 0.0, 1.5),
+        "sentence_silence": _float_env("ALFRED_TTS_SENTENCE_SILENCE", 0.10, 0.0, 0.5),
+        "pitch_factor": _float_env("ALFRED_TTS_PITCH_FACTOR", 0.95, 0.85, 1.10),
+        "bass_db": _float_env("ALFRED_TTS_BASS_DB", 2.5, -6.0, 9.0),
+        "presence_db": _float_env("ALFRED_TTS_PRESENCE_DB", 1.2, -6.0, 6.0),
+        "volume": _float_env("ALFRED_TTS_VOLUME", 1.0, 0.2, 2.0),
+    }
+
+
 def config_voz() -> dict[str, Any]:
     """Configuração efetiva do pipeline de voz (perfil, VAD, barge-in, follow-up)."""
     cfg = _stt_config()
     cfg.update({
-        "barge_in": os.environ.get("ALFRED_BARGE_IN", "1") != "0",
+        "barge_in": os.environ.get("ALFRED_BARGE_IN", "0") == "1",
         "barge_in_rms": float(os.environ.get("ALFRED_BARGEIN_RMS", "900")),
         "barge_in_min_speech_ms": int(os.environ.get("ALFRED_BARGEIN_MIN_SPEECH_MS", "180")),
         "tts_prefetch": os.environ.get("ALFRED_TTS_PREFETCH", "1") != "0",
@@ -137,6 +178,8 @@ def config_voz() -> dict[str, Any]:
         "max_turn_s": float(os.environ.get("ALFRED_VOICE_MAX_TURN_S", os.environ.get("ALFRED_VOICE_MAX_TURNO", "12"))),
         "end_silence_ms": int(os.environ.get("ALFRED_VOICE_END_SILENCE_MS", os.environ.get("ALFRED_VOICE_SILENCIO_MS", "520"))),
         "min_speech_ms": int(os.environ.get("ALFRED_VOICE_MIN_SPEECH_MS", "160")),
+        "tts_modelo": PIPER_MODEL,
+        "tts_perfil": _tts_perfil_config(),
     })
     return cfg
 
@@ -181,7 +224,10 @@ class AlfredVoice:
     def _load_tts(self):
         if self._tts is None:
             try:
-                from piper import PiperVoice
+                try:
+                    from piper_tts import PiperVoice
+                except ImportError:
+                    from piper import PiperVoice
                 model_path = Path(PIPER_MODEL)
                 if not model_path.exists():
                     raise FileNotFoundError(
@@ -280,6 +326,7 @@ class AlfredVoice:
             "microfone_erro": microfone_erro,
             "modelo_stt": self.model_name,
             "modelo_tts": PIPER_MODEL,
+            "perfil_tts": _tts_perfil_config(),
             "config_stt": _stt_config(),
             "captura": self._last_capture_info,
             "dependencias": mods,
@@ -371,18 +418,116 @@ class AlfredVoice:
                 saida.append(atual)
         return saida or ([texto.strip()] if texto.strip() else [])
 
+    @staticmethod
+    def _suporta_syn_config(tts: Any) -> bool:
+        try:
+            return "syn_config" in inspect.signature(tts.synthesize_wav).parameters
+        except Exception:
+            return False
+
+    @staticmethod
+    def _criar_syn_config(perfil: dict[str, Any]):
+        try:
+            from piper_tts.config import SynthesisConfig
+        except Exception:
+            try:
+                from piper.config import SynthesisConfig
+            except Exception:
+                return None
+        return SynthesisConfig(
+            length_scale=perfil["length_scale"],
+            noise_scale=perfil["noise_scale"],
+            noise_w_scale=perfil["noise_w_scale"],
+            normalize_audio=True,
+            volume=perfil["volume"],
+            sentence_silence=perfil["sentence_silence"],
+        )
+
+    @staticmethod
+    def _aplicar_perfil_timbre(audio_wav: bytes, perfil: dict[str, Any] | None = None) -> bytes:
+        """Abaixa levemente o tom e dá corpo ao grave, preservando clareza e inteligibilidade."""
+        if not audio_wav:
+            return audio_wav
+        cfg = perfil or _tts_perfil_config()
+        fator = float(cfg.get("pitch_factor", 1.0))
+        bass_db = float(cfg.get("bass_db", 0.0))
+        presence_db = float(cfg.get("presence_db", 0.0))
+        volume = float(cfg.get("volume", 1.0))
+        if (
+            abs(fator - 1.0) < 1e-4
+            and abs(bass_db) < 0.05
+            and abs(presence_db) < 0.05
+            and abs(volume - 1.0) < 0.01
+        ):
+            return audio_wav
+        try:
+            with wave.open(io.BytesIO(audio_wav), "rb") as wav:
+                canais = wav.getnchannels()
+                taxa = wav.getframerate()
+                largura = wav.getsampwidth()
+                frames = wav.readframes(wav.getnframes())
+            if largura != 2 or not frames or taxa <= 0:
+                return audio_wav
+            samples = np.frombuffer(frames, dtype=np.int16).astype(np.float64) / 32768.0
+            if canais > 1:
+                samples = samples.reshape(-1, canais).mean(axis=1)
+            if abs(fator - 1.0) >= 1e-4 and samples.size > 1:
+                n_saida = max(1, int(round(samples.size / fator)))
+                indices = np.arange(n_saida, dtype=np.float64) * fator
+                samples = np.interp(indices, np.arange(samples.size, dtype=np.float64), samples)
+            if abs(bass_db) >= 0.05 or abs(presence_db) >= 0.05:
+                espectro = np.fft.rfft(samples)
+                freq = np.fft.rfftfreq(samples.size, d=1.0 / taxa)
+                ganho = np.ones_like(freq)
+                if abs(bass_db) >= 0.05:
+                    g_bass = 10.0 ** (bass_db / 20.0) - 1.0
+                    shelf = 1.0 / (1.0 + (freq / 220.0) ** 2.0)
+                    ganho += g_bass * shelf
+                if abs(presence_db) >= 0.05:
+                    g_pres = 10.0 ** (presence_db / 20.0) - 1.0
+                    centro = np.log2(np.maximum(freq, 1.0) / 2800.0)
+                    sino = np.exp(-0.5 * (centro / 0.75) ** 2)
+                    ganho += g_pres * sino
+                samples = np.fft.irfft(espectro * ganho, n=samples.size)
+            samples *= volume
+            pico = float(np.max(np.abs(samples))) if samples.size else 0.0
+            if pico > 0.94:
+                samples *= 0.94 / pico
+            pcm = np.clip(np.round(samples * 32768.0), -32768, 32767).astype(np.int16)
+            saida = io.BytesIO()
+            with wave.open(saida, "wb") as wav_out:
+                wav_out.setnchannels(1)
+                wav_out.setsampwidth(2)
+                wav_out.setframerate(taxa)
+                wav_out.writeframes(pcm.tobytes())
+            return saida.getvalue()
+        except Exception:
+            return audio_wav
+
     def sintetizar(self, texto: str) -> bytes:
         frase = (texto or "").strip()
         if not frase:
             return b""
         t0 = time.perf_counter()
         tts = self._load_tts()
+        perfil = _tts_perfil_config()
+        kwargs: dict[str, Any] = {}
+        if self._suporta_syn_config(tts):
+            syn_config = self._criar_syn_config(perfil)
+            if syn_config is not None:
+                kwargs["syn_config"] = syn_config
         out = io.BytesIO()
         # Piper 1.9.x espera um wave.Wave_write; BytesIO puro causa setframerate().
         with wave.open(out, "wb") as wav:
-            tts.synthesize_wav(frase, wav)
-        self._last_tts_info = {"duracao": round(time.perf_counter() - t0, 3), "caracteres": len(frase)}
-        return out.getvalue()
+            tts.synthesize_wav(frase, wav, **kwargs)
+        audio = self._aplicar_perfil_timbre(out.getvalue(), perfil)
+        self._last_tts_info = {
+            "duracao": round(time.perf_counter() - t0, 3),
+            "caracteres": len(frase),
+            "modelo": Path(PIPER_MODEL).name,
+            "perfil_voz": perfil,
+        }
+        return audio
 
     def sintetizar_base64(self, texto: str) -> str:
         return base64.b64encode(self.sintetizar(texto)).decode("ascii")
@@ -512,6 +657,7 @@ class AlfredVoice:
         min_fala_ms: int = 180,
         calibracao_ms: int = 240,
         onset_frames: int = 2,
+        parar: Callable[[], bool] | None = None,
     ) -> bytes:
         """Captura um turno de fala com VAD robusto e limite absoluto de turno.
 
@@ -540,15 +686,44 @@ class AlfredVoice:
         rms_minimo = float(os.environ.get("ALFRED_VAD_RMS_MIN", "90"))
         ganho_ruido = float(os.environ.get("ALFRED_VAD_RUIDO_FATOR", "1.8"))
 
+        if callable(parar) and parar():
+            return b""
+
+        import queue
+
+        audio_q: queue.Queue[bytes] = queue.Queue(maxsize=256)
+
+        def _ao_chegar(indata, _frames, _time_info, _status):
+            try:
+                audio_q.put_nowait(bytes(indata))
+            except queue.Full:
+                try:
+                    audio_q.get_nowait()
+                except queue.Empty:
+                    pass
+                try:
+                    audio_q.put_nowait(bytes(indata))
+                except queue.Full:
+                    pass
+
+        prazo = inicio + max(1.0, float(max_segundos))
         with sd.RawInputStream(
             samplerate=sample_rate,
             blocksize=frame_samples,
             channels=1,
             dtype="int16",
-        ) as stream:
-            while time.monotonic() - inicio < max(1.0, float(max_segundos)):
-                frame, _ = stream.read(frame_samples)
-                raw = bytes(frame)
+            callback=_ao_chegar,
+        ):
+            while True:
+                if callable(parar) and parar():
+                    break
+                restante = prazo - time.monotonic()
+                if restante <= 0:
+                    break
+                try:
+                    raw = audio_q.get(timeout=min(0.2, restante))
+                except queue.Empty:
+                    continue
                 pre_roll.append(raw)
 
                 samples = np.frombuffer(raw, dtype=np.int16).astype(np.float32)

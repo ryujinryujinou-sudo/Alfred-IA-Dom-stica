@@ -818,7 +818,9 @@ def test_config_voz_e_alfred_voice_respeitam_ambiente(monkeypatch):
     from voz_alfred import AlfredVoice, config_voz
 
     cfg = config_voz()
-    assert cfg["barge_in"] is True and cfg["tts_prefetch"] is True and cfg["prewarm"] is True
+    assert cfg["barge_in"] is False and cfg["tts_prefetch"] is True and cfg["prewarm"] is True
+    monkeypatch.setenv("ALFRED_BARGE_IN", "1")
+    assert config_voz()["barge_in"] is True
     assert cfg["followup_window_s"] == 6.0
     assert cfg["max_turn_s"] == 12.0
     assert cfg["end_silence_ms"] == 520 and cfg["min_speech_ms"] == 160

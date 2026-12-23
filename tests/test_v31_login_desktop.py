@@ -141,6 +141,8 @@ def test_desktop_smoke_login_por_primeiro_acesso_perfil_contas_e_exclusao(tmp_pa
         assert app.usuario_atual is None
 
         ov = app._login_overlay
+        assert hasattr(ov, "var_termos") and hasattr(ov, "chk_termos")
+        assert ov._termos_aceitos() is False
         ov._toggle_cadastro(True)
         app.update()
         ov.entry_cad_usuario.insert(0, "operador_ui")
@@ -149,8 +151,23 @@ def test_desktop_smoke_login_por_primeiro_acesso_perfil_contas_e_exclusao(tmp_pa
         ov.entry_cad_confirmar.insert(0, "senha123")
         ov._criar_conta()
         app.update()
+        assert app.usuario_atual is None
+        assert "Termos de Uso" in ov.lbl_cadastro_status.cget("text")
+        ov.var_termos.set(True)
+        ov._criar_conta()
+        app.update()
         assert app.usuario_atual["username"] == "operador_ui"
         assert app._login_overlay is None
+        assert app.usuario_atual["tour_concluido"] is False
+        assert app._tour_overlay is not None
+        tour = app._tour_overlay
+        assert len(tour.lbl_titulo.cget("text")) > 0
+        tour.proximo()
+        tour.pular()
+        app.update()
+        assert app._tour_overlay is None
+        assert users.obter_usuario(app.usuario_atual["id"])["tour_concluido"] is True
+        assert app.usuario_atual["tour_concluido"] is True
         assert "Operador UI" in app.lbl_sidebar_nome.cget("text")
         assert "operador_ui" in app.lbl_sidebar_login.cget("text")
         assert "Operador UI" in app.chat_box.get("1.0", "end")
@@ -187,9 +204,13 @@ def test_desktop_smoke_login_por_primeiro_acesso_perfil_contas_e_exclusao(tmp_pa
         ov.entry_cad_nome.insert(0, "Segunda Conta")
         ov.entry_cad_senha.insert(0, "abc12345")
         ov.entry_cad_confirmar.insert(0, "abc12345")
+        ov.var_termos.set(True)
         ov._criar_conta()
         app.update()
         assert app.usuario_atual["username"] == "segunda_conta"
+        assert app._tour_overlay is not None
+        app._tour_overlay.pular()
+        app.update()
         assert len(sdesk.listar_contas_salvas()) == 2
         assert app._trocar_conta_rapida(uid1) is True
         app.update()
@@ -206,7 +227,13 @@ def test_desktop_smoke_login_por_primeiro_acesso_perfil_contas_e_exclusao(tmp_pa
         ov.entry_senha.insert(0, "senha123")
         ov._entrar()
         app.update()
+        assert app.usuario_atual is None
+        assert "Termos de Uso" in ov.lbl_login_status.cget("text")
+        ov.var_termos.set(True)
+        ov._entrar()
+        app.update()
         assert app.usuario_atual["username"] == "operador_ui"
+        assert app._tour_overlay is None
 
         app.trocar_aba("perfil")
         app.update()
@@ -246,6 +273,7 @@ def test_desktop_admin_nao_expõe_login_na_ui(tmp_path, monkeypatch):
         assert ov is not None
         ov.entry_usuario.insert(0, "admin_ui_secreto")
         ov.entry_senha.insert(0, "SenhaAdminUi9")
+        ov.var_termos.set(True)
         ov._entrar()
         app.update()
         assert app.usuario_atual["is_admin"] is True

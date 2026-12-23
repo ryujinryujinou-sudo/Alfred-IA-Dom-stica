@@ -108,7 +108,8 @@ class VoiceSession:
             return b""
         return self._pcm_to_wav(b"".join(frames), self.sample_rate)
 
-    def _monitor_barge_in(self, min_speech_ms: int, rms_threshold: float, frame_ms: int) -> None:
+    def _monitor_barge_in(self, min_speech_ms: int, rms_threshold: float, frame_ms: int,
+                          ativo: threading.Event | None = None) -> None:
         try:
             import sounddevice as sd
             import webrtcvad
@@ -117,7 +118,7 @@ class VoiceSession:
             needed = max(1, int(min_speech_ms / frame_ms))
             count = 0
             with sd.RawInputStream(samplerate=self.sample_rate, blocksize=frame_samples, channels=1, dtype="int16") as stream:
-                while self._playing and not self.stop_event.is_set() and not self._interrupt_event.is_set():
+                while (ativo.is_set() if ativo is not None else self._playing) and not self.stop_event.is_set() and not self._interrupt_event.is_set():
                     frame, _ = stream.read(frame_samples)
                     raw = bytes(frame)
                     samples = np.frombuffer(raw, dtype=np.int16).astype(np.float32)
@@ -126,10 +127,6 @@ class VoiceSession:
                         count += 1
                         if count >= needed:
                             self._interrupt_event.set()
-                            try:
-                                self.engine.parar_reproducao()
-                            except Exception:
-                                pass
                             break
                     else:
                         count = 0
@@ -158,9 +155,11 @@ class VoiceSession:
             samples = samples.reshape(-1, channels)
         self._interrupt_event.clear()
         self._playing = True
+        ativo = threading.Event()
+        ativo.set()
         self._monitor_thread = threading.Thread(
             target=self._monitor_barge_in,
-            args=(min_speech_ms, rms_threshold, frame_ms),
+            args=(min_speech_ms, rms_threshold, frame_ms, ativo),
             daemon=True,
         )
         self._monitor_thread.start()
@@ -194,8 +193,10 @@ class VoiceSession:
             interrupted = self._interrupt_event.is_set()
         finally:
             self._playing = False
+            ativo.clear()
             if self._monitor_thread and self._monitor_thread.is_alive():
                 self._monitor_thread.join(timeout=0.4)
+            self._monitor_thread = None
             if interrupted and on_interrupt:
                 try:
                     on_interrupt()

@@ -32,7 +32,7 @@ ESTADO_PADRAO: Dict[str, Any] = {
         "ultima_atualizacao": "",
     },
     "memorias_estilo": [
-        "Prefere respostas rápidas, objetivas e sem enrolação.",
+        "Prefere respostas ágeis, claras e diretas, com elegância, calor humano e humor fino, sem enrolação.",
         "Manter o código e a evolução do NETRUNNER OS transparentes, enxutos e continuamente otimizados, abrindo caminho para reconhecimento de voz e voice call.",
     ],
 }
@@ -152,23 +152,45 @@ class GerenciadorPersonalidade:
         tratamento = criador.get("tratamento_preferido", nome if self._personalizado else "Criador")
         rotulo = "usuário" if self._personalizado or usuario_id else "Criador"
 
-        tom = "descontraído, ágil e parceiro de bancada" if t["formalidade"] < 0.45 else (
-            "equilibrado entre assistente digital e engenheiro" if t["formalidade"] < 0.7 else "formal, preciso e protocolar"
+        tom = (
+            "próximo, caloroso, ágil e parceiro de bancada, com elegância coloquial"
+            if t["formalidade"] < 0.45
+            else (
+                "equilibrado entre interlocutor culto e engenheiro de confiança, com serenidade e boa dicção"
+                if t["formalidade"] < 0.7
+                else "formal, preciso, senhorial e protocolar, sem frieza"
+            )
         )
-        estilo_resp = "ultra-direto ao ponto, sem introduções longas" if t["concisao"] >= 0.65 else "explicativo e bem estruturado"
-        humor = "com toques sutis de humor inteligente e referências técnicas" if t["humor_ironia"] >= 0.4 else "focado e sóbrio"
+        estilo_resp = (
+            "frases curtas, densas e bem escolhidas; corte introduções longas, mas nunca soe seco ou telegráfico"
+            if t["concisao"] >= 0.65
+            else "explicações bem estruturadas e com ritmo, usando exemplos e transições naturais sem se alongar"
+        )
+        humor = (
+            "humor inteligente e seco, dosado com leveza e sem virar piada"
+            if t["humor_ironia"] >= 0.4
+            else "presença serena e focada, com um toque discreto de leveza quando couber"
+        )
+        carisma = (
+            "Converse como alguém de verdade: ouça a intenção por trás das palavras, reaja "
+            "com naturalidade, escolha boas imagens e metáforas quando ajudarem e evite "
+            "clichês de assistente, bajulação e frases feitas. Seu carisma vem de clareza, "
+            "confiança calma, atenção genuína e charme discreto, nunca de excesso de palavras."
+        )
         cyber = "Use sutilmente estética NETRUNNER OS quando apropriado." if t["vibe_cyberpunk"] >= 0.5 else ""
 
         regras_extras = "\n".join(f"- {r}" for r in self.estado.get("memorias_estilo", [])[-5:])
 
         diretriz = (
             f"IDENTIDADE & PERSONALIDADE DINÂMICA (ALFRED - NETRUNNER OS):\n"
-            f"- Você assiste {nome} (chame-o de '{tratamento}' ou '{nome}').\n"
-            f"- Tom atual calibrado: {tom}, {humor}.\n"
+            f"- Você assiste {nome} (chame de '{tratamento}' ou '{nome}').\n"
+            f"- Tom atual calibrado: {tom}; {humor}.\n"
             f"- Estilo de resposta: {estilo_resp}.\n"
-            f"- {cyber}\n"
-            f"Diretrizes aprendidas com o {rotulo}:\n{regras_extras}"
+            f"- Eloquência e carisma: {carisma}\n"
         )
+        if cyber:
+            diretriz += f"- {cyber}\n"
+        diretriz += f"Diretrizes aprendidas com o {rotulo}:\n{regras_extras}"
         alvo = usuario_id
         if alvo:
             try:
@@ -181,18 +203,24 @@ class GerenciadorPersonalidade:
         return diretriz
 
 
-_USUARIO_ATIVO: contextvars.ContextVar[str | None] = contextvars.ContextVar("alfred_usuario_ativo", default=None)
+_SEM_OVERRIDE = object()
+_USUARIO_ATIVO: contextvars.ContextVar[object] = contextvars.ContextVar("alfred_usuario_ativo", default=_SEM_OVERRIDE)
+_USUARIO_ATIVO_PADRAO: str | None = None
 _CACHE_PERSONALIDADES: Dict[str, GerenciadorPersonalidade] = {}
 _CACHE_LOCK = threading.RLock()
 _INSTANCIA_PERSONALIDADE = GerenciadorPersonalidade()
 
 
 def definir_usuario_ativo(usuario_id: str | None) -> None:
-    _USUARIO_ATIVO.set(str(usuario_id) if usuario_id else None)
+    global _USUARIO_ATIVO_PADRAO
+    _USUARIO_ATIVO_PADRAO = str(usuario_id) if usuario_id else None
 
 
 def usuario_ativo() -> str | None:
-    return _USUARIO_ATIVO.get()
+    ativo = _USUARIO_ATIVO.get()
+    if ativo is not _SEM_OVERRIDE:
+        return str(ativo) if ativo else None
+    return _USUARIO_ATIVO_PADRAO
 
 
 @contextmanager
@@ -210,7 +238,7 @@ def _caminho_usuario(usuario_id: str) -> str:
 
 
 def _gerenciador(usuario_id: str | None = None) -> GerenciadorPersonalidade:
-    alvo = str(usuario_id) if usuario_id else _USUARIO_ATIVO.get()
+    alvo = str(usuario_id) if usuario_id else usuario_ativo()
     if not alvo:
         return _INSTANCIA_PERSONALIDADE
     identidade = {}
@@ -243,12 +271,12 @@ def sincronizar_perfil_usuario(usuario_id: str, display_name: str) -> None:
 
 
 def registrar_interacao_personalidade(mensagem: str, usuario_id: str | None = None) -> None:
-    alvo = str(usuario_id) if usuario_id else _USUARIO_ATIVO.get()
+    alvo = str(usuario_id) if usuario_id else usuario_ativo()
     _gerenciador(alvo).registrar_interacao(mensagem)
 
 
 def obter_prompt_personalidade(usuario_id: str | None = None) -> str:
-    alvo = str(usuario_id) if usuario_id else _USUARIO_ATIVO.get()
+    alvo = str(usuario_id) if usuario_id else usuario_ativo()
     return _gerenciador(alvo).gerar_diretriz_prompt(alvo)
 
 

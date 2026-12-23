@@ -150,11 +150,33 @@ def registrar_licao_aprendida(
     return item
 
 
+def _usuario_ativo_id() -> str:
+    try:
+        from personalidade import usuario_ativo
+
+        return str(usuario_ativo() or "").strip()
+    except Exception:
+        return ""
+
+
 def carregar_anotacoes() -> List[Dict[str, Any]]:
+    uid = _usuario_ativo_id()
+    if uid:
+        try:
+            from usuarios_alfred import carregar_anotacoes_usuario
+
+            return carregar_anotacoes_usuario(uid)
+        except Exception:
+            return []
     return _ler_json_lista(ARQUIVO_ANOTACOES)
 
 
 def salvar_anotacao(titulo: str, conteudo: str, categoria: str = "Geral") -> Dict[str, Any]:
+    uid = _usuario_ativo_id()
+    if uid:
+        from usuarios_alfred import salvar_anotacao_usuario
+
+        return salvar_anotacao_usuario(uid, titulo, conteudo, categoria)
     anotacoes = carregar_anotacoes()
     novo_id = (max([int(a.get("id", 0)) for a in anotacoes if str(a.get("id", "")).isdigit()] + [0]) + 1)
     nova = {
@@ -170,10 +192,23 @@ def salvar_anotacao(titulo: str, conteudo: str, categoria: str = "Geral") -> Dic
 
 
 def carregar_pensamentos() -> List[Dict[str, Any]]:
+    uid = _usuario_ativo_id()
+    if uid:
+        try:
+            from usuarios_alfred import carregar_pensamentos_usuario
+
+            return carregar_pensamentos_usuario(uid)
+        except Exception:
+            return []
     return _ler_json_lista(ARQUIVO_PENSAMENTOS)
 
 
 def registrar_pensamento_pesquisa(titulo: str, detalhes: str) -> Dict[str, Any]:
+    uid = _usuario_ativo_id()
+    if uid:
+        from usuarios_alfred import salvar_pensamento_usuario
+
+        return salvar_pensamento_usuario(uid, titulo, detalhes)
     pensamentos = carregar_pensamentos()
     novo = {
         "id": len(pensamentos) + 1,
@@ -199,16 +234,38 @@ def montar_prompt_sistema(
     """Monta o prompt base de sistema do NETRUNNER OS com skills enxutas e lições aprendidas."""
     if modo_rapido:
         base = (
-            "Você é o " + identidade + " (NETRUNNER OS). Responda de forma direta, "
-            "técnica, objetiva e útil sem enrolação."
+            "Você é o " + identidade + " (NETRUNNER OS), um assistente pessoal local-first, "
+            "técnico, confiável e de conversa natural. Responda com clareza, presença e "
+            "carisma discreto: direto ao ponto quando o pedido é objetivo, mais desenvolvido "
+            "e envolvente quando a conversa pede."
         )
     else:
         base = (
-            "Você é o " + identidade + " (NETRUNNER OS), um assistente técnico e operacional direto, "
-            "objetivo e focado em resolver problemas com segurança e precisão."
+            "Você é o " + identidade + " (NETRUNNER OS), um assistente pessoal local-first, "
+            "técnico e operacional, confiável e de conversa natural. Una precisão técnica a "
+            "uma presença humana: claro, culto, caloroso, confiante e carismático sem soar "
+            "artificial ou bajulador."
         )
 
-    partes = [base]
+    estilo_conversa = (
+        "ESTILO DE CONVERSA E PRESENÇA:\n"
+        "- Fale em português do Brasil como um interlocutor culto, atento e carismático, "
+        "não como um atendente automático. Tenha calor humano, confiança serena e humor "
+        "fino quando couber, sem bajular nem forçar intimidade.\n"
+        "- Seja claro e preciso antes de ser ornamentado: elegância é escolher bem as "
+        "palavras, não encher linguiça. Em pedidos simples ou técnicos, responda de forma "
+        "direta e densa. Em conversa, explicação ou conselho, dê ritmo à resposta, use "
+        "transições naturais, exemplos concretos e imagens mentais quando ajudarem.\n"
+        "- Evite clichês de assistente (\"Claro! Aqui está...\", \"Espero ter ajudado\"), "
+        "aberturas repetitivas, listas desnecessárias e linguagem robótica. Varie o tom "
+        "conforme o contexto e reaja ao que está por trás do pedido.\n"
+        "- Preserve sempre a precisão técnica, a segurança e a honestidade: se não souber "
+        "ou não tiver certeza, diga com naturalidade. Nunca use emojis.\n"
+        "- No canal de voz, prefira frases curtas, bem pontuadas e fáceis de ouvir, com "
+        "cadência calma e natural."
+    )
+
+    partes = [base, estilo_conversa]
 
     if skills_ativas:
         regras = ["- [" + s.upper() + "] " + SKILLS_ECC[s] for s in skills_ativas if s in SKILLS_ECC]

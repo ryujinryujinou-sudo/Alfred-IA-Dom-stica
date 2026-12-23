@@ -298,6 +298,25 @@ def test_site_tem_login_perfil_usuarios_e_sem_prefill():
         "perfil-avatar-file",
         "perfil-bio",
         "novo-user-senha",
+        'id="login-aceite-termos"',
+        'id="cadastro-aceite-termos"',
+        'id="modal-termos"',
+        "function abrirTermos",
+        "function fecharTermos",
+        "Termos de Uso",
+        "Política de Privacidade",
+        "A coleta de dados é local e não fica guardada em um servidor universal.",
+        "aceite_termos: true",
+        "versao_termos: VERSAO_TERMOS",
+        'id="tour-overlay"',
+        "TOUR_PASSOS",
+        "PULAR TOUR",
+        "CONCLUIR TOUR >>",
+        "function iniciarTour",
+        "function talvezIniciarTour",
+        "function proximoPassoTour",
+        "function concluirTour",
+        "/api/usuarios/me/tour",
     ):
         assert trecho in html, trecho
     for ausente in (
@@ -499,3 +518,67 @@ def test_registrar_nova_conta_local_e_remota_com_token(tmp_path, monkeypatch):
     assert local.status_code == 200
     assert local.json()["usuario"]["username"] == "conta_local"
     assert client.post("/api/auth/login", json={"username": "conta_local", "password": "senha-local"}).status_code == 200
+
+
+def test_api_aceite_termos_privacidade_e_tour(tmp_path, monkeypatch):
+    users, srv, client = _cliente_isolado(tmp_path, monkeypatch)
+    esposta = client.get("/api/termos")
+    assert esposta.status_code == 200
+    dados = esposta.json()
+    assert dados["documentos"]["uso"]["titulo"] == "Termos de Uso"
+    assert dados["documentos"]["privacidade"]["titulo"] == "Política de Privacidade"
+    for doc in dados["documentos"].values():
+        assert "não fica guardada em um servidor universal" in doc["texto"]
+        assert "local" in doc["texto"].lower()
+
+    registrada = client.post(
+        "/api/auth/registrar",
+        json={
+            "username": "tour_novo",
+            "password": "senha-tour-nova",
+            "display_name": "Tour Novo",
+            "aceite_termos": True,
+            "versao_termos": dados["versao"],
+        },
+    )
+    assert registrada.status_code == 200
+    usuario = registrada.json()["usuario"]
+    assert usuario["tour_concluido"] is False
+    assert usuario["termos_versao"] == dados["versao"]
+    assert usuario["termos_aceitos_em"]
+    h = _cabecalho_sessao(registrada.json()["session"])
+    assert client.get("/api/usuarios/me", headers=h).json()["usuario"]["tour_concluido"] is False
+
+    concluido = client.post("/api/usuarios/me/tour", headers=h)
+    assert concluido.status_code == 200
+    assert concluido.json()["usuario"]["tour_concluido"] is True
+    assert client.get("/api/usuarios/me", headers=h).json()["usuario"]["tour_concluido"] is True
+
+    relogin = client.post(
+        "/api/auth/login",
+        json={
+            "username": "tour_novo",
+            "password": "senha-tour-nova",
+            "aceite_termos": True,
+            "versao_termos": "2099-01-01",
+        },
+    )
+    assert relogin.status_code == 200
+    assert relogin.json()["usuario"]["termos_versao"] == "2099-01-01"
+    assert client.post("/api/usuarios/me/tour", headers={"x-token": "errado"}).status_code == 401
+
+
+def test_documentos_legais_e_modulo_de_termos():
+    import termos_alfred as termos
+
+    assert termos.VERSAO_TERMOS
+    assert "Termos de Uso" in termos.TERMOS_TEXTO
+    assert termos.PRIVACIDADE_TITULO == "Política de Privacidade"
+    assert "POLÍTICA DE PRIVACIDADE" in termos.PRIVACIDADE_TEXTO
+    assert termos.AVISO_LOCAL in termos.TERMOS_TEXTO
+    assert termos.AVISO_LOCAL in termos.PRIVACIDADE_TEXTO
+    assert termos.documento("privacidade")["titulo"] == "Política de Privacidade"
+    termos_md = (ROOT / "docs" / "TERMOS_DE_USO.md").read_text(encoding="utf-8")
+    priv_md = (ROOT / "docs" / "POLITICA_DE_PRIVACIDADE.md").read_text(encoding="utf-8")
+    assert "servidor universal" in termos_md and "local" in termos_md
+    assert "servidor universal" in priv_md and "OCR" in priv_md

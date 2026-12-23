@@ -8,7 +8,7 @@ from typing import Iterable
 LOCALE = "pt_BR"
 STT_LANGUAGE = "pt"
 TTS_LOCALE = "pt_BR"
-TTS_MODEL_DEFAULT = "pt_BR-faber-medium.onnx"
+TTS_MODEL_DEFAULT = "pt_BR-cadu-medium.onnx"
 
 PT_BR_SYSTEM_RULES = """IDIOMA E LOCALIZAÇÃO:
 - Responda sempre em português brasileiro (pt-BR), salvo se o usuário pedir explicitamente outro idioma.

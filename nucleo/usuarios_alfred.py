@@ -216,6 +216,9 @@ def _publico(usuario: dict[str, Any], *, proprio: bool = False) -> dict[str, Any
         "role": usuario.get("role", "user"),
         "is_admin": admin,
         "criado_em": usuario.get("criado_em", ""),
+        "tour_concluido": bool(usuario.get("tour_concluido", True)),
+        "termos_versao": usuario.get("termos_versao", ""),
+        "termos_aceitos_em": usuario.get("termos_aceitos_em", ""),
     }
     if not admin:
         dados["username"] = usuario.get("username", "")
@@ -269,6 +272,8 @@ def criar_usuario(
     papel: str = "user",
     bio: str = "",
     avatar: str = "",
+    aceite_termos: bool = False,
+    versao_termos: str = "",
 ) -> dict[str, Any]:
     user_norm = validar_username(username)
     senha_ok = validar_senha(senha)
@@ -299,6 +304,9 @@ def criar_usuario(
             "token": gerar_token_usuario(),
             "criado_em": agora,
             "atualizado_em": agora,
+            "tour_concluido": False,
+            "termos_versao": str(versao_termos or "") if aceite_termos else "",
+            "termos_aceitos_em": agora if aceite_termos else "",
         }
         if role != "admin":
             registro["username"] = user_norm
@@ -306,6 +314,34 @@ def criar_usuario(
         _salvar_banco(banco)
         pasta_usuario(registro["id"])
         return dict(registro)
+
+
+def registrar_aceite_termos(user_id: str, versao: str = "") -> dict[str, Any]:
+    uid = str(user_id or "")
+    with _LOCK:
+        banco = _carregar_banco()
+        for usuario in banco.get("usuarios", []):
+            if usuario.get("id") == uid:
+                agora = _agora_iso()
+                usuario["termos_versao"] = str(versao or "")
+                usuario["termos_aceitos_em"] = agora
+                usuario["atualizado_em"] = agora
+                _salvar_banco(banco)
+                return dict(usuario)
+    raise KeyError("Usuário não encontrado.")
+
+
+def marcar_tour_concluido(user_id: str) -> dict[str, Any]:
+    uid = str(user_id or "")
+    with _LOCK:
+        banco = _carregar_banco()
+        for usuario in banco.get("usuarios", []):
+            if usuario.get("id") == uid:
+                usuario["tour_concluido"] = True
+                usuario["atualizado_em"] = _agora_iso()
+                _salvar_banco(banco)
+                return dict(usuario)
+    raise KeyError("Usuário não encontrado.")
 
 
 def autenticar(username: str, senha: str) -> dict[str, Any] | None:
@@ -482,7 +518,94 @@ def _arquivo_fatos(user_id: str) -> Path:
     return pasta_usuario(user_id) / "fatos.json"
 
 
+def _arquivo_legado(tipo: str) -> Path:
+    dados = Path(PASTA_USUARIOS).resolve().parent.parent
+    if tipo == "anotacoes":
+        nomes = ("alfred_anotacoes.json", "anotacoes_alfred.json")
+    else:
+        nomes = ("alfred_pensamentos.json", "pensamentos_alfred.json")
+    for nome in nomes:
+        caminho = dados / nome
+        if caminho.exists():
+            return caminho
+    return dados / nomes[0]
+
+
+def _marcador_migracao(user_id: str, tipo: str) -> Path:
+    return pasta_usuario(user_id) / f"migracao_legado_{tipo}.json"
+
+
+def _chave_item(item: dict[str, Any]) -> tuple[str, str, str]:
+    corpo = item.get("conteudo") if "conteudo" in item else item.get("detalhes")
+    return (str(item.get("data") or ""), str(item.get("titulo") or ""), str(corpo or ""))
+
+
+def _mesclar_legado(itens_usuario: list[Any], itens_legado: list[Any]) -> list[dict[str, Any]]:
+    resultado = [dict(item) for item in itens_usuario if isinstance(item, dict)]
+    vistos = {_chave_item(item) for item in resultado}
+    ids = {int(item["id"]) for item in resultado if str(item.get("id", "")).isdigit()}
+    proximo_id = max(ids, default=0) + 1
+    for item in itens_legado:
+        if not isinstance(item, dict):
+            continue
+        chave = _chave_item(item)
+        if chave in vistos:
+            continue
+        novo = dict(item)
+        bruto_id = str(novo.get("id", ""))
+        if bruto_id.isdigit() and int(bruto_id) not in ids:
+            identificador = int(bruto_id)
+        else:
+            identificador = proximo_id
+        ids.add(identificador)
+        proximo_id = max(proximo_id, identificador + 1)
+        novo["id"] = identificador
+        resultado.append(novo)
+        vistos.add(chave)
+    return resultado
+
+
+def _migrar_legado_usuario(user_id: str, tipo: str) -> None:
+    """Importa uma única vez os dados anteriores às contas para o perfil administrador."""
+    uid = str(user_id or "")
+    if not uid:
+        return
+    usuario = obter_usuario(uid)
+    if not usuario or usuario.get("role") != "admin":
+        return
+    with _LOCK:
+        marcador = _marcador_migracao(uid, tipo)
+        if marcador.exists():
+            return
+        origem = _arquivo_legado(tipo)
+        legado = _ler_json(origem, []) if origem.exists() else []
+        if not isinstance(legado, list):
+            legado = []
+        if tipo == "anotacoes":
+            alvo = _arquivo_anotacoes(uid)
+            atual = _ler_json(alvo, [])
+            atual = atual if isinstance(atual, list) else []
+            combinado = _mesclar_legado(atual, legado)
+            _escrever_json_privado(alvo, combinado[-500:])
+        else:
+            alvo = _arquivo_pensamentos(uid)
+            atual = _ler_json(alvo, [])
+            atual = atual if isinstance(atual, list) else []
+            combinado = _mesclar_legado(atual, legado)
+            _escrever_json_privado(alvo, combinado[-200:])
+        _escrever_json_privado(
+            marcador,
+            {
+                "concluida_em": _agora_iso(),
+                "origem": origem.name,
+                "itens_importados": max(0, len(combinado) - len(atual)),
+                "total": len(combinado),
+            },
+        )
+
+
 def carregar_anotacoes_usuario(user_id: str) -> list[dict[str, Any]]:
+    _migrar_legado_usuario(user_id, "anotacoes")
     dados = _ler_json(_arquivo_anotacoes(user_id), [])
     return dados if isinstance(dados, list) else []
 
@@ -504,8 +627,24 @@ def salvar_anotacao_usuario(user_id: str, titulo: str, conteudo: str, categoria:
 
 
 def carregar_pensamentos_usuario(user_id: str) -> list[dict[str, Any]]:
+    _migrar_legado_usuario(user_id, "pensamentos")
     dados = _ler_json(_arquivo_pensamentos(user_id), [])
     return dados if isinstance(dados, list) else []
+
+
+def salvar_pensamento_usuario(user_id: str, titulo: str, detalhes: str) -> dict[str, Any]:
+    with _LOCK:
+        pensamentos = carregar_pensamentos_usuario(user_id)
+        ids = [int(p.get("id", 0)) for p in pensamentos if str(p.get("id", "")).isdigit()]
+        item = {
+            "id": max(ids + [0]) + 1,
+            "data": _agora_iso(),
+            "titulo": _sanitizar_texto(titulo, 160),
+            "detalhes": _sanitizar_texto(detalhes, 6000),
+        }
+        pensamentos.append(item)
+        _escrever_json_privado(_arquivo_pensamentos(user_id), pensamentos[-200:])
+        return item
 
 
 def carregar_fatos_usuario(user_id: str) -> list[Any]:

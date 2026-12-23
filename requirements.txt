@@ -9,6 +9,7 @@ python-multipart>=0.0.20
 # Web / pesquisa / extração
 ddgs==9.16.1
 trafilatura==2.4.0
+pytesseract==0.3.13
 # Voz local de baixa latência
 numpy>=2.1
 sounddevice==0.5.6

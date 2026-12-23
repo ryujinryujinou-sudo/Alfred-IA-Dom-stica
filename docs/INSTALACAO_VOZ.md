@@ -22,7 +22,7 @@ O instalador instala:
 - `sounddevice` — captura do microfone;
 - `piper-tts` — síntese de voz local;
 - `numpy` — buffers de áudio;
-- voz brasileira Piper `pt_BR-faber-medium`.
+- voz brasileira Piper `pt_BR-cadu-medium` (timbre grave e cadência calma; a `pt_BR-faber-medium` continua como fallback automático se instalada).
 
 O modelo Whisper é baixado automaticamente no primeiro uso.
 

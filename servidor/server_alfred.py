@@ -43,6 +43,7 @@ ESTADO_PC_FILE = caminhos_alfred.ESTADO_PC_FILE
 import banco_alfred
 import ferramentas_alfred
 import usuarios_alfred as usuarios
+import termos_alfred as termos
 from personalidade import (
     contexto_usuario,
     obter_prompt_personalidade,
@@ -215,6 +216,8 @@ class DatabaseRegistroRequest(BaseModel):
 class LoginRequest(BaseModel):
     username: str
     password: str
+    aceite_termos: bool = False
+    versao_termos: str = ""
 
 
 class UsuarioCreateRequest(BaseModel):
@@ -245,6 +248,8 @@ class RegistroContaRequest(BaseModel):
     bio: str = ""
     avatar: str = ""
     token_servidor: str = ""
+    aceite_termos: bool = False
+    versao_termos: str = ""
 
 
 class TrocarPerfilRequest(BaseModel):
@@ -438,7 +443,8 @@ def _payload_usuario(usuario: dict[str, Any] | None, *, proprio: bool = False, s
 def _anotacoes_do_usuario(usuario: dict[str, Any] | None) -> list[dict[str, Any]]:
     if usuario:
         return usuarios.carregar_anotacoes_usuario(str(usuario["id"]))
-    anotacoes = ferramentas_alfred.carregar_anotacoes()
+    with contexto_usuario(None):
+        anotacoes = ferramentas_alfred.carregar_anotacoes()
     if not anotacoes:
         anotacoes = _ler_json_seguro(ARQUIVO_ANOTACOES_2, [])
     return anotacoes
@@ -447,7 +453,8 @@ def _anotacoes_do_usuario(usuario: dict[str, Any] | None) -> list[dict[str, Any]
 def _pensamentos_do_usuario(usuario: dict[str, Any] | None) -> list[dict[str, Any]]:
     if usuario:
         return usuarios.carregar_pensamentos_usuario(str(usuario["id"]))
-    return ferramentas_alfred.carregar_pensamentos()
+    with contexto_usuario(None):
+        return ferramentas_alfred.carregar_pensamentos()
 
 
 def _fatos_do_usuario(usuario: dict[str, Any] | None) -> list[Any]:
@@ -460,7 +467,8 @@ def _fatos_do_usuario(usuario: dict[str, Any] | None) -> list[Any]:
 def _salvar_anotacao_do_usuario(usuario: dict[str, Any] | None, titulo: str, conteudo: str, categoria: str) -> dict[str, Any]:
     if usuario:
         return usuarios.salvar_anotacao_usuario(str(usuario["id"]), titulo, conteudo, categoria)
-    item = ferramentas_alfred.salvar_anotacao(titulo, conteudo, categoria)
+    with contexto_usuario(None):
+        item = ferramentas_alfred.salvar_anotacao(titulo, conteudo, categoria)
     if ARQUIVO_ANOTACOES_2.exists():
         lista2 = _ler_json_seguro(ARQUIVO_ANOTACOES_2, [])
         if isinstance(lista2, list):
@@ -542,11 +550,20 @@ def _chamar_responder_alfred(
         return resposta
 
 
+@app.get("/api/termos")
+def obter_termos():
+    return {"ok": True, "versao": termos.VERSAO_TERMOS, "documentos": termos.DOCUMENTOS}
+
+
 @app.post("/api/auth/login")
 def auth_login(req: LoginRequest):
     usuario = usuarios.autenticar(req.username, req.password)
     if not usuario:
         raise HTTPException(status_code=401, detail="Usuário ou senha inválidos.")
+    if req.aceite_termos:
+        usuario = usuarios.registrar_aceite_termos(
+            str(usuario["id"]), req.versao_termos or termos.VERSAO_TERMOS
+        )
     sessao = _criar_sessao(str(usuario["id"]))
     return {"ok": True, "session": sessao, "usuario": _payload_usuario(usuario, proprio=True, sessao=sessao)}
 
@@ -568,6 +585,8 @@ def auth_registrar(
             papel="user",
             bio=req.bio,
             avatar=req.avatar,
+            aceite_termos=req.aceite_termos,
+            versao_termos=req.versao_termos or termos.VERSAO_TERMOS,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -668,6 +687,17 @@ def atualizar_meu_perfil(
             pass
     if nova_senha:
         _invalidar_sessoes_usuario(str(atualizado["id"]), exceto=str(x_alfred_session or "").strip())
+    return {"ok": True, "usuario": _payload_usuario(atualizado, proprio=True, sessao=str(x_alfred_session or ""))}
+
+
+@app.post("/api/usuarios/me/tour")
+def concluir_tour_usuario(
+    x_token: str | None = Header(default=None),
+    x_alfred_token: str | None = Header(default=None),
+    x_alfred_session: str | None = Header(default=None),
+):
+    usuario = _exigir_login(_validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session))
+    atualizado = usuarios.marcar_tour_concluido(str(usuario["id"]))
     return {"ok": True, "usuario": _payload_usuario(atualizado, proprio=True, sessao=str(x_alfred_session or ""))}
 
 

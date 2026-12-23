@@ -23,7 +23,7 @@ Environment=LC_ALL=pt_BR.UTF-8
 Environment=ALFRED_STT_LANGUAGE=pt
 Environment=ALFRED_STT_BEAM_SIZE=1
 Environment=ALFRED_STT_HOTWORDS=Alfred,A.L.F.R.E.D.,abrir,pesquisar,estudar,e-mail,aplicativo,sistema,modo jogo
-Environment=ALFRED_PIPER_MODEL=%h/Documentos/Alfred/dados/voz/pt_BR-faber-medium.onnx
+Environment=ALFRED_PIPER_MODEL=%h/Documentos/Alfred/dados/voz/pt_BR-cadu-medium.onnx
 Environment=ALFRED_WAKEWORD_ENABLED=1
 Environment=ALFRED_WAKEWORD_FRAMEWORK=auto
 Environment=ALFRED_VOICE_END_SILENCE_MS=520

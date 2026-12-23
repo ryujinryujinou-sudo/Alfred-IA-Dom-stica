@@ -42,6 +42,40 @@ except Exception:
     ollama = None
 
 
+def _configurar_tesseract() -> str:
+    """Descobre o Tesseract do sistema ou a instalação local do ALFRED."""
+    if pytesseract is None:
+        return ""
+    cmd = os.environ.get("ALFRED_TESSERACT_CMD", "").strip()
+    if not cmd or not Path(cmd).exists():
+        cmd = shutil.which("tesseract") or ""
+    if not cmd:
+        raiz = Path.home() / ".local" / "opt" / "alfred-tesseract"
+        binario = raiz / "usr" / "bin" / "tesseract"
+        wrapper = Path.home() / ".local" / "bin" / "tesseract"
+        if binario.exists():
+            cmd = str(binario)
+            lib = raiz / "usr" / "lib" / "x86_64-linux-gnu"
+            tessdata = raiz / "usr" / "share" / "tesseract-ocr" / "5" / "tessdata"
+            if lib.is_dir():
+                atual = os.environ.get("LD_LIBRARY_PATH", "")
+                if str(lib) not in atual.split(":"):
+                    os.environ["LD_LIBRARY_PATH"] = f"{lib}{':' + atual if atual else ''}"
+            if tessdata.is_dir():
+                os.environ.setdefault("TESSDATA_PREFIX", str(tessdata))
+        elif wrapper.exists():
+            cmd = str(wrapper)
+    if cmd:
+        try:
+            pytesseract.pytesseract.tesseract_cmd = cmd
+        except Exception:
+            pass
+    return cmd
+
+
+_configurar_tesseract()
+
+
 def _env_flag(nome: str, padrao: bool = True) -> bool:
     valor = os.environ.get(nome)
     if valor is None:
@@ -316,7 +350,7 @@ def capturar_tela_para_contexto() -> dict[str, Any]:
 
 
 def ocr_disponivel() -> bool:
-    return pytesseract is not None and bool(shutil.which("tesseract"))
+    return pytesseract is not None and bool(_configurar_tesseract())
 
 
 def extrair_texto_ocr(caminho: str) -> str:
@@ -546,7 +580,19 @@ def extrair_texto_navegador(pergunta: str = "", titulo_janela: str = "") -> dict
     tokens = {t for t in re.findall(r"[a-z0-9]{3,}", _normalizar(f"{pergunta} {titulo_janela}"))}
     ordenadas = sorted(abas, key=lambda a: _pontuar_aba(a, tokens), reverse=True)
     limite = max(500, min(int(os.environ.get("ALFRED_SCREEN_PAGE_MAX_CHARS", "5000")), 12000))
-    for aba in ordenadas:
+    try:
+        prazo_total = max(0.5, min(float(os.environ.get("ALFRED_SCREEN_CDP_DEADLINE_S", "3.0")), 10.0))
+    except Exception:
+        prazo_total = 3.0
+    try:
+        max_abas = max(1, min(int(os.environ.get("ALFRED_SCREEN_CDP_MAX_TABS", "3")), len(ordenadas)))
+    except Exception:
+        max_abas = min(3, len(ordenadas))
+    prazo = time.monotonic() + prazo_total
+    for aba in ordenadas[:max_abas]:
+        restante = prazo - time.monotonic()
+        if restante <= 0.15:
+            break
         ws = str(aba.get("ws") or "")
         if not ws:
             continue
@@ -554,7 +600,7 @@ def extrair_texto_navegador(pergunta: str = "", titulo_janela: str = "") -> dict
             "JSON.stringify({title: document.title || '', url: location.href || '', "
             f"text: ((document.body && document.body.innerText) ? document.body.innerText : '').slice(0, {limite})}})"
         )
-        dados = _ws_evaluate(ws, expressao)
+        dados = _ws_evaluate(ws, expressao, timeout=min(2.0, restante))
         if not dados:
             continue
         texto = re.sub(r"[ \t]+", " ", str(dados.get("text") or ""))
@@ -867,9 +913,33 @@ def _resposta_extrativa_tela(pergunta: str, ctx: dict[str, Any], para_voz: bool)
     return "Não consegui identificar uma janela ativa legível na sua tela agora."
 
 
+def _tem_conteudo_legivel_tela(ctx: dict[str, Any]) -> bool:
+    return any(
+        str(ctx.get(chave) or "").strip()
+        for chave in ("texto_pagina", "texto_ocr", "descricao_visual")
+    )
+
+
+def _chat_sintese_tela(para_voz: bool, **kwargs) -> Any:
+    padrao = "12" if para_voz else "25"
+    try:
+        timeout = max(1.0, min(float(os.environ.get("ALFRED_SCREEN_LLM_TIMEOUT_S", padrao)), 120.0))
+    except Exception:
+        timeout = float(padrao)
+    cliente = None
+    if hasattr(ollama, "Client"):
+        try:
+            cliente = ollama.Client(timeout=timeout)
+        except Exception:
+            cliente = None
+    if cliente is not None:
+        return cliente.chat(**kwargs)
+    return ollama.chat(**kwargs)
+
+
 def _sintetizar_resposta_tela(pergunta: str, ctx: dict[str, Any], para_voz: bool = False) -> str:
     resumo = str(ctx.get("resumo") or "").strip()
-    if not resumo:
+    if not resumo or not _tem_conteudo_legivel_tela(ctx):
         return _resposta_extrativa_tela(pergunta, ctx, para_voz)
     resposta_llm = ""
     if ollama is not None:
@@ -887,7 +957,8 @@ def _sintetizar_resposta_tela(pergunta: str, ctx: dict[str, Any], para_voz: bool
                 + ("- Como a resposta será falada, use frases curtas.\n" if para_voz else "")
                 + f"\nCONTEXTO DA TELA:\n{resumo[:3800]}"
             )
-            resp = ollama.chat(
+            resp = _chat_sintese_tela(
+                para_voz,
                 model=resolver_modelo_estudo(),
                 messages=[
                     {"role": "system", "content": "Você é o ALFRED, assistente local preciso e honesto. Responda em pt-BR sobre o que é visível na tela."},
@@ -896,7 +967,7 @@ def _sintetizar_resposta_tela(pergunta: str, ctx: dict[str, Any], para_voz: bool
                 options={
                     "temperature": 0.12,
                     "num_ctx": int(os.environ.get("ALFRED_NUM_CTX", "4096")),
-                    "num_predict": 260 if para_voz else 420,
+                    "num_predict": 200 if para_voz else 320,
                 },
                 keep_alive=os.environ.get("ALFRED_ESTUDO_KEEP_ALIVE", "30m"),
             )

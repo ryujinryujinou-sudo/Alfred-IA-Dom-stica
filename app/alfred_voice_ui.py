@@ -59,6 +59,10 @@ class VoiceOnlyApp(tk.Tk):
         pass
 
     def destroy(self):
+        try:
+            self._marcar_voice_flag(False)
+        except Exception:
+            pass
         if getattr(alfred, "_INSTANCIA_APP", None) is self:
             alfred._INSTANCIA_APP = None
         try:
@@ -85,10 +89,30 @@ class VoiceOnlyApp(tk.Tk):
         self._abrir_voice_call(status)
 
 
+def _instalar_encerramento_limpo(app: VoiceOnlyApp) -> None:
+    import signal
+
+    def _encerrar(_sig, _frame):
+        try:
+            app.after(0, app._encerrar_voice_call)
+        except Exception:
+            try:
+                app._marcar_voice_flag(False)
+            except Exception:
+                pass
+
+    for sinal in (signal.SIGTERM, signal.SIGINT):
+        try:
+            signal.signal(sinal, _encerrar)
+        except Exception:
+            pass
+
+
 def main() -> int:
     os.environ.setdefault("ALFRED_VOICE_ONLY", "1")
     os.environ.setdefault("ALFRED_VOICE_GREETING", "Olá, criador")
     app = VoiceOnlyApp()
+    _instalar_encerramento_limpo(app)
     app.mainloop()
     return 0
 

@@ -126,10 +126,15 @@ class AlfredDaemon:
 
     @staticmethod
     def _voice_link_externo_ativo() -> bool:
+        flag = ROOT / "dados" / "runtime" / "voice_active.flag"
         try:
-            return (ROOT / "dados" / "runtime" / "voice_active.flag").exists()
+            from recursos_alfred import voice_link_ativo
+            return bool(voice_link_ativo(flag))
         except Exception:
-            return False
+            try:
+                return flag.exists()
+            except Exception:
+                return False
 
     # NETRUNNER OS v12.3 :: wake-word -> desktop voice UI
     def _on_wake_word(self) -> None:
@@ -201,6 +206,7 @@ class AlfredDaemon:
                 return
             self._voice_ui_pid = process.pid
             self.state = "VOICE_UI"
+            self.last_error = ""
 
             def _watch_ui() -> None:
                 try:
@@ -212,7 +218,9 @@ class AlfredDaemon:
                     self._voice_ui_active = False
                     self._voice_ui_pid = None
                     self.state = "IDLE" if return_code == 0 else "ERROR"
-                    if return_code != 0 and not self.last_error:
+                    if return_code == 0:
+                        self.last_error = ""
+                    elif not self.last_error:
                         self.last_error = f"Voice Link encerrou com código {return_code}."
 
             threading.Thread(target=_watch_ui, daemon=True, name="AlfredVoiceUIWatcher").start()
