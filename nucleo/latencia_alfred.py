@@ -80,7 +80,11 @@ def montar_mensagens_fast(
         "fatos e reconheça incerteza quando existir."
     )
     try:
-        from personalidade import contexto_pessoal_para_pergunta, nome_exibicao_ativo
+        from personalidade import (
+            contexto_pessoal_para_pergunta,
+            nome_exibicao_ativo,
+            obter_resumo_emocional_curto,
+        )
 
         nome_ativo = nome_exibicao_ativo()
         if nome_ativo:
@@ -89,6 +93,9 @@ def montar_mensagens_fast(
             contexto_pessoal = contexto_pessoal_para_pergunta(texto)
             if contexto_pessoal:
                 system_content = f"{system_content}\n\n{contexto_pessoal}"
+        resumo_emocional = obter_resumo_emocional_curto()
+        if resumo_emocional:
+            system_content = f"{system_content}\n{resumo_emocional}"
     except Exception:
         pass
     mensagens = [{"role": "system", "content": system_content}]

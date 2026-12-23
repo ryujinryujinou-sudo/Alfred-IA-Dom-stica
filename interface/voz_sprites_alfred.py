@@ -30,6 +30,23 @@ SPRITES = (
 
 PASTA_SPRITES = PASTA_RECURSOS / "sprites_alfred"
 
+SPRITE_POR_EMOCAO_INTERNA = {
+    "calma": "neutral",
+    "alegria": "laughing",
+    "curiosidade": "pondering",
+    "entusiasmo": "talking",
+    "tristeza": "neutral",
+    "raiva": "furious",
+    "medo": "shocked",
+    "surpresa": "shocked",
+    "afeto": "welcome",
+    "cuidado": "welcome",
+}
+
+
+def sprite_para_emocao_interna(emocao: str) -> str:
+    return SPRITE_POR_EMOCAO_INTERNA.get(_normalizar(emocao), "neutral")
+
 _PRIORIDADE_EMPATE = (
     "laughing",
     "furious",
@@ -109,11 +126,19 @@ def _contem_algum(norm: str, termos: Iterable[str]) -> int:
     return achados
 
 
-def classificar_emocao(texto: str, energia: float = 0.5, taxa: float = 2.5) -> str:
+def classificar_emocao(
+    texto: str,
+    energia: float = 0.5,
+    taxa: float = 2.5,
+    emocao_interna: str = "",
+    intensidade_interna: float = 0.0,
+) -> str:
     """Escolhe o sprite mais adequado ao conteudo e a forma da fala.
 
     energia: RMS normalizado (0..1) do audio sintetizado.
     taxa: palavras por segundo na fala.
+    emocao_interna: estado emocional interno opcional (ex.: curiosidade, raiva).
+    intensidade_interna: intensidade (0..1) do estado interno.
     """
     bruto = (texto or "").strip()
     if not bruto:
@@ -178,6 +203,14 @@ def classificar_emocao(texto: str, energia: float = 0.5, taxa: float = 2.5) -> s
         scores["shocked"] += 0.8
     if 0.0 < taxa <= 1.8 and n_palavras >= 5:
         scores["pondering"] += 0.6
+
+    sprite_interno = sprite_para_emocao_interna(emocao_interna)
+    try:
+        intensidade = max(0.0, min(1.0, float(intensidade_interna or 0.0)))
+    except Exception:
+        intensidade = 0.0
+    if sprite_interno != "neutral" and intensidade >= 0.35:
+        scores[sprite_interno] += 0.9 + 0.7 * intensidade
 
     melhor = max(
         _PRIORIDADE_EMPATE,

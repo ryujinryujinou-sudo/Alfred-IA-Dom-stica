@@ -539,6 +539,11 @@ def _chamar_responder_alfred(
             )
             resposta = resp.message.content if hasattr(resp, "message") else resp["message"]["content"]
             try:
+                from personalidade import processar_mensagem_personalidade
+                processar_mensagem_personalidade(mensagem, user_id or None)
+            except Exception:
+                pass
+            try:
                 registrar_interacao_personalidade(mensagem)
             except Exception:
                 pass

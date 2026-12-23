@@ -39,9 +39,15 @@ except Exception:
     from nucleo.ferramentas_alfred import chat_ollama_seguro, montar_prompt_sistema
 
 try:
-    from personalidade import contexto_usuario, obter_prompt_personalidade, saudacao_usuario
+    from personalidade import (
+        contexto_entrada_externa,
+        contexto_usuario,
+        obter_prompt_personalidade,
+        saudacao_usuario,
+    )
 except Exception:
     contexto_usuario = lambda *_a, **_k: nullcontext()
+    contexto_entrada_externa = lambda *_a, **_k: nullcontext()
     obter_prompt_personalidade = lambda *_a, **_k: "Seja o A.L.F.R.E.D., assistente local, objetivo e transparente."
     saudacao_usuario = lambda *_a, **_k: "Olá"
 
@@ -681,9 +687,10 @@ class AlfredDaemon:
         uid_ativo = _usuario_sessao_ativa_id()
         timeout = float(os.environ.get("ALFRED_DAEMON_CHAT_TIMEOUT", "45"))
         if uid_ativo:
-            with contexto_usuario(uid_ativo):
+            with contexto_usuario(uid_ativo), contexto_entrada_externa(uid_ativo, texto):
                 return responder_alfred(texto, timeout_segundos=timeout)
-        return responder_alfred(texto, timeout_segundos=timeout)
+        with contexto_entrada_externa(None, texto):
+            return responder_alfred(texto, timeout_segundos=timeout)
 
     def command(self, texto: str, origem: str = "desktop") -> dict[str, Any]:
         try:
@@ -694,8 +701,8 @@ class AlfredDaemon:
         if not texto:
             return {"ok": False, "erro": "Comando vazio."}
         try:
-            from personalidade import absorver_aprendizados_personalidade
-            absorver_aprendizados_personalidade(texto, _usuario_sessao_ativa_id() or None)
+            from personalidade import processar_mensagem_personalidade
+            processar_mensagem_personalidade(texto, _usuario_sessao_ativa_id() or None)
         except Exception:
             pass
         self.last_command = texto

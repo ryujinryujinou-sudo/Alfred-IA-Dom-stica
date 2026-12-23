@@ -141,9 +141,9 @@ def _registrar_interacao_no_contexto(texto: str) -> None:
 
 def _absorver_aprendizado_do_prompt(texto: str) -> None:
     try:
-        from personalidade import absorver_aprendizados_personalidade
+        from personalidade import processar_mensagem_personalidade
         uid = _usuario_contexto_atual() or None
-        absorver_aprendizados_personalidade(texto, uid)
+        processar_mensagem_personalidade(texto, uid)
     except Exception:
         pass
 
@@ -2000,8 +2000,18 @@ class AlfredApp(ctk.CTk):
         try:
             from voz_sprites_alfred import classificar_emocao
         except Exception:
-            def classificar_emocao(texto, energia=0.5, taxa=2.5):
+            def classificar_emocao(texto, energia=0.5, taxa=2.5, emocao_interna="", intensidade_interna=0.0):
                 return "talking"
+
+        emocao_interna = ""
+        intensidade_interna = 0.0
+        try:
+            from personalidade import obter_estado_emocional_personalidade
+            estado_emocional = obter_estado_emocional_personalidade()
+            emocao_interna = str(estado_emocional.get("emocao_dominante") or "").strip().lower()
+            intensidade_interna = float(estado_emocional.get("intensidade") or 0.0)
+        except Exception:
+            pass
 
         frases: list[str] = []
         try:
@@ -2084,7 +2094,16 @@ class AlfredApp(ctk.CTk):
                     energia_media = float(ordenados[min(len(ordenados) - 1, int(len(ordenados) * 0.65))])
                 else:
                     energia_media = 0.5
-                emocao = classificar_emocao(frase, energia=energia_media, taxa=taxa)
+                try:
+                    emocao = classificar_emocao(
+                        frase,
+                        energia=energia_media,
+                        taxa=taxa,
+                        emocao_interna=emocao_interna,
+                        intensidade_interna=intensidade_interna,
+                    )
+                except TypeError:
+                    emocao = classificar_emocao(frase, energia=energia_media, taxa=taxa)
                 if overlay is not None:
                     try:
                         overlay.atualizar_fala(

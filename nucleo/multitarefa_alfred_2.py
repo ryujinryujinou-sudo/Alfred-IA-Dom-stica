@@ -392,8 +392,8 @@ class OrquestradorMultitarefaAlfred:
     ) -> str:
         msg_limpa = str(mensagem or "").strip()
         try:
-            from personalidade import absorver_aprendizados_personalidade
-            absorver_aprendizados_personalidade(msg_limpa)
+            from personalidade import processar_mensagem_personalidade
+            processar_mensagem_personalidade(msg_limpa)
         except Exception:
             pass
         capacidade = resolver_capacidade(msg_limpa)

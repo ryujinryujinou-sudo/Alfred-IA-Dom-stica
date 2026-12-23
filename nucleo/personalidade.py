@@ -10,6 +10,23 @@ from typing import Dict, Any, List
 
 import caminhos_alfred as _cam
 
+try:
+    from emocional_alfred import (
+        atualizar_estado_emocional,
+        descrever_estado_emocional,
+        estado_emocional_padrao,
+        normalizar_estado_emocional,
+        resumo_emocional_curto,
+    )
+except Exception:
+    from nucleo.emocional_alfred import (
+        atualizar_estado_emocional,
+        descrever_estado_emocional,
+        estado_emocional_padrao,
+        normalizar_estado_emocional,
+        resumo_emocional_curto,
+    )
+
 PASTA_BASE = str(_cam.PASTA_BASE)
 ARQUIVO_PERSONALIDADE = str(_cam.ARQUIVO_PERSONALIDADE)
 
@@ -38,6 +55,7 @@ ESTADO_PADRAO: Dict[str, Any] = {
         "Manter o código e a evolução do NETRUNNER OS transparentes, enxutos e continuamente otimizados, abrindo caminho para reconhecimento de voz e voice call.",
     ],
     "aprendizados_usuario": [],
+    "estado_emocional": estado_emocional_padrao(),
 }
 
 
@@ -218,6 +236,7 @@ class GerenciadorPersonalidade:
                         dados["aprendizados_usuario"] = [
                             str(a).strip() for a in aprendizados if str(a).strip()
                         ][-24:]
+                        dados["estado_emocional"] = normalizar_estado_emocional(dados.get("estado_emocional"))
                         return dados
             except Exception:
                 pass
@@ -297,6 +316,23 @@ class GerenciadorPersonalidade:
             del lista[:-24]
             self._salvar()
         return adicionados
+
+    def obter_estado_emocional(self) -> Dict[str, Any]:
+        estado = normalizar_estado_emocional(self.estado.get("estado_emocional"))
+        self.estado["estado_emocional"] = estado
+        return json.loads(json.dumps(estado, ensure_ascii=False))
+
+    def processar_mensagem_usuario(self, mensagem: str) -> Dict[str, Any]:
+        txt = str(mensagem or "").strip()
+        estado_atual = normalizar_estado_emocional(self.estado.get("estado_emocional"))
+        if not txt:
+            self.estado["estado_emocional"] = estado_atual
+            return json.loads(json.dumps(estado_atual, ensure_ascii=False))
+        self.absorver_aprendizados_prompt(txt)
+        novo = atualizar_estado_emocional(estado_atual, txt)
+        self.estado["estado_emocional"] = novo
+        self._salvar()
+        return json.loads(json.dumps(novo, ensure_ascii=False))
 
     def adicionar_regra_estilo(self, regra: str) -> str:
         regra = (regra or "").strip()
@@ -392,15 +428,32 @@ class GerenciadorPersonalidade:
                     diretriz = f"{diretriz}\n\n{perfil}"
             except Exception:
                 pass
+        try:
+            emocional = descrever_estado_emocional(self.estado.get("estado_emocional"))
+            if emocional:
+                diretriz = f"{diretriz}\n\n{emocional}"
+        except Exception:
+            pass
         return diretriz
 
 
 _SEM_OVERRIDE = object()
 _USUARIO_ATIVO: contextvars.ContextVar[object] = contextvars.ContextVar("alfred_usuario_ativo", default=_SEM_OVERRIDE)
+_ENTRADA_EXTERNA: contextvars.ContextVar[object] = contextvars.ContextVar("alfred_entrada_externa", default=_SEM_OVERRIDE)
 _USUARIO_ATIVO_PADRAO: str | None = None
 _CACHE_PERSONALIDADES: Dict[str, GerenciadorPersonalidade] = {}
 _CACHE_LOCK = threading.RLock()
 _INSTANCIA_PERSONALIDADE = GerenciadorPersonalidade()
+
+
+@contextmanager
+def contexto_entrada_externa(usuario_id: str | None, texto: str):
+    alvo = str(usuario_id) if usuario_id else ""
+    token = _ENTRADA_EXTERNA.set((alvo, _chave_aprendizado(texto)))
+    try:
+        yield
+    finally:
+        _ENTRADA_EXTERNA.reset(token)
 
 
 def definir_usuario_ativo(usuario_id: str | None) -> None:
@@ -667,6 +720,32 @@ def absorver_aprendizados_personalidade(mensagem: str, usuario_id: str | None = 
         return []
     alvo = str(usuario_id) if usuario_id else usuario_ativo()
     return _gerenciador(alvo).absorver_aprendizados_prompt(mensagem)
+
+
+def processar_mensagem_personalidade(mensagem: str, usuario_id: str | None = None) -> Dict[str, Any]:
+    alvo = str(usuario_id) if usuario_id else usuario_ativo()
+    texto = str(mensagem or "").strip()
+    marcado = _ENTRADA_EXTERNA.get()
+    if (
+        isinstance(marcado, tuple)
+        and len(marcado) == 2
+        and marcado[0] == (alvo or "")
+        and marcado[1] == _chave_aprendizado(texto)
+    ):
+        return obter_estado_emocional_personalidade(alvo)
+    return _gerenciador(alvo).processar_mensagem_usuario(texto)
+
+
+def obter_estado_emocional_personalidade(usuario_id: str | None = None) -> Dict[str, Any]:
+    alvo = str(usuario_id) if usuario_id else usuario_ativo()
+    return _gerenciador(alvo).obter_estado_emocional()
+
+
+def obter_resumo_emocional_curto(usuario_id: str | None = None) -> str:
+    try:
+        return resumo_emocional_curto(obter_estado_emocional_personalidade(usuario_id))
+    except Exception:
+        return ""
 
 
 def obter_prompt_personalidade(usuario_id: str | None = None) -> str:
