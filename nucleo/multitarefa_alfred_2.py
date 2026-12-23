@@ -4,6 +4,7 @@ import uuid
 import threading
 import datetime
 import json
+import contextvars
 from concurrent.futures import ThreadPoolExecutor
 from typing import Callable, Dict, Any, List, Optional
 import ollama
@@ -394,6 +395,7 @@ class OrquestradorMultitarefaAlfred:
         usar_tools = precisa_ferramentas(msg_limpa)
         cat = "capacidades" if capacidade else ("ferramentas" if usar_tools else "chat_rapido")
         tarefa = self._registrar_tarefa(cat, msg_limpa[:55] or "Chat", origem)
+        contexto_exec = contextvars.copy_context()
 
         def _exec():
             t0 = time.perf_counter()
@@ -449,6 +451,36 @@ class OrquestradorMultitarefaAlfred:
                 if _cancelada():
                     _finalizar_cancelada()
                     return
+                eh_analise_tela = False
+                try:
+                    from tela_alfred import precisa_contexto_tela
+                    eh_analise_tela = bool(precisa_contexto_tela(msg_limpa, origem=origem))
+                except Exception:
+                    eh_analise_tela = False
+                if eh_analise_tela:
+                    self._atualizar_tarefa(tarefa, progresso="Analisando a tela ativa...")
+                    origem_lower = str(origem or "").lower()
+                    origem_tela = "voice" if any(t in origem_lower for t in ("voice", "voz")) else "gui"
+                    try:
+                        from tela_alfred import responder_sobre_tela
+                        texto_final = str(responder_sobre_tela(msg_limpa, origem=origem_tela) or "").strip()
+                    except Exception as exc:
+                        texto_final = f"Não consegui analisar a tela agora: {exc}"
+                    if _cancelada():
+                        _finalizar_cancelada()
+                        return
+                    dur = time.perf_counter() - t0
+                    self._atualizar_tarefa(
+                        tarefa,
+                        status="concluida",
+                        progresso=f"Tela analisada em {dur:.2f}s",
+                        duracao=dur,
+                        resultado=texto_final,
+                    )
+                    _emitir_chunk(texto_final)
+                    if on_done:
+                        on_done(texto_final, dur, True)
+                    return
                 if capacidade:
                     nome_capacidade = str(capacidade.get("capacidade") or "capacidade")
                     self._atualizar_tarefa(tarefa, progresso=f"Executando capacidade: {nome_capacidade}...")
@@ -491,14 +523,31 @@ class OrquestradorMultitarefaAlfred:
                     return
 
                 prompt_sys = montar_prompt_sistema(modo_rapido=not usar_tools)
+                try:
+                    from personalidade import obter_prompt_personalidade
+
+                    personalidade_txt = obter_prompt_personalidade()
+                    if personalidade_txt:
+                        base_txt = (
+                            str(prompt_sys.get("content", ""))
+                            if isinstance(prompt_sys, dict)
+                            else str(prompt_sys or "")
+                        )
+                        conteudo_sys = f"{base_txt}\n\n{personalidade_txt}".strip()
+                        prompt_sys = {
+                            "role": str(prompt_sys.get("role") or "system") if isinstance(prompt_sys, dict) else "system",
+                            "content": conteudo_sys,
+                        }
+                except Exception:
+                    pass
                 msgs = _garantir_mensagens(historico, prompt_sys)
                 msgs.append({"role": "user", "content": msg_limpa})
                 opts_rapidas = _garantir_dict(OPCOES_ULTRA_RAPIDAS)
                 opts_tools = _garantir_dict(OPCOES_RAPIDAS)
 
                 if not usar_tools:
-                    # Caminho rápido para conversa curta; cai no streaming principal
-                    # caso o modelo reduzido esteja ausente ou indisponível.
+                    # Caminho rápido para conversa curta; se o modelo compacto falhar,
+                    # o fallback mantém prompt curto para não reavaliar contexto pesado.
                     rapido = None
                     try:
                         from latencia_alfred import responder_rapido
@@ -524,6 +573,19 @@ class OrquestradorMultitarefaAlfred:
                                 on_done(texto_final, float(dur_rapido), True)
                             return
 
+                    msgs_stream = msgs
+                    opts_stream = opts_rapidas
+                    try:
+                        from latencia_alfred import eh_pedido_rapido, montar_mensagens_fast, opcoes_stream_rapido
+                        if eh_pedido_rapido(msg_limpa):
+                            msgs_stream = montar_mensagens_fast(
+                                msg_limpa,
+                                historico,
+                                incluir_contexto_pessoal=False,
+                            )
+                            opts_stream = opcoes_stream_rapido()
+                    except Exception:
+                        pass
                     self._atualizar_tarefa(tarefa, progresso="Gerando resposta em streaming...")
                     adquiriu_semaforo = False
                     cancelada_stream = False
@@ -539,8 +601,8 @@ class OrquestradorMultitarefaAlfred:
                     try:
                         stream_ollama = ollama.chat(
                             model=MODELO_TEXTO,
-                            messages=msgs,
-                            options=opts_rapidas,
+                            messages=msgs_stream,
+                            options=opts_stream,
                             keep_alive=KEEP_ALIVE_PADRAO,
                             stream=True,
                         )
@@ -766,7 +828,7 @@ class OrquestradorMultitarefaAlfred:
                 if on_done:
                     on_done(f"[ERRO] {e}", dur, False)
 
-        self._pool_chat.submit(_exec)
+        self._pool_chat.submit(contexto_exec.run, _exec)
         return tarefa.id
 
     def submeter_programacao(

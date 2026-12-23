@@ -652,18 +652,27 @@ def carregar_fatos_usuario(user_id: str) -> list[Any]:
     return dados if isinstance(dados, list) else []
 
 
+def nome_exibicao_usuario(user_id: str) -> str:
+    usuario = obter_usuario(user_id)
+    if not usuario:
+        return ""
+    return re.sub(r"\s+", " ", _sanitizar_texto(usuario.get("display_name", ""), 60)).strip()
+
+
 def diretriz_perfil_usuario(user_id: str) -> str:
     usuario = obter_usuario(user_id)
     if not usuario:
         return ""
-    nome = _sanitizar_texto(usuario.get("display_name", ""), 60) or "Usuário"
+    nome = nome_exibicao_usuario(user_id) or "Usuário"
     bio = _sanitizar_texto(usuario.get("bio", ""), 800)
     linhas = [
         "PERFIL DO USUÁRIO LOGADO (use para adaptar tom, tratamento e contexto):",
         f"- Nome de exibição: {nome}.",
     ]
     if bio:
-        linhas.append(f"- Como o usuário pediu para ser tratado / informações adicionais: {bio}")
+        linhas.append(f"- Descrição do perfil (bio): {bio}")
+    else:
+        linhas.append("- Descrição do perfil (bio): não registrada.")
     registros = carregar_registros(user_id)
     topicos = [str(t).strip() for t in registros.get("topicos", []) if str(t).strip()][-5:]
     if topicos:
@@ -671,8 +680,495 @@ def diretriz_perfil_usuario(user_id: str) -> str:
     prefs = [str(p).strip() for p in registros.get("preferencias", []) if str(p).strip()][-5:]
     if prefs:
         linhas.append("- Preferências registradas: " + " | ".join(prefs))
+    linhas.append(
+        "- Sempre que o usuário fizer uma pergunta pessoal (quem sou eu, meu nome, minha descrição, "
+        "idade, preferências, interesses, rotina ou outros dados sobre si), consulte e interprete o "
+        "nome de exibição e a descrição do perfil acima para responder. Não invente dados ausentes: "
+        "se a informação não estiver registrada no perfil, diga isso com clareza."
+    )
     linhas.append("- Este perfil é individual: não misture preferências, memórias ou histórico de outros usuários.")
     return "\n".join(linhas)
+
+
+def contexto_pessoal_usuario(user_id: str) -> str:
+    usuario = obter_usuario(user_id)
+    if not usuario:
+        return ""
+    nome = nome_exibicao_usuario(user_id) or "Usuário"
+    bio = _sanitizar_texto(usuario.get("bio", ""), 800)
+    linhas = [
+        "PERGUNTA PESSOAL DETECTADA — RESPONDA COM BASE NO PERFIL LOCAL DO USUÁRIO:",
+        f"- Nome de exibição: {nome}.",
+    ]
+    if bio:
+        linhas.append(f"- Descrição do perfil (bio): {bio}")
+    else:
+        linhas.append("- Descrição do perfil (bio): não registrada.")
+    linhas.append(
+        "- Interprete esses dados com naturalidade para responder à pergunta pessoal do usuário. "
+        "Não invente informações: use somente o que está registrado no perfil; se a informação não "
+        "constar, diga com clareza que não há esse dado no perfil."
+    )
+    return "\n".join(linhas)
+
+
+_RE_DATA_NASCIMENTO = re.compile(
+    r"(?:nascid[oa]\s+em|nasci\s+em|nascimento\s*[:=]?)\s*(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4})",
+    re.I,
+)
+
+_VERBOS_PRIMEIRA_PARA_SEGUNDA = {
+    "possuo": "tem",
+    "possui": "tem",
+    "tenho": "tem",
+    "gosto": "gosta",
+    "curto": "curte",
+    "estudo": "estuda",
+    "trabalho": "trabalha",
+    "moro": "mora",
+    "vivo": "vive",
+    "criei": "criou",
+    "desenvolvi": "desenvolveu",
+    "faço": "faz",
+    "faco": "faz",
+    "jogo": "joga",
+    "leio": "lê",
+    "escrevo": "escreve",
+    "prefiro": "prefere",
+    "penso": "pensa",
+    "acredito": "acredita",
+    "busco": "busca",
+    "quero": "quer",
+    "pretendo": "pretende",
+    "aprendo": "aprende",
+    "uso": "usa",
+    "atuo": "atua",
+    "adoro": "adora",
+    "pratico": "pratica",
+    "coleciono": "coleciona",
+    "participo": "participa",
+    "ajudo": "ajuda",
+    "mantenho": "mantém",
+    "comecei": "começou",
+    "sou": "é",
+    "era": "era",
+    "fui": "foi",
+}
+
+_VERBOS_ACIONAIS_SEGUNDA = (
+    "gosta", "curte", "estuda", "trabalha", "mora", "vive", "criou", "desenvolveu",
+    "tem", "possui", "atua", "usa", "prefere", "adora", "joga", "pratica", "pensa",
+    "acredita", "busca", "quer", "pretende", "aprende", "coleciona", "participa",
+    "ajuda", "mantém", "começou", "é",
+)
+
+
+def _minuscula_inicial(texto: str) -> str:
+    txt = str(texto or "").strip()
+    return txt[:1].lower() + txt[1:] if txt else ""
+
+
+def _capitalizar(texto: str) -> str:
+    txt = str(texto or "").strip()
+    return txt[:1].upper() + txt[1:] if txt else ""
+
+
+def _limpar_bio(bio: str) -> str:
+    txt = _sanitizar_texto(bio, 800)
+    txt = re.sub(r"https?://\S+", " ", txt)
+    txt = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F]", " ", txt)
+    txt = re.sub(r"(?<!\w)(?::\)|:\(|;\)|<3)(?!\w)", " ", txt)
+    txt = re.sub(r"\([^)]*\)", " ", txt)
+    txt = re.sub(r"\s+", " ", txt)
+    txt = re.sub(r"\s+([,.;:!?])", r"\1", txt)
+    return txt.strip(" .;:-–—")
+
+
+def _frases_bio(bio: str) -> list[str]:
+    texto = re.sub(r"\n+", ". ", str(bio or ""))
+    texto = re.sub(r"(?m)^\s*[-•*]\s*", "", texto)
+    saida: list[str] = []
+    for parte in re.split(r"(?<=[.!?;])\s+", texto):
+        limpa = parte.strip(" .;:-–—")
+        if len(limpa) >= 2:
+            saida.append(limpa)
+    return saida
+
+
+def _formatar_data_nascimento(valor: str) -> str:
+    m = re.match(r"^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})$", str(valor or "").strip())
+    if not m:
+        return ""
+    dia, mes, ano_txt = m.groups()
+    ano = int(ano_txt)
+    if len(ano_txt) == 2:
+        ano = 2000 + ano if ano <= 30 else 1900 + ano
+    try:
+        data = datetime(ano, int(mes), int(dia))
+    except ValueError:
+        return ""
+    if data > datetime.now() or data.year < 1900:
+        return ""
+    return f"{int(dia):02d}/{int(mes):02d}/{ano:04d}"
+
+
+def _idade_por_nascimento(data_txt: str) -> int | None:
+    m = re.match(r"^(\d{1,2})/(\d{1,2})/(\d{4})$", str(data_txt or "").strip())
+    if not m:
+        return None
+    dia, mes, ano = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    hoje = datetime.now()
+    idade = hoje.year - ano - ((hoje.month, hoje.day) < (mes, dia))
+    return idade if 0 <= idade <= 120 else None
+
+
+def _extrair_nascimento(bio: str) -> str:
+    m = _RE_DATA_NASCIMENTO.search(str(bio or ""))
+    return _formatar_data_nascimento(m.group(1)) if m else ""
+
+
+def _extrair_idade(bio: str) -> int | None:
+    for padrao in (
+        r"\b(?:tenho|possui|possuo|tem)\s+(\d{1,3})\s+anos\b",
+        r"\b(\d{1,3})\s+anos\b(?!\s+de\s+experi)",
+    ):
+        m = re.search(padrao, str(bio or ""), re.I)
+        if m:
+            idade = int(m.group(1))
+            if 0 < idade <= 120:
+                return idade
+    nascimento = _extrair_nascimento(bio)
+    return _idade_por_nascimento(nascimento) if nascimento else None
+
+
+def _extrair_pronomes(bio: str) -> str:
+    texto = str(bio or "")
+    for padrao in (
+        r"\b(?:meus\s+)?pronomes?\s*(?:são|sao|:|=|-|–)?\s*([^.;\n()]+)",
+        r"\b(?:uso|usa|usar)\s+(?:os\s+)?pronomes?\s+([^.;\n()]+)",
+        r"\b(?:atendo|atende)\s+por\s+([^.;\n()]+)",
+    ):
+        m = re.search(padrao, texto, re.I)
+        if m:
+            valor = m.group(1).strip(" ,")
+            if padrao.startswith(r"\b(?:atendo") and not re.search(
+                r"pronome|ele/|ela/|elu/|qualquer|todos|todas", valor, re.I
+            ):
+                continue
+            return _sanitizar_texto(valor, 60).strip(" .;,")
+    m = re.search(r"\b(ele/dele|ela/dela|elu/delu|ele/ela|qualquer pronome)\b", texto, re.I)
+    return m.group(1) if m else ""
+
+
+def _para_segunda_pessoa(frase: str, nome: str = "") -> str:
+    t = str(frase or "").strip().rstrip(" .;!?")
+    if not t:
+        return ""
+    t = re.sub(r"^(?:eu\s+)?me\s+chamo\s+", "Seu nome é ", t, flags=re.I)
+    t = re.sub(r"^(?:eu\s+)?meu\s+nome\s+[ée]\s+", "Seu nome é ", t, flags=re.I)
+    t = re.sub(r"^(?:eu\s+)?sou\s+", "Você é ", t, flags=re.I)
+    nome_limpo = str(nome or "").strip()
+    if nome_limpo:
+        t = re.sub(
+            rf"^{re.escape(nome_limpo)}\s+(?=(?:é|tem|gosta|curte|estuda|trabalha|mora|vive|criou|desenvolveu|atua|usa|prefere|adora|joga|pratica)\b)",
+            "Você ",
+            t,
+            flags=re.I,
+        )
+        t = re.sub(rf"\b{re.escape(nome_limpo)}\b", "você", t, flags=re.I)
+    verbos = sorted(_VERBOS_PRIMEIRA_PARA_SEGUNDA, key=len, reverse=True)
+    mapa = _VERBOS_PRIMEIRA_PARA_SEGUNDA
+
+    def _trocar(m: re.Match[str]) -> str:
+        palavra = m.group(0)
+        alvo = mapa[palavra.lower()]
+        return alvo[:1].upper() + alvo[1:] if palavra[:1].isupper() else alvo
+
+    t = re.sub(r"\b(" + "|".join(re.escape(v) for v in verbos) + r")\b", _trocar, t, flags=re.I)
+    for singular, plural in (
+        (r"\bmeu\b", "seu"),
+        (r"\bminha\b", "sua"),
+        (r"\bmeus\b", "seus"),
+        (r"\bminhas\b", "suas"),
+        (r"\bcomigo\b", "com você"),
+        (r"\bmim\b", "você"),
+        (r"\beu\b", "você"),
+    ):
+        t = re.sub(singular, plural, t, flags=re.I)
+    if re.match(r"^(?:" + "|".join(re.escape(v) for v in _VERBOS_ACIONAIS_SEGUNDA if v != "é") + r")\b", t, re.I):
+        t = "Você " + _minuscula_inicial(t)
+    t = re.sub(r"\s+", " ", t).strip(" ,;")
+    return t
+
+
+def _limpar_descricao_identidade(descricao: str) -> str:
+    t = str(descricao or "").strip(" ,.;:-–—")
+    if not t:
+        return ""
+    t = re.split(
+        r"(?:,\s*|\s+e\s+)(?=(?:tenho|possuo|gosto|curto|estudo|trabalho|moro|vivo|criei|desenvolvi|faço|faco|jogo|leio|escrevo|prefiro|quero|pretendo|aprendo|uso|atuo|adoro|pratico)\b)",
+        t,
+        maxsplit=1,
+        flags=re.I,
+    )[0]
+    t = _para_segunda_pessoa(t)
+    t = re.sub(r"^Você\s+", "", t, flags=re.I) if re.match(r"^Você\s+(?:é|tem)\b", t, re.I) else t
+    t = re.sub(r"\s+", " ", t).strip(" ,.;")
+    return t[:160].strip()
+
+
+def _extrair_descricao_identidade(bio: str, nome: str) -> str:
+    frases = _frases_bio(bio)
+    if not frases:
+        return ""
+    primeira = frases[0]
+    nome_limpo = str(nome or "").strip()
+
+    m = re.match(r"^(?:eu\s+)?(?:me\s+chamo|meu\s+nome\s+[ée])\s+(.+)$", primeira, re.I)
+    if m:
+        resto = m.group(1).strip()
+        if nome_limpo:
+            norm_resto = _normalizar_texto(resto).lower()
+            norm_nome = _normalizar_texto(nome_limpo).lower()
+            if norm_resto.startswith(norm_nome):
+                sobra = resto[len(nome_limpo):]
+                if sobra[:1] in {",", " ", "-"}:
+                    resto = sobra.lstrip(" ,-")
+            if "," in resto:
+                antes, depois = resto.split(",", 1)
+                if norm_nome and norm_nome in _normalizar_texto(antes).lower():
+                    resto = depois.strip()
+        return _limpar_descricao_identidade(resto)
+
+    m = re.match(r"^(?:eu\s+)?sou\s+(.+)$", primeira, re.I)
+    if m:
+        return _limpar_descricao_identidade(m.group(1))
+
+    if nome_limpo:
+        m = re.match(rf"^{re.escape(nome_limpo)}\s+[ée]\s+(.+)$", primeira, re.I)
+        if m:
+            return _limpar_descricao_identidade(m.group(1))
+    return ""
+
+
+def _extrair_local(bio: str) -> str:
+    m = re.search(r"\b(?:moro|mora|vivo|vive|resido|reside|baseado|baseada)\s+em\s+([^,;.()]+)", bio, re.I)
+    if not m:
+        return ""
+    local = re.split(
+        r"\s+e\s+(?=(?:gosto|gosta|estudo|estuda|trabalho|trabalha|curto|curte|tenho|tem|sou|é|adoro|adora|jogo|joga)\b)",
+        m.group(1),
+        maxsplit=1,
+        flags=re.I,
+    )[0]
+    return _sanitizar_texto(local.strip(" .,;"), 80).strip()
+
+
+_OCUPACOES = (
+    "criador(?:a)?", "desenvolvedor(?:a)?", "programador(?:a)?", "engenheiro(?:a)?",
+    "estudante", "professor(?:a)?", "pesquisador(?:a)?", "analista", "designer",
+    "escritor(?:a)?", "artista", "músico|musico|musicista", "empreendedor(?:a)?",
+)
+
+
+def _extrair_ocupacao(bio: str) -> str:
+    m = re.search(
+        r"\b(?:sou|é|atuo como|atua como|trabalho como|trabalha como)\s+(?:o\s+|a\s+)?((?:"
+        + "|".join(_OCUPACOES)
+        + r")[^,.;()]*)",
+        bio,
+        re.I,
+    )
+    if not m:
+        return ""
+    valor = re.split(
+        r"\s+e\s+(?=(?:gosto|gosta|estudo|estuda|trabalho|trabalha|moro|mora|criei|criou|tenho|tem|faço|faz)\b)",
+        m.group(1),
+        maxsplit=1,
+        flags=re.I,
+    )[0]
+    return _sanitizar_texto(valor.strip(" .,;"), 90).strip()
+
+
+def _ocupacao_em_descricao(descricao: str) -> str:
+    if not descricao:
+        return ""
+    m = re.search(r"\b((?:" + "|".join(_OCUPACOES) + r")[^,.;()]*)", descricao, re.I)
+    if not m:
+        return ""
+    return _sanitizar_texto(m.group(1).strip(" .,;"), 90).strip()
+
+
+def _extrair_criacoes(bio: str) -> str:
+    for frase in _frases_bio(bio):
+        m = re.search(
+            r"\b(?:criei|criou|desenvolvi|desenvolveu|construí|construiu|idealizei|idealizou|lancei|lançou)\s+(.+)$",
+            frase,
+            re.I,
+        )
+        if not m:
+            continue
+        trecho = m.group(1).strip()
+        trecho = re.split(
+            r"\s+e\s+(?=(?:pensei|penso|planejei|planejo|faço|faco|fiz|tenho|gosto|estudo|trabalho|moro|sou|curto|jogo|uso|pretendo|quero|desenvolvi|criei)\b)",
+            trecho,
+            maxsplit=1,
+            flags=re.I,
+        )[0]
+        return _sanitizar_texto(trecho.strip(" .,;"), 140).strip()
+    return ""
+
+
+def _extrair_interesses(bio: str, nome: str) -> list[str]:
+    selecionadas: list[str] = []
+    padrao_interesse = r"\b(?:gosto|gosta|curto|curte|adoro|adora|interesso|interessa|interesse|hobby|hobbies|pratico|pratica|jogo|joga|coleciono|coleciona|aprecio|aprecia|estudo|estuda)\b"
+    for frase in _frases_bio(bio):
+        if not re.search(padrao_interesse, frase, re.I):
+            continue
+        transformada = _para_segunda_pessoa(frase, nome)
+        partes = [p.strip(" ,;.") for p in re.split(r",\s*", transformada) if p.strip(" ,;.")]
+        escolhida = next((p for p in reversed(partes) if re.search(padrao_interesse, p, re.I)), transformada)
+        m = re.search(padrao_interesse, escolhida, re.I)
+        trecho = escolhida[m.start():] if m else re.sub(r"^Você\s+", "", escolhida, flags=re.I)
+        trecho = re.sub(r"^Você\s+", "", trecho.strip(" ,;."), flags=re.I).strip(" ,;.")
+        if trecho:
+            selecionadas.append(_minuscula_inicial(trecho))
+        if len(selecionadas) >= 2:
+            break
+    return selecionadas
+
+
+def _filtrar_frases_tema(bio: str, palavras: tuple[str, ...], nome: str) -> list[str]:
+    achadas: list[str] = []
+    for frase in _frases_bio(bio):
+        norm = _normalizar_texto(frase).lower()
+        if any(p in norm for p in palavras):
+            transformada = _para_segunda_pessoa(frase, nome)
+            if transformada:
+                achadas.append(transformada)
+            if len(achadas) >= 2:
+                break
+    return achadas
+
+
+def _resumo_pessoal(nome: str, bio_raw: str, bio_limpa: str, *, idade: int | None, criacoes: str) -> str:
+    identidade = _extrair_descricao_identidade(bio_limpa, nome)
+    base = f"Você é {nome}, {identidade}." if identidade else f"Você é {nome}."
+    extras: list[str] = []
+    veio_da_bio = False
+    if idade and not re.search(rf"\b{idade}\s+anos\b", identidade or ""):
+        extras.append(f"tem {idade} anos")
+    if criacoes and _normalizar_texto(criacoes).lower() not in _normalizar_texto(identidade).lower():
+        extras.append(f"criou {criacoes}")
+    if len(extras) < 2:
+        interesses = _extrair_interesses(bio_limpa, nome)
+        for interesse in interesses[:1]:
+            if _normalizar_texto(interesse).lower() not in _normalizar_texto(" ".join(extras) + " " + identidade).lower():
+                extras.append(interesse)
+                veio_da_bio = not bool(idade or criacoes)
+                break
+    if not extras and bio_limpa:
+        frases = _frases_bio(bio_limpa)
+        inicio = 1 if identidade else 0
+        for frase in frases[inicio:]:
+            transformada = _para_segunda_pessoa(frase, nome)
+            transformada = re.sub(r"^Você\s+", "", transformada, flags=re.I).strip(" ,;.")
+            if transformada:
+                extras.append(_minuscula_inicial(transformada))
+                veio_da_bio = True
+                break
+    if extras:
+        junto = " e ".join(extras[:2])
+        if veio_da_bio:
+            segunda = f"Pelo que está no seu perfil, {_minuscula_inicial(junto)}."
+        else:
+            segunda = f"{_capitalizar(junto)}."
+        resposta = f"{base} {segunda}".replace("..", ".")
+    else:
+        resposta = base
+    resposta = re.sub(r"\s+", " ", resposta).strip()
+    if len(resposta) > 340:
+        resposta = resposta[:337].rsplit(" ", 1)[0].rstrip(",;:") + "..."
+    return resposta
+
+
+def responder_pergunta_pessoal(user_id: str, texto: str, intencao: str = "") -> str:
+    usuario = obter_usuario(user_id)
+    if not usuario:
+        return ""
+    if not intencao:
+        try:
+            from personalidade import classificar_pergunta_pessoal
+
+            intencao = classificar_pergunta_pessoal(texto)
+        except Exception:
+            intencao = "quem_sou"
+    intencao = str(intencao or "quem_sou").strip().lower() or "quem_sou"
+    nome = nome_exibicao_usuario(user_id) or "Usuário"
+    bio_raw = _sanitizar_texto(usuario.get("bio", ""), 800)
+    bio = _limpar_bio(bio_raw)
+    idade = _extrair_idade(bio_raw)
+    nascimento = _extrair_nascimento(bio_raw)
+    pronomes = _extrair_pronomes(bio_raw)
+    local = _extrair_local(bio)
+    ocupacao = _extrair_ocupacao(bio)
+    criacoes = _extrair_criacoes(bio)
+    identidade = _extrair_descricao_identidade(bio, nome)
+    if not ocupacao and identidade:
+        ocupacao = _ocupacao_em_descricao(identidade)
+
+    if intencao == "nome":
+        return f"Seu nome é {nome}."
+    if intencao == "nascimento":
+        if nascimento:
+            return f"Você nasceu em {nascimento}."
+        if idade:
+            return f"Seu perfil não registra sua data de nascimento, mas você tem {idade} anos."
+        return "Seu perfil não registra sua data de nascimento."
+    if intencao == "idade":
+        if idade:
+            return f"Você tem {idade} anos."
+        return "Seu perfil não registra sua idade."
+    if intencao == "pronomes":
+        if pronomes:
+            if re.search(r"pronome|qualquer|todos|todas", pronomes, re.I):
+                return f"Seu perfil indica que você atende por {pronomes}."
+            return f"Seus pronomes são {pronomes}."
+        return "Seu perfil não registra seus pronomes."
+    if intencao == "local":
+        if local:
+            return f"Pelo seu perfil, você mora em {local}."
+        return "Seu perfil não diz onde você mora."
+    if intencao == "trabalho":
+        if ocupacao:
+            return f"Pelo seu perfil, você é {ocupacao}."
+        if criacoes:
+            return f"Pelo que está no seu perfil, você criou {criacoes}."
+        return "Seu perfil não registra sua profissão ou local de trabalho."
+    if intencao == "interesses":
+        interesses = _extrair_interesses(bio, nome)
+        if interesses:
+            return f"Pelo que está no seu perfil, você {interesses[0]}."
+        return "Seu perfil não registra interesses ou hobbies específicos."
+    if intencao in {"rotina", "metas", "personalidade", "historia"}:
+        mapa_temas = {
+            "rotina": ("rotina", "dia a dia", "costumo", "acordo", "manha", "manhã", "tarde", "noite"),
+            "metas": ("meta", "objetivo", "sonho", "pretendo", "quero", "plano", "futuro"),
+            "personalidade": ("personalidade", "pessoa", "calm", "introvert", "extrovert", "otimist", "curios", "empatic", "determinad", "criativ"),
+            "historia": ("historia", "nasc", "cresci", "comecei", "criei", "criou", "formei", "trajetoria"),
+        }
+        frases = _filtrar_frases_tema(bio, mapa_temas[intencao], nome)
+        if frases:
+            frase = _minuscula_inicial(frases[0])
+            if not frase.startswith(("você ", "seu ", "sua ")):
+                frase = "você " + frase
+            return f"Pelo seu perfil, {frase}."
+        if intencao in {"personalidade", "historia"} and bio:
+            return _resumo_pessoal(nome, bio_raw, bio, idade=idade, criacoes=criacoes)
+        return "Seu perfil não traz detalhes sobre isso."
+    if not bio:
+        return f"Pelo seu perfil, você é {nome}, mas ainda não há uma descrição para eu resumir."
+    return _resumo_pessoal(nome, bio_raw, bio, idade=idade, criacoes=criacoes)
 
 
 def garantir_admin_inicial() -> None:

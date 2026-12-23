@@ -50,6 +50,56 @@ def _mensagens_reduzidas(historico: list[dict[str, str]] | None, texto: str) -> 
     return [system, *ultimas, {"role": "user", "content": texto}]
 
 
+def opcoes_fast_path() -> dict[str, Any]:
+    return {
+        "temperature": float(os.environ.get("ALFRED_FAST_TEMPERATURE", "0.15")),
+        "num_ctx": _ctx_rapido(),
+        "num_predict": int(os.environ.get("ALFRED_FAST_NUM_PREDICT", "96")),
+    }
+
+
+def opcoes_stream_rapido() -> dict[str, Any]:
+    return {
+        "temperature": float(os.environ.get("ALFRED_FAST_TEMPERATURE", "0.2")),
+        "num_ctx": _ctx_rapido(),
+        "num_predict": int(os.environ.get("ALFRED_FAST_STREAM_NUM_PREDICT", "160")),
+    }
+
+
+def montar_mensagens_fast(
+    texto: str,
+    historico: list[dict[str, str]] | None = None,
+    *,
+    incluir_contexto_pessoal: bool = True,
+    incluir_historico: bool = True,
+) -> list[dict[str, str]]:
+    # Prompt compacto: evita reavaliar centenas de tokens em cada resposta curta.
+    system_content = "Você é o ALFRED (NETRUNNER OS). Responda em português do Brasil, direto, objetivo e breve."
+    try:
+        from personalidade import contexto_pessoal_para_pergunta, nome_exibicao_ativo
+
+        nome_ativo = nome_exibicao_ativo()
+        if nome_ativo:
+            system_content += f" Você está falando com {nome_ativo}."
+        if incluir_contexto_pessoal:
+            contexto_pessoal = contexto_pessoal_para_pergunta(texto)
+            if contexto_pessoal:
+                system_content = f"{system_content}\n\n{contexto_pessoal}"
+    except Exception:
+        pass
+    mensagens = [{"role": "system", "content": system_content}]
+    if incluir_historico:
+        for msg in (historico or [])[-2:]:
+            if not isinstance(msg, dict):
+                continue
+            role = str(msg.get("role", "")).strip()
+            content = str(msg.get("content", "") or "").strip()
+            if role in {"user", "assistant"} and content:
+                mensagens.append({"role": role, "content": content[:600]})
+    mensagens.append({"role": "user", "content": texto})
+    return mensagens
+
+
 _MODELOS_CACHE: dict[str, Any] = {"ts": 0.0, "modelos": None}
 
 
@@ -79,8 +129,16 @@ def _modelos_instalados() -> set[str]:
 
 
 def _ctx_rapido() -> int:
-    from ferramentas_alfred import NUM_CTX_PADRAO
-    return int(os.environ.get("ALFRED_FAST_NUM_CTX", str(NUM_CTX_PADRAO)))
+    return max(512, int(os.environ.get("ALFRED_FAST_NUM_CTX", "2048")))
+
+
+def _chat_ollama_rapido(timeout: float, **kwargs: Any) -> Any:
+    if hasattr(ollama, "Client"):
+        try:
+            return ollama.Client(timeout=timeout).chat(**kwargs)
+        except TypeError:
+            pass
+    return ollama.chat(**kwargs)
 
 
 def _resolver_modelo_rapido() -> str:
@@ -96,32 +154,42 @@ def _resolver_modelo_rapido() -> str:
 
 
 def responder_rapido(texto: str, historico: list[dict[str, str]] | None = None) -> tuple[str, float] | None:
+    t0 = time.perf_counter()
+    try:
+        from personalidade import resposta_pessoal_local
+
+        resposta_pessoal = resposta_pessoal_local(texto)
+    except Exception:
+        resposta_pessoal = ""
+    if resposta_pessoal:
+        duracao = time.perf_counter() - t0
+        try:
+            from observabilidade_alfred import registrar_metrica
+            registrar_metrica(
+                "chat_fast_path",
+                duracao,
+                True,
+                modelo="perfil_local",
+                caracteres=len(texto),
+            )
+        except Exception:
+            pass
+        return resposta_pessoal, duracao
     if not eh_pedido_rapido(texto) or ollama is None:
         return None
     modelo_rapido = _resolver_modelo_rapido()
-    opts = {
-        "temperature": float(os.environ.get("ALFRED_FAST_TEMPERATURE", "0.15")),
-        "num_ctx": _ctx_rapido(),
-        "num_predict": int(os.environ.get("ALFRED_FAST_NUM_PREDICT", "110")),
-    }
+    opts = opcoes_fast_path()
     keep_alive = os.environ.get("ALFRED_FAST_KEEP_ALIVE", "30m")
-    # Prompt de sistema compacto: evita reavaliar centenas de tokens em cada resposta curta.
-    mensagens = [{
-        "role": "system",
-        "content": "Você é o ALFRED (NETRUNNER OS). Responda em português do Brasil, direto, objetivo e breve.",
-    }]
-    for msg in (historico or [])[-2:]:
-        if not isinstance(msg, dict):
-            continue
-        role = str(msg.get("role", "")).strip()
-        content = str(msg.get("content", "") or "").strip()
-        if role in {"user", "assistant"} and content:
-            mensagens.append({"role": role, "content": content[:600]})
-    mensagens.append({"role": "user", "content": texto})
+    mensagens = montar_mensagens_fast(texto, historico)
 
     t0 = time.perf_counter()
     try:
-        resp = ollama.chat(
+        try:
+            timeout_fast = max(3.0, min(float(os.environ.get("ALFRED_FAST_TIMEOUT_S", "25")), 120.0))
+        except Exception:
+            timeout_fast = 25.0
+        resp = _chat_ollama_rapido(
+            timeout_fast,
             model=modelo_rapido,
             messages=mensagens,
             options=opts,
@@ -153,7 +221,12 @@ def preaquecer_modelo() -> dict[str, Any]:
     modelo = _resolver_modelo_rapido()
     t0 = time.perf_counter()
     try:
-        ollama.chat(
+        try:
+            timeout_pre = max(5.0, min(float(os.environ.get("ALFRED_PREWARM_TIMEOUT_S", "90")), 180.0))
+        except Exception:
+            timeout_pre = 90.0
+        _chat_ollama_rapido(
+            timeout_pre,
             model=modelo,
             messages=[
                 {
@@ -181,7 +254,7 @@ def diagnostico_latencia() -> dict[str, Any]:
         "fast_max_input": int(os.environ.get("ALFRED_FAST_MAX_INPUT", "120")),
         "fast_max_words": int(os.environ.get("ALFRED_FAST_MAX_WORDS", "24")),
         "fast_num_ctx": _ctx_rapido(),
-        "fast_num_predict": int(os.environ.get("ALFRED_FAST_NUM_PREDICT", "110")),
+        "fast_num_predict": int(os.environ.get("ALFRED_FAST_NUM_PREDICT", "96")),
         "voice_turn_max_s": float(os.environ.get(
             "ALFRED_VOICE_MAX_TURN_S", os.environ.get("ALFRED_VOICE_MAX_TURNO", "12")
         )),

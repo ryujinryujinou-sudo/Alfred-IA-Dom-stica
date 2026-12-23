@@ -117,7 +117,7 @@ def enviar_notificacao_telegram(
     token: Optional[str] = None,
     chat_id: Optional[int] = None,
 ) -> bool:
-    """Envia uma mensagem diretamente para o Telegram do Criador via Bot API."""
+    """Envia uma mensagem diretamente para o Telegram do usuário via Bot API."""
     tok = (token or TELEGRAM_TOKEN_PADRAO or "").strip()
     cid = chat_id if chat_id is not None else MEU_ID_TELEGRAM_PADRAO
     if not tok or tok == "COLE_SEU_TOKEN_AQUI" or not cid:

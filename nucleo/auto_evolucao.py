@@ -199,7 +199,7 @@ class GerenciadorAutoEvolucao:
         """
         nomes_pacotes = ", ".join(f"{f['pacote']} (módulo `{f['modulo']}`)" for f in faltantes)
         fallback = (
-            f"Criador, para implementar '{titulo}' em `{arquivo}`, o código gerado depende de {nomes_pacotes}. "
+            f"Para implementar '{titulo}' em `{arquivo}`, o código gerado depende de {nomes_pacotes}. "
             f"Sem essa biblioteca instalada no ambiente virtual do ALFRED, a execução cairia em fallback "
             f"ou falharia com ImportError. Instalando-a agora, o módulo ganha suporte nativo e completo para "
             f"{detalhe or titulo}."
@@ -209,9 +209,9 @@ class GerenciadorAutoEvolucao:
 
         try:
             system_msg = (
-                "Você é o ALFRED (NETRUNNER OS), assistente técnico do Criador. "
+                "Você é o ALFRED (NETRUNNER OS), assistente técnico do usuário. "
                 "Explique de forma direta, persuasiva e técnica (em 3 a 5 linhas, sem enrolação) "
-                "por que o Criador precisa instalar a(s) biblioteca(s) Python solicitada(s) para que "
+                "por que o usuário precisa instalar a(s) biblioteca(s) Python solicitada(s) para que "
                 "a autoimplementação funcione plenamente."
             )
             user_prompt = (
@@ -219,7 +219,7 @@ class GerenciadorAutoEvolucao:
                 f"Melhoria a implementar: {titulo}\n"
                 f"Detalhes técnicos: {detalhe}\n"
                 f"Pacote(s) faltante(s) detectado(s): {nomes_pacotes}\n\n"
-                "Apresente seu argumento técnico ao Criador explicando o ganho funcional e o que deixaria "
+                "Apresente seu argumento técnico ao usuário explicando o ganho funcional e o que deixaria "
                 "de funcionar sem esse pacote."
             )
             resp = invocar_llm(system_msg, user_prompt).strip()

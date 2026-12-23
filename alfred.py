@@ -111,6 +111,26 @@ def _usuario_contexto_atual() -> str:
         return ""
 
 
+def _nome_exibicao_chat(usuario: dict | None = None) -> str:
+    dados = usuario if isinstance(usuario, dict) else {}
+    if not dados and _INSTANCIA_APP is not None:
+        dados = getattr(_INSTANCIA_APP, "usuario_atual", None) or {}
+    nome = " ".join(str(dados.get("display_name") or "").split())
+    if nome:
+        return nome
+    uid = str(dados.get("id") or _usuario_contexto_atual() or "")
+    if uid:
+        try:
+            from usuarios_alfred import nome_exibicao_usuario
+
+            nome = nome_exibicao_usuario(uid)
+            if nome:
+                return nome
+        except Exception:
+            pass
+    return "Usuário"
+
+
 def _registrar_interacao_no_contexto(texto: str) -> None:
     uid = _usuario_contexto_atual()
     if uid:
@@ -231,6 +251,16 @@ def responder_alfred(mensagem: str, timeout_segundos: float = 90.0, origem: str 
                 return resposta_acao
     except Exception as exc:
         registrar_log(f"Falha no roteador de comandos rápidos: {exc}", "WARN")
+
+    # Perguntas pessoais usam o perfil local sem depender do modelo (resposta imediata).
+    try:
+        from personalidade import resposta_pessoal_local
+        resposta_pessoal = resposta_pessoal_local(texto)
+        if resposta_pessoal:
+            _registrar_resposta_direta(texto, resposta_pessoal)
+            return resposta_pessoal
+    except Exception as exc:
+        registrar_log(f"Falha na resposta local de perfil: {exc}", "WARN")
 
     # Percepção de tela sob demanda (inclui dúvidas de estudo com aba/janela aberta).
     if origem_nome in {"voice", "gui", "desktop"}:
@@ -1420,7 +1450,7 @@ class AlfredApp(ctk.CTk):
         if not msg:
             return
         self.entry_chat.delete(0, "end")
-        self._append_chat(f"CRIADOR > {msg}\n")
+        self._append_chat(f"{_nome_exibicao_chat(self.usuario_atual)} > {msg}\n")
         _registrar_interacao_no_contexto(msg)
         self._iniciar_status_ia(msg)
 
@@ -2186,14 +2216,31 @@ class AlfredApp(ctk.CTk):
         try:
             from voz_alfred import AlfredVoice
             engine = getattr(self, "_voice_engine_prewarm", None)
-            self._set_voice_status("CARREGANDO STT + TTS...", CP_YELLOW)
+            self._set_voice_status("CARREGANDO VOZ...", CP_YELLOW)
             if engine is None:
                 engine = AlfredVoice()
-            try:
-                engine.precarregar()
-            except Exception:
-                engine = AlfredVoice()
-                engine.precarregar()
+            tem_preload_separado = callable(getattr(engine, "precarregar_tts", None)) and callable(
+                getattr(engine, "precarregar_stt", None)
+            )
+            if tem_preload_separado:
+                # TTS é rápido (~1s) e libera a saudação; o STT carrega em paralelo
+                # enquanto ALFRED fala, em vez de atrasar o canal em ~7s.
+                try:
+                    engine.precarregar_tts()
+                except Exception:
+                    engine = AlfredVoice()
+                    engine.precarregar_tts()
+                threading.Thread(
+                    target=engine.precarregar_stt,
+                    daemon=True,
+                    name="AlfredVoicePreloadSTT",
+                ).start()
+            else:
+                try:
+                    engine.precarregar()
+                except Exception:
+                    engine = AlfredVoice()
+                    engine.precarregar()
             self._voice_engine = engine
             self._voice_engine_prewarm = engine
             self._set_voice_status("CANAL ABERTO // FALE", CP_GREEN)
@@ -2412,7 +2459,7 @@ class AlfredApp(ctk.CTk):
         caminho = filedialog.askopenfilename(title="Selecione uma imagem", filetypes=[("Imagens", "*.png *.jpg *.jpeg *.webp")])
         if not caminho:
             return
-        self._append_chat(f"CRIADOR > [Imagem: {os.path.basename(caminho)}]\n")
+        self._append_chat(f"{_nome_exibicao_chat(self.usuario_atual)} > [Imagem: {os.path.basename(caminho)}]\n")
 
         def _worker():
             from visao_alfred import analisar_imagem

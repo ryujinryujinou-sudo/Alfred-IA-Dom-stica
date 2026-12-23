@@ -420,6 +420,15 @@ def _formatar_fontes_chat(fontes: list[dict[str, str]]) -> list[str]:
     return linhas
 
 
+def _chat_ollama_pesquisa(timeout: float, **kwargs: Any) -> Any:
+    if hasattr(ollama, "Client"):
+        try:
+            return ollama.Client(timeout=timeout).chat(**kwargs)
+        except TypeError:
+            pass
+    return ollama.chat(**kwargs)
+
+
 def sintetizar_resposta_web(
     consulta: str,
     material: str,
@@ -478,7 +487,13 @@ def sintetizar_resposta_web(
     resposta_llm = ""
     if ollama is not None:
         try:
-            resp = ollama.chat(
+            padrao_llm = "10" if para_voz else "25"
+            try:
+                timeout_llm = max(2.0, min(float(os.environ.get("ALFRED_RESEARCH_LLM_TIMEOUT_S", padrao_llm)), 90.0))
+            except Exception:
+                timeout_llm = float(padrao_llm)
+            resp = _chat_ollama_pesquisa(
+                timeout_llm,
                 model=resolver_modelo_estudo(),
                 messages=[
                     {
@@ -572,7 +587,12 @@ def _sintetizar_topico(tema: str, fontes: list[Fonte]) -> str:
         f"TÓPICO: {tema}\n\nFONTES:\n{base[:7000]}"
     )
     try:
-        resp = ollama.chat(
+        try:
+            timeout_estudo = max(5.0, min(float(os.environ.get("ALFRED_RESEARCH_LLM_TIMEOUT_S", "45")), 120.0))
+        except Exception:
+            timeout_estudo = 45.0
+        resp = _chat_ollama_pesquisa(
+            timeout_estudo,
             model=resolver_modelo_estudo(),
             messages=[{"role": "system", "content": "Você é um pesquisador local cuidadoso."}, {"role": "user", "content": prompt}],
             options={"temperature": 0.15, "num_ctx": int(os.environ.get("ALFRED_NUM_CTX", "4096")), "num_predict": 700},

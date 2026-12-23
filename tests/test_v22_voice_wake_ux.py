@@ -82,6 +82,7 @@ def test_wake_abre_somente_voice_link_sem_notificacao(monkeypatch, tmp_path):
         return ProcFake()
 
     monkeypatch.setattr(mod.subprocess, "Popen", popen_fake)
+    monkeypatch.setattr(mod, "saudacao_usuario", lambda **_kwargs: "Olá, Perfil Teste")
     daemon = _novo_daemon()
     daemon._on_wake_word()
 
@@ -91,7 +92,8 @@ def test_wake_abre_somente_voice_link_sem_notificacao(monkeypatch, tmp_path):
     assert Path(capturado["args"][1]).name != "alfred.py"
     env = capturado["kwargs"]["env"]
     assert env["ALFRED_VOICE_ONLY"] == "1"
-    assert env["ALFRED_VOICE_GREETING"] == "Olá, criador"
+    assert env["ALFRED_VOICE_GREETING"] == "Olá, Perfil Teste"
+    assert "criador" not in env["ALFRED_VOICE_GREETING"].lower()
     assert "ALFRED_AUTO_VOICE_CALL" not in env
     assert "ALFRED_TERMINAL_LAUNCH" not in env
     assert capturado["kwargs"]["start_new_session"] is True
@@ -113,7 +115,7 @@ def test_loop_de_voz_fala_saudacao_ao_abrir_canal(monkeypatch):
     import alfred
     import voz_alfred
 
-    monkeypatch.setenv("ALFRED_VOICE_GREETING", "Olá, criador")
+    monkeypatch.setenv("ALFRED_VOICE_GREETING", "Olá, Perfil Teste")
     falas = []
     transcricoes = []
     estados = []
@@ -155,8 +157,8 @@ def test_loop_de_voz_fala_saudacao_ao_abrir_canal(monkeypatch):
     monkeypatch.setattr(voz_alfred, "AlfredVoice", lambda: engine)
     alfred.AlfredApp._loop_voice_call(AppFake())
 
-    assert falas == ["Olá, criador"]
-    assert ("ALFRED", "Olá, criador") in transcricoes
+    assert falas == ["Olá, Perfil Teste"]
+    assert ("ALFRED", "Olá, Perfil Teste") in transcricoes
     assert "ALFRED FALANDO..." in estados
 
 

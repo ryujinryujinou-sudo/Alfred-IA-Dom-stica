@@ -106,9 +106,19 @@ def _conteudo_resposta(resposta: Any) -> str:
     return str(getattr(msg, "content", "") or "")
 
 
+def _chat_com_timeout(timeout: float | None, **kwargs: Any) -> Any:
+    if timeout is not None and hasattr(ollama, "Client"):
+        try:
+            return ollama.Client(timeout=timeout).chat(**kwargs)
+        except TypeError:
+            pass
+    return ollama.chat(**kwargs)
+
+
 def analisar_imagem(
     caminho_imagem: str,
     pergunta: str = "Descreva detalhadamente esta imagem, objetos, contexto e qualquer texto visível.",
+    timeout: float | None = None,
 ) -> str:
     """Analisa uma imagem usando o modelo visual local, se houver um instalado."""
     caminho = os.path.abspath(os.path.expanduser(caminho_imagem))
@@ -124,8 +134,14 @@ def analisar_imagem(
         )
 
     img_proc, eh_temp = _preparar_imagem_otimizada(caminho)
+    if timeout is None:
+        try:
+            timeout = max(0.5, min(float(os.environ.get("ALFRED_VISION_TIMEOUT_S", "2.5")), 15.0))
+        except Exception:
+            timeout = 2.5
     try:
-        resposta = ollama.chat(
+        resposta = _chat_com_timeout(
+            timeout,
             model=modelo,
             messages=[{"role": "user", "content": pergunta, "images": [img_proc]}],
             options={"num_ctx": int(os.environ.get("ALFRED_NUM_CTX", "4096")), "temperature": 0.2},

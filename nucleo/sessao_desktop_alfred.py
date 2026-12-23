@@ -415,6 +415,14 @@ def regenerar_token_atual() -> str:
     return usuarios.regenerar_token(uid)
 
 
+def usuario_ativo_id() -> str:
+    with _LOCK:
+        estado = _carregar()
+        token = str(estado.get("ativa") or "")
+        meta = estado.get("sessoes", {}).get(token)
+        return str((meta or {}).get("user_id") or "")
+
+
 def usuario_da_sessao_atual() -> dict[str, Any] | None:
     resultado = sessao_ativa()
     if not resultado:

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from contextlib import nullcontext
 from datetime import datetime
 # NETRUNNER OS v12.5.2 :: capability-router-api-fix
 import json
@@ -38,9 +39,20 @@ except Exception:
     from nucleo.ferramentas_alfred import chat_ollama_seguro, montar_prompt_sistema
 
 try:
-    from personalidade import obter_prompt_personalidade
+    from personalidade import contexto_usuario, obter_prompt_personalidade, saudacao_usuario
 except Exception:
-    obter_prompt_personalidade = lambda: "Seja o A.L.F.R.E.D., assistente local, objetivo e transparente."
+    contexto_usuario = lambda *_a, **_k: nullcontext()
+    obter_prompt_personalidade = lambda *_a, **_k: "Seja o A.L.F.R.E.D., assistente local, objetivo e transparente."
+    saudacao_usuario = lambda *_a, **_k: "Olá"
+
+
+def _usuario_sessao_ativa_id() -> str:
+    try:
+        from sessao_desktop_alfred import usuario_ativo_id
+
+        return str(usuario_ativo_id() or "")
+    except Exception:
+        return ""
 
 
 def _notify(title: str, body: str) -> None:
@@ -149,9 +161,9 @@ class AlfredDaemon:
             _notify("ALFRED", "Voice Link pausado durante modo jogo.")
             return
         try:
-            cooldown = max(0.0, float(os.environ.get("ALFRED_WAKE_UI_COOLDOWN_S", "8.0")))
+            cooldown = max(0.0, float(os.environ.get("ALFRED_WAKE_UI_COOLDOWN_S", "2.0")))
         except (TypeError, ValueError):
-            cooldown = 8.0
+            cooldown = 2.0
         with self._voice_ui_lock:
             if self._voice_ui_active:
                 return
@@ -165,7 +177,7 @@ class AlfredDaemon:
             env.pop("ALFRED_AUTO_VOICE_CALL", None)
             env.pop("ALFRED_TERMINAL_LAUNCH", None)
             env["ALFRED_VOICE_ONLY"] = "1"
-            env["ALFRED_VOICE_GREETING"] = "Olá, criador"
+            env["ALFRED_VOICE_GREETING"] = saudacao_usuario(usar_sessao_desktop=True)
             env.setdefault("ALFRED_WAKEWORD_UI", "1")
             python_ui = ROOT / ".venv" / "bin" / "python"
             if not python_ui.exists():
@@ -625,6 +637,15 @@ class AlfredDaemon:
         }
 
     def _fast_chat(self, texto: str) -> str:
+        uid_ativo = _usuario_sessao_ativa_id()
+        try:
+            from personalidade import resposta_pessoal_local
+
+            resposta_perfil = resposta_pessoal_local(texto, uid_ativo)
+            if resposta_perfil:
+                return resposta_perfil
+        except Exception:
+            pass
         try:
             from latencia_alfred import _resolver_modelo_rapido
             model = _resolver_modelo_rapido()
@@ -632,12 +653,16 @@ class AlfredDaemon:
             model = os.environ.get("ALFRED_MODELO_TEXTO", "qwen2.5-coder:7b")
         system = montar_prompt_sistema(modo_rapido=True)
         system_text = str(system.get("content", "")) if isinstance(system, dict) else str(system)
-        system_text = f"{system_text}\n\n{obter_prompt_personalidade()}\n\nSeja conciso. Para conversa cotidiana, responda em poucas frases."
+        try:
+            personalidade_txt = obter_prompt_personalidade(uid_ativo) if uid_ativo else obter_prompt_personalidade()
+        except TypeError:
+            personalidade_txt = obter_prompt_personalidade()
+        system_text = f"{system_text}\n\n{personalidade_txt}\n\nSeja conciso. Para conversa cotidiana, responda em poucas frases."
         kwargs = {
             "messages": [{"role": "system", "content": system_text}, {"role": "user", "content": texto}],
             "options": {
                 "temperature": float(os.environ.get("ALFRED_FAST_TEMPERATURE", "0.2")),
-                "num_ctx": int(os.environ.get("ALFRED_FAST_CTX", os.environ.get("ALFRED_NUM_CTX", "4096"))),
+                "num_ctx": int(os.environ.get("ALFRED_FAST_CTX", os.environ.get("ALFRED_NUM_CTX", "2048"))),
                 "num_predict": int(os.environ.get("ALFRED_FAST_PREDICT", "96")),
             },
             "keep_alive": os.environ.get("ALFRED_FAST_KEEP_ALIVE", "30m"),
@@ -653,7 +678,12 @@ class AlfredDaemon:
 
     def _complex_chat(self, texto: str) -> str:
         from alfred import responder_alfred
-        return responder_alfred(texto, timeout_segundos=float(os.environ.get("ALFRED_DAEMON_CHAT_TIMEOUT", "45")))
+        uid_ativo = _usuario_sessao_ativa_id()
+        timeout = float(os.environ.get("ALFRED_DAEMON_CHAT_TIMEOUT", "45"))
+        if uid_ativo:
+            with contexto_usuario(uid_ativo):
+                return responder_alfred(texto, timeout_segundos=timeout)
+        return responder_alfred(texto, timeout_segundos=timeout)
 
     def command(self, texto: str, origem: str = "desktop") -> dict[str, Any]:
         try:
@@ -785,6 +815,18 @@ class AlfredDaemon:
                 self.state = "IDLE"
                 self.last_response = reply
                 return {"ok": True, "resposta": reply, "roteamento": action}
+
+            uid_ativo = _usuario_sessao_ativa_id()
+            try:
+                from personalidade import resposta_pessoal_local
+
+                resposta_perfil = resposta_pessoal_local(texto, uid_ativo)
+                if resposta_perfil:
+                    self.state = "IDLE"
+                    self.last_response = resposta_perfil
+                    return {"ok": True, "resposta": resposta_perfil, "roteamento": "perfil_local"}
+            except Exception:
+                pass
 
             lowered = texto.casefold()
             simple = len(texto.split()) <= int(os.environ.get("ALFRED_FAST_MAX_WORDS", "18")) and not any(
@@ -985,8 +1027,30 @@ class AlfredDaemon:
             return {"ok": False, "erro": f"Operação de agenda desconhecida: {op}"}
         return {"ok": False, "erro": f"Ação desconhecida: {action}"}
 
+    def _preaquecer_llm_background(self) -> None:
+        if os.environ.get("ALFRED_PREWARM_LLM", "1") != "1" or os.environ.get("ALFRED_DAEMON_PREWARM_LLM", "1") != "1":
+            return
+        try:
+            atraso = max(0.0, min(float(os.environ.get("ALFRED_DAEMON_PREWARM_DELAY_S", "2.0")), 30.0))
+        except Exception:
+            atraso = 2.0
+
+        def _aquecer() -> None:
+            if atraso:
+                time.sleep(atraso)
+            if not self.running:
+                return
+            try:
+                from latencia_alfred import preaquecer_modelo
+                preaquecer_modelo()
+            except Exception:
+                pass
+
+        threading.Thread(target=_aquecer, daemon=True, name="AlfredLLMPrewarm").start()
+
     def serve(self) -> None:
         self._start_background_managers()
+        self._preaquecer_llm_background()
         path = socket_path()
         try:
             path.unlink()

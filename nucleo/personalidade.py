@@ -2,7 +2,9 @@ import os
 import json
 import datetime
 import contextvars
+import re
 import threading
+import unicodedata
 from contextlib import contextmanager
 from typing import Dict, Any, List
 
@@ -13,8 +15,8 @@ ARQUIVO_PERSONALIDADE = str(_cam.ARQUIVO_PERSONALIDADE)
 
 ESTADO_PADRAO: Dict[str, Any] = {
     "criador": {
-        "nome": "Criador",
-        "tratamento_preferido": "Criador",
+        "nome": "Usuário",
+        "tratamento_preferido": "Usuário",
         "interesses": ["NETRUNNER OS", "Programação", "Xadrez", "RPG", "IA"],
     },
     "tracos": {
@@ -65,6 +67,12 @@ class GerenciadorPersonalidade:
                 with open(self.caminho_json, "r", encoding="utf-8") as f:
                     dados = json.load(f)
                     if isinstance(dados, dict) and "tracos" in dados:
+                        if self._personalizado:
+                            nome = str(self._identidade.get("display_name") or "").strip()
+                            criador = dados.setdefault("criador", {})
+                            if nome and str(criador.get("nome") or "").strip().lower() in {"", "criador", "usuário"}:
+                                criador["nome"] = nome
+                                criador["tratamento_preferido"] = nome
                         return dados
             except Exception:
                 pass
@@ -148,9 +156,14 @@ class GerenciadorPersonalidade:
     def gerar_diretriz_prompt(self, usuario_id: str | None = None) -> str:
         t = self.estado["tracos"]
         criador = self.estado.get("criador", {})
-        nome = criador.get("nome", "Usuário" if self._personalizado else "Criador")
-        tratamento = criador.get("tratamento_preferido", nome if self._personalizado else "Criador")
-        rotulo = "usuário" if self._personalizado or usuario_id else "Criador"
+        nome = str(criador.get("nome") or "").strip() or "Usuário"
+        tratamento = str(criador.get("tratamento_preferido") or "").strip() or nome
+        if not self._personalizado and not usuario_id:
+            if nome.strip().lower() == "criador":
+                nome = "Usuário"
+            if tratamento.strip().lower() == "criador":
+                tratamento = "Usuário"
+        rotulo = "usuário"
 
         tom = (
             "próximo, caloroso, ágil e parceiro de bancada, com elegância coloquial"
@@ -230,6 +243,201 @@ def contexto_usuario(usuario_id: str | None):
         yield
     finally:
         _USUARIO_ATIVO.reset(token)
+
+
+def usuario_ativo_efetivo(usuario_id: str | None = None, *, usar_sessao_desktop: bool = False) -> str | None:
+    alvo = str(usuario_id) if usuario_id else usuario_ativo()
+    if alvo:
+        return alvo
+    if not usar_sessao_desktop:
+        return None
+    try:
+        from sessao_desktop_alfred import usuario_da_sessao_atual
+
+        usuario = usuario_da_sessao_atual() or {}
+        uid = str(usuario.get("id") or "")
+        return uid or None
+    except Exception:
+        return None
+
+
+def nome_exibicao_ativo(
+    usuario_id: str | None = None,
+    *,
+    usar_sessao_desktop: bool = False,
+    fallback: str = "",
+) -> str:
+    alvo = usuario_ativo_efetivo(usuario_id, usar_sessao_desktop=usar_sessao_desktop)
+    if not alvo:
+        return fallback
+    try:
+        from usuarios_alfred import nome_exibicao_usuario
+
+        nome = nome_exibicao_usuario(alvo)
+        return nome or fallback
+    except Exception:
+        return fallback
+
+
+def saudacao_usuario(usuario_id: str | None = None, *, usar_sessao_desktop: bool = True) -> str:
+    nome = nome_exibicao_ativo(usuario_id, usar_sessao_desktop=usar_sessao_desktop)
+    return f"Olá, {nome}" if nome else "Olá"
+
+
+def _normalizar_pergunta(texto: str) -> str:
+    base = unicodedata.normalize("NFKD", str(texto or ""))
+    base = "".join(ch for ch in base if not unicodedata.combining(ch))
+    base = re.sub(r"[^a-z0-9\s]", " ", base.lower())
+    return re.sub(r"\s+", " ", base).strip()
+
+
+_PERGUNTAS_PESSOAIS = (
+    "quem sou eu",
+    "quem eu sou",
+    "sabe quem eu sou",
+    "lembra quem eu sou",
+    "o que voce sabe sobre mim",
+    "o que sabe sobre mim",
+    "o que voce sabe de mim",
+    "o que sabe de mim",
+    "o que lembra sobre mim",
+    "informacoes sobre mim",
+    "informacoes pessoais",
+    "dados sobre mim",
+    "a meu respeito",
+    "a respeito de mim",
+    "fale sobre mim",
+    "fala sobre mim",
+    "fale de mim",
+    "fala de mim",
+    "me descreva",
+    "me descreve",
+    "como eu sou",
+    "voce me conhece",
+    "me conhece",
+    "lembra de mim",
+    "meu nome",
+    "qual meu nome",
+    "qual e o meu nome",
+    "como me chamo",
+    "como eu me chamo",
+    "minha idade",
+    "qual minha idade",
+    "qual e a minha idade",
+    "quantos anos eu tenho",
+    "minha descricao",
+    "minha bio",
+    "minha biografia",
+    "meu perfil",
+    "meus dados",
+    "minhas preferencias",
+    "meus gostos",
+    "meus interesses",
+    "minha historia",
+    "minha rotina",
+    "minha personalidade",
+    "minha data de nascimento",
+    "quando eu nasci",
+    "quando nasci",
+    "meus pronomes",
+    "quais meus pronomes",
+    "meu pronome",
+    "minha profissao",
+    "onde eu trabalho",
+    "onde eu moro",
+    "onde moro",
+    "minha cidade",
+    "onde eu vivo",
+    "meus hobbies",
+    "meu hobby",
+    "minhas metas",
+    "meus objetivos",
+    "meus sonhos",
+    "minha rotina",
+    "meu dia a dia",
+    "o que eu gosto",
+    "do que eu gosto",
+    "o que eu faco",
+    "quem e o usuario",
+    "qual e o meu perfil",
+    "o que tem no meu perfil",
+    "minha carreira",
+    "meu trabalho",
+)
+
+_INTENCOES_PESSOAIS = (
+    ("nome", ("qual e o meu nome", "qual meu nome", "meu nome", "como me chamo", "como eu me chamo")),
+    ("nascimento", ("minha data de nascimento", "data de nascimento", "quando eu nasci", "quando nasci")),
+    ("idade", ("minha idade", "qual minha idade", "qual e a minha idade", "quantos anos eu tenho")),
+    ("pronomes", ("meus pronomes", "quais meus pronomes", "meu pronome")),
+    ("local", ("onde eu moro", "onde moro", "minha cidade", "onde eu vivo")),
+    ("trabalho", ("minha profissao", "onde eu trabalho", "meu trabalho", "minha carreira", "o que eu faco")),
+    ("interesses", ("minhas preferencias", "meus gostos", "meus interesses", "meus hobbies", "meu hobby", "o que eu gosto", "do que eu gosto")),
+    ("metas", ("minhas metas", "meus objetivos", "meus sonhos")),
+    ("rotina", ("minha rotina", "meu dia a dia")),
+    ("personalidade", ("minha personalidade",)),
+    ("historia", ("minha historia", "minha biografia")),
+    ("bio", (
+        "minha descricao", "minha bio", "meu perfil", "o que tem no meu perfil",
+        "qual e o meu perfil", "meus dados", "informacoes sobre mim",
+        "informacoes pessoais", "dados sobre mim",
+    )),
+)
+
+
+def classificar_pergunta_pessoal(texto: str) -> str:
+    t = _normalizar_pergunta(texto)
+    if not t:
+        return ""
+    for intencao, marcadores in _INTENCOES_PESSOAIS:
+        if any(marcador in t for marcador in marcadores):
+            return intencao
+    if any(marcador in t for marcador in _PERGUNTAS_PESSOAIS):
+        return "quem_sou"
+    return ""
+
+
+def eh_pergunta_pessoal(texto: str) -> bool:
+    return bool(classificar_pergunta_pessoal(texto))
+
+
+def contexto_pessoal_para_pergunta(
+    texto: str,
+    usuario_id: str | None = None,
+    *,
+    usar_sessao_desktop: bool = False,
+) -> str:
+    if not eh_pergunta_pessoal(texto):
+        return ""
+    alvo = usuario_ativo_efetivo(usuario_id, usar_sessao_desktop=usar_sessao_desktop)
+    if not alvo:
+        return ""
+    try:
+        from usuarios_alfred import contexto_pessoal_usuario
+
+        return contexto_pessoal_usuario(alvo)
+    except Exception:
+        return ""
+
+
+def resposta_pessoal_local(
+    texto: str,
+    usuario_id: str | None = None,
+    *,
+    usar_sessao_desktop: bool = False,
+) -> str:
+    intencao = classificar_pergunta_pessoal(texto)
+    if not intencao:
+        return ""
+    alvo = usuario_ativo_efetivo(usuario_id, usar_sessao_desktop=usar_sessao_desktop)
+    if not alvo:
+        return "Ainda não tenho um perfil seu carregado nesta sessão. Entre na sua conta para eu consultar seus dados."
+    try:
+        from usuarios_alfred import responder_pergunta_pessoal
+
+        return responder_pergunta_pessoal(alvo, texto, intencao)
+    except Exception:
+        return ""
 
 
 def _caminho_usuario(usuario_id: str) -> str:

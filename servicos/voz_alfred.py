@@ -6,11 +6,13 @@ saída Piper compatível com wave.Wave_write, síntese por blocos e estado opera
 from __future__ import annotations
 
 import base64
+import importlib.util
 import inspect
 import io
 import os
 import re
 import tempfile
+import threading
 import time
 import unicodedata
 import wave
@@ -190,6 +192,8 @@ class AlfredVoice:
         self.language = language or os.environ.get("ALFRED_STT_LANGUAGE", IDIOMA_STT)
         self._stt = None
         self._tts = None
+        self._stt_lock = threading.RLock()
+        self._tts_lock = threading.RLock()
         self._stt_error = ""
         self._tts_error = ""
         self._last_stt_info: dict[str, Any] = {}
@@ -197,6 +201,10 @@ class AlfredVoice:
         self._last_capture_info: dict[str, Any] = {}
 
     def _load_stt(self):
+        with self._stt_lock:
+            return self._load_stt_locked()
+
+    def _load_stt_locked(self):
         if self._stt is None:
             try:
                 import av
@@ -222,6 +230,10 @@ class AlfredVoice:
         return self._stt
 
     def _load_tts(self):
+        with self._tts_lock:
+            return self._load_tts_locked()
+
+    def _load_tts_locked(self):
         if self._tts is None:
             try:
                 try:
@@ -244,24 +256,46 @@ class AlfredVoice:
         self._load_stt()
         self._load_tts()
 
-    def diagnosticar(self, carregar_modelos: bool = False) -> dict[str, Any]:
+    def precarregar_stt(self) -> None:
+        self._load_stt()
+
+    def precarregar_tts(self) -> None:
+        self._load_tts()
+
+    def diagnosticar(self, carregar_modelos: bool = False, rapido: bool = False) -> dict[str, Any]:
         mods: dict[str, bool] = {}
         versoes: dict[str, str] = {}
-        for nome, modulo in {
-            "sounddevice": "sounddevice",
-            "numpy": "numpy",
-            "webrtcvad": "webrtcvad",
-            "av": "av",
-            "faster_whisper": "faster_whisper",
-            "piper": "piper",
-            "openwakeword": "openwakeword",
-        }.items():
-            try:
-                mod = __import__(modulo)
-                mods[nome] = True
-                versoes[nome] = str(getattr(mod, "__version__", "desconhecida"))
-            except Exception:
-                mods[nome] = False
+        packages = {
+            "sounddevice": ("sounddevice", "sounddevice"),
+            "numpy": ("numpy", "numpy"),
+            "webrtcvad": ("webrtcvad", "webrtcvad"),
+            "av": ("av", "av"),
+            "faster_whisper": ("faster_whisper", "faster-whisper"),
+            "piper": ("piper", "piper-tts"),
+            "openwakeword": ("openwakeword", "openwakeword"),
+        }
+        if rapido:
+            from importlib import metadata as importlib_metadata
+
+            for nome, (modulo, distrib) in packages.items():
+                try:
+                    encontrado = importlib.util.find_spec(modulo) is not None
+                except Exception:
+                    encontrado = False
+                mods[nome] = encontrado
+                if encontrado:
+                    try:
+                        versoes[nome] = str(importlib_metadata.version(distrib))
+                    except Exception:
+                        versoes[nome] = "desconhecida"
+        else:
+            for nome, (modulo, _distrib) in packages.items():
+                try:
+                    mod = __import__(modulo)
+                    mods[nome] = True
+                    versoes[nome] = str(getattr(mod, "__version__", "desconhecida"))
+                except Exception:
+                    mods[nome] = False
 
         av_compativel = False
         av_versao = versoes.get("av", "")
@@ -302,15 +336,18 @@ class AlfredVoice:
         microfone = False
         microfone_erro = ""
         if mods.get("sounddevice"):
-            try:
-                import sounddevice as sd
-                devices = sd.query_devices()
-                microfone = any(float(d.get("max_input_channels", 0)) > 0 for d in devices)
-                if not microfone:
-                    microfone_erro = "Nenhum dispositivo de entrada disponível."
-            except Exception as exc:
-                microfone_erro = str(exc)
-                microfone = False
+            if rapido:
+                microfone = True
+            else:
+                try:
+                    import sounddevice as sd
+                    devices = sd.query_devices()
+                    microfone = any(float(d.get("max_input_channels", 0)) > 0 for d in devices)
+                    if not microfone:
+                        microfone_erro = "Nenhum dispositivo de entrada disponível."
+                except Exception as exc:
+                    microfone_erro = str(exc)
+                    microfone = False
         else:
             microfone_erro = "sounddevice não está instalado."
 
@@ -785,5 +822,5 @@ class AlfredVoice:
         return out.getvalue()
 
 
-def status_voz() -> dict[str, Any]:
-    return AlfredVoice().diagnosticar(carregar_modelos=False)
+def status_voz(rapido: bool = False) -> dict[str, Any]:
+    return AlfredVoice().diagnosticar(carregar_modelos=False, rapido=rapido)

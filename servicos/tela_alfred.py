@@ -24,6 +24,7 @@ import shutil
 import socket
 import struct
 import subprocess
+import threading
 import time
 import unicodedata
 import urllib.parse
@@ -353,25 +354,48 @@ def ocr_disponivel() -> bool:
     return pytesseract is not None and bool(_configurar_tesseract())
 
 
+def _ocr_timeout_s() -> float:
+    try:
+        return max(0.4, min(float(os.environ.get("ALFRED_SCREEN_OCR_TIMEOUT_S", "2.5")), 12.0))
+    except Exception:
+        return 2.5
+
+
+def _ocr_image_to_string(img: Any, lang: str, timeout_s: float) -> str:
+    try:
+        return str(pytesseract.image_to_string(img, lang=lang, timeout=timeout_s) or "")
+    except TypeError:
+        # Compatibilidade com wrappers/fakes antigos sem o parâmetro timeout.
+        return str(pytesseract.image_to_string(img, lang=lang) or "")
+
+
 def extrair_texto_ocr(caminho: str) -> str:
     if not caminho or not Path(caminho).exists() or not ocr_disponivel():
         return ""
     limite = max(500, min(int(os.environ.get("ALFRED_SCREEN_OCR_MAX_CHARS", "3500")), 8000))
-    lang = os.environ.get("ALFRED_OCR_LANG", "por+eng")
+    lang = os.environ.get("ALFRED_OCR_LANG", "por")
+    timeout_s = _ocr_timeout_s()
     texto = ""
     try:
         from PIL import Image  # type: ignore
         with Image.open(caminho) as img:
-            img = img.convert("RGB")
+            # Escala de tela já é legível para o Tesseract; grayscale evita
+            # o custo de RGB + upscale e reduz o tempo pela metade.
+            img = img.convert("L")
             w, h = img.size
-            if max(w, h) < 1200:
-                escala = min(2.0, 1600.0 / max(1, max(w, h)))
+            if max(w, h) < 700:
+                escala = min(1.5, 900.0 / max(1, max(w, h)))
                 if escala > 1.15:
                     img = img.resize((int(w * escala), int(h * escala)), Image.LANCZOS)
             try:
-                texto = str(pytesseract.image_to_string(img, lang=lang) or "")
+                texto = _ocr_image_to_string(img, lang, timeout_s)
             except Exception:
-                texto = str(pytesseract.image_to_string(img, lang="eng") or "")
+                texto = ""
+            if not texto.strip() and lang == "por+eng":
+                try:
+                    texto = _ocr_image_to_string(img, "por", timeout_s)
+                except Exception:
+                    texto = ""
     except Exception:
         return ""
     linhas = []
@@ -618,23 +642,55 @@ def extrair_texto_navegador(pergunta: str = "", titulo_janela: str = "") -> dict
 # --------------------------------------------------------------------------- #
 
 
+def _iniciar_em_segundo_plano(fn: Any) -> dict[str, Any]:
+    caixa: dict[str, Any] = {"pronto": threading.Event(), "valor": None, "erro": None}
+
+    def _run() -> None:
+        try:
+            caixa["valor"] = fn()
+        except Exception as exc:
+            caixa["erro"] = exc
+        finally:
+            caixa["pronto"].set()
+
+    threading.Thread(target=_run, daemon=True).start()
+    return caixa
+
+
+def _resultado_no_prazo(caixa: dict[str, Any], prazo_mono: float) -> tuple[Any, bool]:
+    if not caixa["pronto"].is_set():
+        restante = prazo_mono - time.monotonic()
+        if restante <= 0 or not caixa["pronto"].wait(restante):
+            return None, False
+    if caixa.get("erro") is not None:
+        raise caixa["erro"]
+    return caixa.get("valor"), True
+
+
 def _descricao_visual(caminho: str, pergunta: str = "", texto_ja_extraido: str = "") -> str:
     if not caminho:
         return ""
     try:
-        import visao_alfred
-        modelo = visao_alfred.modelo_visao_disponivel()
-        if not modelo:
-            return ""
         p = _normalizar(pergunta)
         pede_visual = any(k in p for k in ("imagem", "foto", "figura", "grafico", "desenho", "diagrama", "video", "mapa", "icone", "aparencia"))
         if texto_ja_extraido and len(texto_ja_extraido) >= 200 and not pede_visual:
+            return ""
+        import visao_alfred
+        modelo = visao_alfred.modelo_visao_disponivel()
+        if not modelo:
             return ""
         prompt = (
             "Descreva em português do Brasil, em no máximo 3 frases, o que está visível "
             "nesta captura de tela (aplicativo, elementos principais, imagens e texto relevante)."
         )
-        resp = str(visao_alfred.analisar_imagem(caminho, prompt) or "").strip()
+        try:
+            timeout = max(0.5, min(float(os.environ.get("ALFRED_SCREEN_VISION_TIMEOUT_S", "2.5")), 12.0))
+        except Exception:
+            timeout = 2.5
+        try:
+            resp = str(visao_alfred.analisar_imagem(caminho, prompt, timeout=timeout) or "").strip()
+        except TypeError:
+            resp = str(visao_alfred.analisar_imagem(caminho, prompt) or "").strip()
         if not resp or resp.startswith("Erro"):
             return ""
         if ":\n" in resp:
@@ -661,24 +717,58 @@ def capturar_contexto_tela(pergunta: str = "", usar_visao: bool = True, capturar
 
     usar_visao = usar_visao and _env_flag("ALFRED_SCREEN_VISION", True)
     usar_ocr = _env_flag("ALFRED_SCREEN_OCR", True)
+    try:
+        limite_ctx = max(0.8, min(float(os.environ.get("ALFRED_SCREEN_CONTEXT_TIMEOUT_S", "4.0")), 15.0))
+    except Exception:
+        limite_ctx = 4.0
+    prazo = time.monotonic() + limite_ctx
     texto_pagina = ""
     url_pagina = ""
     titulo_pagina = ""
+
+    caixa_nav = None
     if janela.get("tipo") == "navegador" or _env_flag("ALFRED_SCREEN_CDP_FORCE", False):
-        dados_nav = extrair_texto_navegador(pergunta, str(janela.get("titulo_limpo") or ""))
+        caixa_nav = _iniciar_em_segundo_plano(
+            lambda: extrair_texto_navegador(pergunta, str(janela.get("titulo_limpo") or ""))
+        )
+
+    def _capturar_e_ler() -> tuple[dict[str, Any], str]:
+        info = capturar_tela_para_contexto() if capturar else {"ok": False, "caminho": "", "erro": "captura desativada"}
+        cam = str(info.get("caminho") or "")
+        ocr_txt = extrair_texto_ocr(cam) if (usar_ocr and cam) else ""
+        return info, ocr_txt
+
+    caixa_captura = _iniciar_em_segundo_plano(_capturar_e_ler)
+
+    if caixa_nav is not None:
+        try:
+            dados_nav, _ = _resultado_no_prazo(caixa_nav, prazo)
+        except Exception:
+            dados_nav = None
         if dados_nav:
             texto_pagina = str(dados_nav.get("texto") or "").strip()
             url_pagina = str(dados_nav.get("url") or "").strip()
             titulo_pagina = str(dados_nav.get("titulo") or "").strip()
 
-    captura = capturar_tela_para_contexto() if capturar else {"ok": False, "caminho": "", "erro": "captura desativada"}
-    caminho = str(captura.get("caminho") or "")
+    captura: dict[str, Any] = {"ok": False, "caminho": "", "erro": "tempo esgotado na captura"}
     texto_ocr = ""
-    if usar_ocr and caminho:
-        texto_ocr = extrair_texto_ocr(caminho)
+    try:
+        lido, ok_captura = _resultado_no_prazo(caixa_captura, prazo)
+        if ok_captura and lido:
+            captura, texto_ocr = lido
+    except Exception:
+        pass
+    caminho = str(captura.get("caminho") or "")
     descricao = ""
-    if usar_visao and caminho:
-        descricao = _descricao_visual(caminho, pergunta, texto_pagina or texto_ocr)
+    if usar_visao and caminho and prazo > time.monotonic():
+        try:
+            caixa_visao = _iniciar_em_segundo_plano(
+                lambda: _descricao_visual(caminho, pergunta, texto_pagina or texto_ocr)
+            )
+            valor_visao, _ = _resultado_no_prazo(caixa_visao, prazo)
+            descricao = str(valor_visao or "")
+        except Exception:
+            descricao = ""
 
     titulo = titulo_pagina or str(janela.get("titulo_limpo") or "")
     app = str(janela.get("app") or "Aplicativo")
@@ -986,6 +1076,14 @@ def _sintetizar_resposta_tela(pergunta: str, ctx: dict[str, Any], para_voz: bool
 def responder_sobre_tela(pergunta: str, origem: str = "voice", para_voz: bool | None = None) -> str:
     """Olha a tela agora, pesquisa na web quando ajuda e devolve resposta curta e precisa."""
     voz = (origem == "voice") if para_voz is None else bool(para_voz)
+    inicio = time.monotonic()
+    padrao_total = "18" if voz else "40"
+    try:
+        total_s = max(0.5, min(float(os.environ.get("ALFRED_SCREEN_RESPONSE_TIMEOUT_S", padrao_total)), 120.0))
+    except Exception:
+        total_s = float(padrao_total)
+    prazo_total = inicio + total_s
+
     ctx = capturar_contexto_tela(pergunta)
     if not ctx.get("ok"):
         lim = ctx.get("limitacao") or "Não consegui capturar a tela agora."
@@ -994,17 +1092,39 @@ def responder_sobre_tela(pergunta: str, origem: str = "voice", para_voz: bool | 
     resumo = str(ctx.get("resumo") or "").strip()
     if _quer_pesquisa_web(pergunta, ctx) and not _pergunta_pede_so_tela(pergunta):
         consulta = _consulta_para_pesquisa(pergunta, ctx)
-        if consulta:
+        if consulta and prazo_total > time.monotonic():
+            padrao_web = "9" if voz else "16"
+            try:
+                web_s = max(0.3, min(float(os.environ.get("ALFRED_SCREEN_WEB_TIMEOUT_S", padrao_web)), 60.0))
+            except Exception:
+                web_s = float(padrao_web)
+            prazo_web = min(prazo_total, time.monotonic() + web_s)
             try:
                 from pesquisa_web_alfred import responder_pesquisa_web
-                resp = str(responder_pesquisa_web(consulta, contexto_extra=resumo, para_voz=voz) or "").strip()
+
+                def _pesquisar() -> str:
+                    return str(responder_pesquisa_web(consulta, contexto_extra=resumo, para_voz=voz) or "").strip()
+
+                caixa_web = _iniciar_em_segundo_plano(_pesquisar)
+                resultado_web, concluiu = _resultado_no_prazo(caixa_web, prazo_web)
+                resp = str(resultado_web or "").strip() if concluiu else ""
                 if resp and not resp.startswith("Não consegui consultar a web agora") and "Não encontrei resultados suficientes" not in resp:
                     if not voz and (ctx.get("titulo") or ctx.get("texto_pagina")):
                         resp = f"Considerei a tela ativa ({ctx.get('app')}: {ctx.get('titulo')}).\n\n{resp}"
                     return resp
             except Exception:
                 pass
-    return _sintetizar_resposta_tela(pergunta, ctx, para_voz=voz)
+
+    if prazo_total <= time.monotonic():
+        return _resposta_extrativa_tela(pergunta, ctx, voz)
+    try:
+        caixa_sintese = _iniciar_em_segundo_plano(lambda: _sintetizar_resposta_tela(pergunta, ctx, para_voz=voz))
+        resultado_sintese, concluiu = _resultado_no_prazo(caixa_sintese, prazo_total)
+        if concluiu and resultado_sintese:
+            return str(resultado_sintese)
+    except Exception:
+        pass
+    return _resposta_extrativa_tela(pergunta, ctx, voz)
 
 
 __all__ = [

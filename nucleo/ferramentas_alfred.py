@@ -1571,11 +1571,17 @@ def obter_horario_atual() -> Dict[str, Any]:
     return obter_data_hora_local()
 
 
-def preparar_voice_call_sessao(canal: str = "local_audio", idioma: str = "pt-BR") -> Dict[str, Any]:
+def preparar_voice_call_sessao(canal: str = "local_audio", idioma: str = "pt-BR", rapido: bool = False) -> Dict[str, Any]:
     """Retorna o estado real do pipeline local de voz."""
     try:
         from voz_alfred import status_voz
-        status = status_voz()
+        if rapido:
+            try:
+                status = status_voz(rapido=True)
+            except TypeError:
+                status = status_voz()
+        else:
+            status = status_voz()
     except Exception as exc:
         status = {"ok": False, "erro": str(exc)}
     status.update({"sistema": "NETRUNNER OS", "agente": "ALFRED", "canal": canal, "idioma": idioma})

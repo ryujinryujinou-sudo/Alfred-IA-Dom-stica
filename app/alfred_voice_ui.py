@@ -47,7 +47,23 @@ class VoiceOnlyApp(tk.Tk):
         self._voice_overlay = None
         self._voice_call_started_at = 0.0
         self._lock_chat = threading.Lock()
-        self.historico = [alfred._montar_system_prompt_com_personalidade()]
+        self.usuario_atual = None
+        uid_ativo = ""
+        try:
+            from personalidade import definir_usuario_ativo, sincronizar_perfil_usuario
+            from sessao_desktop_alfred import usuario_da_sessao_atual
+
+            usuario = usuario_da_sessao_atual() or {}
+            if usuario.get("id"):
+                self.usuario_atual = dict(usuario)
+                uid_ativo = str(usuario.get("id") or "")
+                definir_usuario_ativo(uid_ativo)
+                sincronizar_perfil_usuario(uid_ativo, str(usuario.get("display_name") or ""))
+            else:
+                definir_usuario_ativo(None)
+        except Exception:
+            pass
+        self.historico = [alfred._montar_system_prompt_com_personalidade(uid_ativo or None)]
         self.runtime = alfred.AlfredRuntime()
         self.runtime.start()
         self.orquestrador = alfred.OrquestradorMultitarefaAlfred(runtime=self.runtime)
@@ -74,7 +90,7 @@ class VoiceOnlyApp(tk.Tk):
     def _preparar_voice_call(self):
         from ferramentas_alfred import preparar_voice_call_sessao
 
-        status = preparar_voice_call_sessao(canal="desktop_voice_call", idioma="pt-BR")
+        status = preparar_voice_call_sessao(canal="desktop_voice_call", idioma="pt-BR", rapido=True)
         requisitos = {
             "microfone": bool(status.get("microfone")),
             "vad": bool(status.get("vad")),
@@ -110,7 +126,15 @@ def _instalar_encerramento_limpo(app: VoiceOnlyApp) -> None:
 
 def main() -> int:
     os.environ.setdefault("ALFRED_VOICE_ONLY", "1")
-    os.environ.setdefault("ALFRED_VOICE_GREETING", "Olá, criador")
+    try:
+        from personalidade import saudacao_usuario
+
+        saudacao = saudacao_usuario(usar_sessao_desktop=True)
+    except Exception:
+        saudacao = "Olá"
+    if "criador" in os.environ.get("ALFRED_VOICE_GREETING", "").lower():
+        os.environ["ALFRED_VOICE_GREETING"] = saudacao
+    os.environ.setdefault("ALFRED_VOICE_GREETING", saudacao)
     app = VoiceOnlyApp()
     _instalar_encerramento_limpo(app)
     app.mainloop()

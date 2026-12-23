@@ -1104,7 +1104,7 @@ def concluir_prazo_manual(
     x_alfred_session: str | None = Header(default=None),
 ):
     _validar_token(x_token=x_token, x_alfred_token=x_alfred_token, x_alfred_session=x_alfred_session)
-    ok = banco_alfred.db_concluir_prazo(prazo_id, resultado_final="Concluída manualmente pelo Criador.", no_prazo=True)
+    ok = banco_alfred.db_concluir_prazo(prazo_id, resultado_final="Concluída manualmente pelo usuário.", no_prazo=True)
     return {"ok": ok, "mensagem": "Missão concluída." if ok else "Missão não encontrada."}
 
 
