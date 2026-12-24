@@ -57,7 +57,8 @@ def test_versao_ativa_consistente_em_v13():
 def test_readme_unico_e_instalador_universal_v13():
     readmes = [p for p in ROOT.glob("README*.md")]
     assert readmes == [ROOT / "README.md"]
-    assert not list((ROOT / "docs").glob("*.md")) if (ROOT / "docs").exists() else True
+    legais = sorted(p.name for p in (ROOT / "docs").glob("*.md"))
+    assert legais == ["POLITICA_DE_PRIVACIDADE.md", "TERMOS_DE_USO.md"]
     readme = _ler("README.md")
     assert "16 GB de RAM" in readme
     assert "scripts/instalar_alfred.py" in readme

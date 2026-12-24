@@ -569,9 +569,11 @@ def test_api_aceite_termos_privacidade_e_tour(tmp_path, monkeypatch):
 
 
 def test_documentos_legais_e_modulo_de_termos():
+    import re
+
     import termos_alfred as termos
 
-    assert termos.VERSAO_TERMOS
+    assert termos.VERSAO_TERMOS == "2026-12-24"
     assert "Termos de Uso" in termos.TERMOS_TEXTO
     assert termos.PRIVACIDADE_TITULO == "Política de Privacidade"
     assert "POLÍTICA DE PRIVACIDADE" in termos.PRIVACIDADE_TEXTO
@@ -582,5 +584,27 @@ def test_documentos_legais_e_modulo_de_termos():
     priv_md = termos.PRIVACIDADE_TEXTO
     assert "servidor universal" in termos_md and "local" in termos_md
     assert "servidor universal" in priv_md and "OCR" in priv_md
-    assert not (ROOT / "docs" / "TERMOS_DE_USO.md").exists()
-    assert not (ROOT / "docs" / "POLITICA_DE_PRIVACIDADE.md").exists()
+
+    for termo in ("Tailscale", "rotina", "calendário", "anexos", "vídeo", "CONFIGURAÇÕES", "Voice Link"):
+        assert termo.lower() in termos_md.lower(), termo
+    for termo in ("Tailscale", "rotina", "calendário", "anexos", "vídeo", "SSRF", "PBKDF2"):
+        assert termo.lower() in priv_md.lower(), termo
+
+    arquivos = {
+        "TERMOS_DE_USO.md": termos_md,
+        "POLITICA_DE_PRIVACIDADE.md": priv_md,
+    }
+    for nome, texto_modulo in arquivos.items():
+        caminho = ROOT / "docs" / nome
+        assert caminho.exists()
+        conteudo = caminho.read_text(encoding="utf-8")
+        assert termos.VERSAO_TERMOS in conteudo
+        normalizado = " ".join(
+            re.sub(r"^#{1,2} ", "", conteudo, flags=re.MULTILINE).replace("**", "").split()
+        )
+        assert normalizado == " ".join(texto_modulo.split())
+
+    html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    assert f'const VERSAO_TERMOS = "{termos.VERSAO_TERMOS}";' in html
+    assert termos_md in html
+    assert priv_md in html

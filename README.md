@@ -107,7 +107,7 @@ O tour de boas-vindas tem 10 passos, no Terminal Neural e no HUD web, apresentan
 - Operações sensíveis exigem confirmação e ficam registradas nos logs.
 - A validação SSRF de acesso a links e ICS permanece ativa e não deve ser contornada.
 
-Termos de Uso e Política de Privacidade ficam disponíveis no aplicativo pelo módulo `nucleo/termos_alfred.py`.
+Termos de Uso e Política de Privacidade ficam disponíveis no aplicativo pelo módulo `nucleo/termos_alfred.py`, na interface web e nos documentos `docs/TERMOS_DE_USO.md` e `docs/POLITICA_DE_PRIVACIDADE.md`.
 
 ## Desenvolvimento e testes
 
