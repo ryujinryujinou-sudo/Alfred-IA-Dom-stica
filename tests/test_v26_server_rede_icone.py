@@ -290,3 +290,29 @@ def test_site_pwa_e_servidor_usam_avatar_como_icone(monkeypatch):
     assert "aplicar_icone_janela(self)" in manager_src
     assert "URL CELULAR" in manager_src
     assert "COPIAR TOKEN" in manager_src
+
+
+def test_manager_desktop_cores_dos_widgets_sao_validas():
+    for pasta in (ROOT / "servidor", ROOT / "interface"):
+        if str(pasta) not in sys.path:
+            sys.path.insert(0, str(pasta))
+    manager = importlib.import_module("manager_desktop")
+    for nome in (
+        "BG_DARK",
+        "PANEL_BG",
+        "CARD_BG",
+        "CARD_HOVER",
+        "BORDER_DIM",
+        "YELLOW",
+        "CYAN",
+        "GREEN",
+        "RED",
+        "AMBER",
+        "TEXT_MAIN",
+        "TEXT_MUTED",
+        "STATUS_BG",
+        "ERROR_BG",
+        "ERROR_FG",
+    ):
+        valor = getattr(manager, nome)
+        assert isinstance(valor, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", valor), nome

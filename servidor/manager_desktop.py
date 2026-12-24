@@ -14,6 +14,7 @@ from server_controller import (
 from tema_netrunner import (
     CP_AQUA,
     CP_BLACK,
+    CP_BORDER,
     CP_CARD,
     CP_CARD_HOVER,
     CP_CRIMSON,
@@ -26,7 +27,6 @@ from tema_netrunner import (
     CP_YELLOW_HOVER,
     FONTE_DISPLAY,
     FONTE_MONO,
-    TEMA_BORDA,
     TEMA_VISUAL,
     aplicar_icone_janela,
 )
@@ -36,7 +36,7 @@ BG_DARK = CP_BLACK
 PANEL_BG = CP_PANEL
 CARD_BG = CP_CARD
 CARD_HOVER = CP_CARD_HOVER
-BORDER_DIM = TEMA_BORDA
+BORDER_DIM = CP_BORDER
 YELLOW = CP_YELLOW
 YELLOW_HOVER = CP_YELLOW_HOVER
 CYAN = CP_AQUA
