@@ -1,4 +1,4 @@
-"""Event Bus compatível entre o runtime legado e o NETRUNNER OS v12.8.
+"""Event Bus compatível entre o runtime legado e o NETRUNNER OS v13.0.
 
 Mantém a API atual do EventBus e adiciona AlfredEvent como objeto dict-like,
 para que runtime_alfred.py possa importar/usar a classe sem quebrar módulos

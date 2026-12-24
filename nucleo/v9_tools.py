@@ -1,4 +1,4 @@
-"""Ferramentas do ALFRED v12.8 (compatibilidade v9): memória unificada, pesquisa profunda, agenda,
+"""Ferramentas do ALFRED v13.0 (compatibilidade v9): memória unificada, pesquisa profunda, agenda,
 monitoramento, documentos, e-mail, Code Studio, desktop e perfis."""
 from __future__ import annotations
 
@@ -345,6 +345,107 @@ def diagnosticar_alfred() -> str:
     return _json_resumo(res)
 
 
+# --------------------------------------------------------------------------- #
+# Rotina, calendário e links
+# --------------------------------------------------------------------------- #
+def _uid_rota() -> str:
+    try:
+        from personalidade import usuario_ativo
+        return str(usuario_ativo() or "")
+    except Exception:
+        return ""
+
+
+def analisar_rotina_alfred(dias: int = 7, usuario_id: str = "") -> str:
+    """Analisa a rotina local do operador: apps mais usados, sites mais visitados e período ativo."""
+    from rotina_alfred import analisar_rotina
+    dados = analisar_rotina(usuario_id or _uid_rota(), dias=int(dias or 7))
+    return str(dados.get("resumo") or "")
+
+
+def limpar_rotina_alfred(usuario_id: str = "") -> str:
+    """Remove os registros locais de rotina do operador."""
+    from rotina_alfred import limpar_rotina
+    removidos = limpar_rotina(usuario_id or _uid_rota())
+    return f"Rotina limpa: {removidos} registros removidos."
+
+
+def consultar_calendario_alfred(periodo: str = "hoje", usuario_id: str = "") -> str:
+    """Consulta eventos do calendário local em hoje, amanhã, semana, mês ou próximos 30 dias."""
+    from calendario_alfred import resumo_eventos
+    return str(resumo_eventos(usuario_id or _uid_rota(), periodo=periodo).get("resumo") or "")
+
+
+def adicionar_evento_calendario_alfred(
+    titulo: str,
+    inicio: str,
+    fim: str = "",
+    descricao: str = "",
+    local: str = "",
+    usuario_id: str = "",
+) -> str:
+    """Adiciona um evento ao calendário local."""
+    from calendario_alfred import adicionar_evento
+    evento = adicionar_evento(
+        titulo,
+        inicio,
+        fim=fim or None,
+        descricao=descricao,
+        local=local,
+        usuario_id=usuario_id or _uid_rota(),
+    )
+    return f"Evento adicionado: {evento['titulo']} em {evento['inicio_formatado']}."
+
+
+def importar_calendario_ics_alfred(fonte: str, usuario_id: str = "") -> str:
+    """Importa agenda ICS de arquivo local ou conteúdo textual."""
+    from calendario_alfred import importar_ics
+    resultado = importar_ics(fonte, usuario_id=usuario_id or _uid_rota())
+    if not resultado.get("ok"):
+        return f"ERRO ao importar ICS: {resultado.get('erro')}"
+    return f"Calendário importado: {resultado.get('importados', 0)} eventos novos."
+
+
+def sincronizar_calendario_alfred(usuario_id: str = "") -> str:
+    """Sincroniza as fontes ICS configuradas nas Configurações."""
+    from calendario_alfred import importar_fontes_configuradas
+    resultado = importar_fontes_configuradas(usuario_id or _uid_rota())
+    total = int(resultado.get("importados") or 0)
+    erros = resultado.get("erros") or []
+    if erros:
+        return f"Calendário sincronizado com {total} eventos novos. Avisos: " + "; ".join(erros)
+    return f"Calendário sincronizado: {total} eventos novos."
+
+
+def exportar_calendario_ics_alfred(caminho: str = "", usuario_id: str = "") -> str:
+    """Exporta o calendário local para ICS."""
+    from calendario_alfred import exportar_ics
+    texto = exportar_ics(usuario_id or _uid_rota(), caminho_destino=caminho or None)
+    return f"Calendário exportado para: {caminho}" if caminho else texto
+
+
+def ler_link_alfred(url: str, max_chars: int = 8000) -> str:
+    """Lê um link com validação SSRF retornando texto e links internos."""
+    from internet_alfred import navegar_pagina_web
+    return navegar_pagina_web(url, max_chars=int(max_chars or 8000))
+
+
+def acessar_link_alfred(url: str) -> str:
+    """Valida o link contra SSRF e abre no navegador padrão."""
+    from internet_alfred import validar_url_web
+    ok, motivo, url_limpa = validar_url_web(url)
+    if not ok:
+        return f"ERRO DE SEGURANÇA: {motivo}"
+    from acoes_desktop_alfred import abrir_url_sistema
+    return abrir_url_sistema(url_limpa)
+
+
+def analisar_anexos_alfred(caminhos: list[str] | tuple[str, ...] | str, pergunta: str = "") -> str:
+    """Inspeciona arquivos e pastas anexados (texto, documento, imagem, vídeo e binário)."""
+    from anexos_alfred import analisar_anexos
+    return analisar_anexos(caminhos, pergunta=pergunta)
+
+
 MAPA_FERRAMENTAS_V9 = {
     "memorizar_contexto": memorizar_contexto,
     "buscar_memoria": buscar_memoria,
@@ -380,6 +481,16 @@ MAPA_FERRAMENTAS_V9 = {
     "aplicar_perfil_desempenho": aplicar_perfil_desempenho,
     "status_perfil_desempenho": status_perfil_desempenho,
     "diagnosticar_alfred": diagnosticar_alfred,
+    "analisar_rotina_alfred": analisar_rotina_alfred,
+    "limpar_rotina_alfred": limpar_rotina_alfred,
+    "consultar_calendario_alfred": consultar_calendario_alfred,
+    "adicionar_evento_calendario_alfred": adicionar_evento_calendario_alfred,
+    "importar_calendario_ics_alfred": importar_calendario_ics_alfred,
+    "sincronizar_calendario_alfred": sincronizar_calendario_alfred,
+    "exportar_calendario_ics_alfred": exportar_calendario_ics_alfred,
+    "ler_link_alfred": ler_link_alfred,
+    "acessar_link_alfred": acessar_link_alfred,
+    "analisar_anexos_alfred": analisar_anexos_alfred,
 }
 
 LISTA_FERRAMENTAS_V9 = sorted(MAPA_FERRAMENTAS_V9)

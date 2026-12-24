@@ -11,8 +11,17 @@ import caminhos_alfred as _cam
 PASTA_BASE = str(_cam.PASTA_BASE)
 ARQUIVO_NOTIFICACOES = str(_cam.ARQUIVO_NOTIFICACOES)
 
-TELEGRAM_TOKEN_PADRAO = os.getenv("TELEGRAM_TOKEN", "9015442375:AAGS-zH1fp_KH_qqLEajsL9Cuftr0iL8Nfg")
-MEU_ID_TELEGRAM_PADRAO = int(os.getenv("MEU_ID_TELEGRAM", "8296630594"))
+TELEGRAM_TOKEN_PADRAO = os.getenv("TELEGRAM_TOKEN", "").strip()
+
+
+def _chat_id_padrao() -> int:
+    try:
+        return int((os.getenv("MEU_ID_TELEGRAM", "0") or "0").strip())
+    except (TypeError, ValueError):
+        return 0
+
+
+MEU_ID_TELEGRAM_PADRAO = _chat_id_padrao()
 
 
 def _agora_str() -> str:

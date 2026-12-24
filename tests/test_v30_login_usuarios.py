@@ -578,7 +578,9 @@ def test_documentos_legais_e_modulo_de_termos():
     assert termos.AVISO_LOCAL in termos.TERMOS_TEXTO
     assert termos.AVISO_LOCAL in termos.PRIVACIDADE_TEXTO
     assert termos.documento("privacidade")["titulo"] == "Política de Privacidade"
-    termos_md = (ROOT / "docs" / "TERMOS_DE_USO.md").read_text(encoding="utf-8")
-    priv_md = (ROOT / "docs" / "POLITICA_DE_PRIVACIDADE.md").read_text(encoding="utf-8")
+    termos_md = termos.TERMOS_TEXTO
+    priv_md = termos.PRIVACIDADE_TEXTO
     assert "servidor universal" in termos_md and "local" in termos_md
     assert "servidor universal" in priv_md and "OCR" in priv_md
+    assert not (ROOT / "docs" / "TERMOS_DE_USO.md").exists()
+    assert not (ROOT / "docs" / "POLITICA_DE_PRIVACIDADE.md").exists()

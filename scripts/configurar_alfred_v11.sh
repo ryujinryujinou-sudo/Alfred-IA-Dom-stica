@@ -16,12 +16,12 @@ if [[ ! -x "$PY" ]]; then
 fi
 
 # Backend compatível com Python 3.12; não usa tflite-runtime.
-"$PY" "${ROOT}/v11_overlay/scripts/instalar_wakeword_python312.py" --root "$ROOT" || {
+"$PY" "${ROOT}/scripts/instalar_wakeword_python312.py" --root "$ROOT" || {
   err "Não foi possível instalar o suporte ao wake-word no Python moderno."
   exit 1
 }
 
-"$PY" "${ROOT}/v11_overlay/scripts/baixar_wakeword_alfred.py" --root "$ROOT" --quiet || {
+"$PY" "${ROOT}/scripts/baixar_wakeword_alfred.py" --root "$ROOT" --quiet || {
   err "Não consegui baixar o modelo wake-word. Verifique sua conexão e tente novamente."
   exit 1
 }

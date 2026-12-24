@@ -1,4 +1,0 @@
-# Opcional: leitura Gmail via OAuth 2.0 em desktop
-Google-api-python-client>=2.170
-Google-auth-httplib2>=0.2
-Google-auth-oauthlib>=1.2

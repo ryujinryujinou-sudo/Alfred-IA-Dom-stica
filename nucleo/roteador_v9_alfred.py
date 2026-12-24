@@ -1,4 +1,4 @@
-"""Rotas determinísticas do ALFRED v12.8 (compatibilidade v9): memória, pesquisa profunda, monitores, agenda,
+"""Rotas determinísticas do ALFRED v13.0 (compatibilidade v9): memória, pesquisa profunda, monitores, agenda,
 e-mail, documentos, perfil e diagnóstico. Sempre retorna ``handled``."""
 from __future__ import annotations
 
@@ -123,6 +123,180 @@ def _agenda(texto: str) -> dict[str, Any] | None:
     return None
 
 
+def _periodo_calendario(norm: str) -> str:
+    if "amanha" in norm:
+        return "amanha"
+    if "semana" in norm:
+        return "semana"
+    if re.search(r"\bmes\b", norm):
+        return "mes"
+    if "proximos" in norm or "30 dias" in norm:
+        return "proximos"
+    return "hoje"
+
+
+def _calendario(texto: str) -> dict[str, Any] | None:
+    t = _sem_wake(texto)
+    norm = _norm(t)
+    if re.search(r"\bsincronizar?\s+(?:o\s+)?calendario\b|\batualizar?\s+(?:o\s+)?calendario\b", norm):
+        from v9_tools import sincronizar_calendario_alfred
+        res = sincronizar_calendario_alfred()
+        return _resp(not res.startswith("ERRO"), res, "calendario_sincronizar")
+    m_exp = re.match(r"^(?:exportar|exporte)\s+(?:o\s+)?calendario(?:\s+(?:para|em)\s+(.+))?$", t, flags=re.I)
+    if m_exp:
+        from v9_tools import exportar_calendario_ics_alfred
+        caminho = (m_exp.group(1) or "").strip(" \"'")
+        res = exportar_calendario_ics_alfred(caminho)
+        return _resp(not res.startswith("ERRO"), res, "calendario_exportar")
+    m_add = re.match(
+        r"^(?:adicionar|adicione|criar|crie|marcar|marque|novo|nova|agendar|agende)\s+(?:um\s+)?evento"
+        r"(?:\s+no\s+calend[aá]rio)?\s*[:\-]?\s*(.+)$",
+        t,
+        flags=re.I,
+    )
+    if m_add:
+        from datetime import datetime, timedelta
+        from v9_tools import adicionar_evento_calendario_alfred
+        resto = m_add.group(1).strip(" .,")
+        norm_resto = _norm(resto)
+        agora = datetime.now()
+        m_data = re.search(r"\b(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?\b", resto)
+        m_hora = re.search(r"\b(?:as|a partir das|para as|pelas)\s+(\d{1,2})(?:[:h](\d{2}))?\b", norm_resto)
+        hora = int(m_hora.group(1)) if m_hora and 0 <= int(m_hora.group(1)) <= 23 else None
+        minuto = int(m_hora.group(2) or 0) if m_hora and 0 <= int(m_hora.group(2) or 0) <= 59 else 0
+        data_base = None
+        if m_data:
+            dia, mes = int(m_data.group(1)), int(m_data.group(2))
+            ano_txt = m_data.group(3)
+            ano = int(ano_txt) if ano_txt else agora.year
+            if ano < 100:
+                ano += 2000
+            try:
+                data_base = datetime(ano, mes, dia)
+            except ValueError:
+                data_base = None
+        elif "amanha" in norm_resto:
+            data_base = (agora + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+        elif "hoje" in norm_resto:
+            data_base = agora.replace(hour=0, minute=0, second=0, microsecond=0)
+        if data_base is None:
+            quando = (agora + timedelta(hours=1)).replace(second=0, microsecond=0)
+            if hora is not None:
+                data_base = agora.replace(hour=0, minute=0, second=0, microsecond=0)
+                quando = data_base.replace(hour=hora, minute=minuto)
+                if quando <= agora:
+                    quando += timedelta(days=1)
+        else:
+            quando = data_base.replace(
+                hour=hora if hora is not None else 9,
+                minute=minuto if hora is not None else 0,
+                second=0,
+                microsecond=0,
+            )
+        titulo = resto
+        titulo = re.sub(r"\b(?:hoje|amanha)\b", " ", titulo, flags=re.I)
+        titulo = re.sub(r"\b(?:as|a partir das|para as|pelas)\s+\d{1,2}(?:[:h]\d{2})?\b", " ", titulo, flags=re.I)
+        titulo = re.sub(r"\b\d{1,2}/\d{1,2}(?:/\d{2,4})?\b", " ", titulo)
+        titulo = re.sub(r"\s+", " ", titulo).strip(" .,:;-")
+        if not titulo:
+            return None
+        res = adicionar_evento_calendario_alfred(titulo, quando.strftime("%d/%m/%Y %H:%M"))
+        return _resp(not res.startswith("ERRO"), res, "calendario_adicionar", titulo=titulo)
+    consulta = bool(re.search(r"\bcalendario\b", norm)) or bool(
+        re.search(r"\b(?:eventos?|compromissos?)\b", norm)
+    ) or bool(
+        re.search(r"\bagenda\s+(?:de\s+)?(?:amanha|semana|mes|proximos)\b", norm)
+    ) or bool(re.search(r"\bo que tenho\s+(?:amanha|na semana|no mes|nos proximos)\b", norm))
+    if consulta:
+        periodo = _periodo_calendario(norm)
+        from v9_tools import consultar_calendario_alfred
+        res = consultar_calendario_alfred(periodo)
+        return _resp(not res.startswith("ERRO"), res, "calendario_consultar", periodo=periodo)
+    return None
+
+
+def _rotina(texto: str) -> dict[str, Any] | None:
+    t = _sem_wake(texto)
+    norm = _norm(t)
+    if re.search(r"\b(?:limpar|apagar|apague|limpe|zerar|zere)\s+(?:a\s+|meus\s+)?(?:registros\s+de\s+)?rotina\b", norm):
+        from v9_tools import limpar_rotina_alfred
+        res = limpar_rotina_alfred()
+        return _resp(not res.startswith("ERRO"), res, "rotina_limpar")
+    if re.search(
+        r"\b(?:minha rotina|analis(?:ar|e|a)\s+(?:a\s+)?(?:minha\s+)?rotina|rotina de uso|meu uso|"
+        r"o que eu costumo|(?:apps?|aplicativos?)\s+que\s+(?:eu\s+)?(?:mais\s+)?uso|"
+        r"(?:sites?|sites?\s+web)\s+que\s+(?:eu\s+)?(?:mais\s+)?visito|"
+        r"quais\s+(?:apps|aplicativos|sites)\b.*\bmais)\b",
+        norm,
+    ):
+        m_dias = re.search(r"\b(\d{1,3})\s+dias?\b", norm)
+        dias = max(1, min(365, int(m_dias.group(1)))) if m_dias else 7
+        from v9_tools import analisar_rotina_alfred
+        res = analisar_rotina_alfred(dias)
+        return _resp(not res.startswith("ERRO"), res, "rotina_analisar", dias=dias)
+    return None
+
+
+def _anexos(texto: str) -> dict[str, Any] | None:
+    t = _sem_wake(texto)
+    m = re.match(
+        r"^(?:analisar|analise|descrever|descreva|inspecionar|inspecione|interpretar|interprete|"
+        r"resumir|resuma|ler|leia|ver|veja)\s+(?:o\s+|a\s+|os\s+|as\s+|meu\s+|minha\s+)?"
+        r"(?:anexos?|arquivos?|pastas?|diret[oó]rios?|v[ií]deos?|imagens?|documentos?)\s*[:\-]?\s*(.+)$",
+        t,
+        flags=re.I,
+    )
+    if not m:
+        return None
+    import os
+    resto = m.group(1).strip()
+    brutos = re.findall(r'"([^"]+)"|\'([^\']+)\'|([^\s,;]+)', resto)
+    caminhos = []
+    for a, b, c in brutos:
+        valor = (a or b or c or "").strip(" .,;")
+        if not valor:
+            continue
+        expandido = os.path.expanduser(valor)
+        if os.path.exists(expandido) or "/" in valor or "\\" in valor or "." in valor:
+            caminhos.append(valor)
+    if not caminhos:
+        return None
+    pergunta = t
+    from anexos_alfred import processar_anexos
+    res = processar_anexos(caminhos, pergunta=pergunta, analisar_midias=True)
+    if not res.get("ok") and not res.get("itens"):
+        return _resp(False, "ERRO ao processar anexos: " + "; ".join(res.get("erros") or []), "anexos_analisar")
+    from anexos_alfred import formatar_resultado_anexos
+    resposta = f"{res.get('resumo', '')}\n{formatar_resultado_anexos(res)}".strip()
+    return _resp(True, resposta, "anexos_analisar", caminhos=caminhos, contexto_anexos=res.get("contexto", ""))
+
+
+def _links(texto: str) -> dict[str, Any] | None:
+    t = _sem_wake(texto)
+    m_ler = re.match(
+        r"^(?:ler|leia|resumir|resuma|analisar|analise)\s+(?:o\s+)?(?:conte[uú]do\s+d[oa]\s+)?"
+        r"(?:link|site|p[aá]gina|url)\s*[:\-]?\s*(\S+)\s*$",
+        t,
+        flags=re.I,
+    )
+    if m_ler:
+        url = m_ler.group(1).strip(" \"'.,);]")
+        from v9_tools import ler_link_alfred
+        res = ler_link_alfred(url)
+        return _resp(not res.startswith(("ERRO", "Erro")), res, "link_ler", url=url)
+    m_abrir = re.match(
+        r"^(?:abrir|abra|acessar|acesse|visitar|visite)\s+(?:o\s+)?(?:link|site|p[aá]gina|url)\s*[:\-]?\s*(\S+)\s*$",
+        t,
+        flags=re.I,
+    )
+    if m_abrir:
+        url = m_abrir.group(1).strip(" \"'.,);]")
+        from v9_tools import acessar_link_alfred
+        res = acessar_link_alfred(url)
+        return _resp(not res.startswith(("ERRO", "Erro")), res, "link_acessar", url=url)
+    return None
+
+
 def _email(texto: str) -> dict[str, Any] | None:
     t = _sem_wake(texto)
     norm = _norm(t)
@@ -178,7 +352,7 @@ def processar_comando_v9(texto: str, origem: str = "desktop") -> dict[str, Any]:
     """Tenta rotas determinísticas locais. Retorna handled=False se não reconhecer."""
     if not str(texto or "").strip():
         return {"handled": False}
-    for funcao in (_agenda, _memoria, _monitores, _pesquisa_profunda, _email, _perfil, _diagnostico):
+    for funcao in (_calendario, _rotina, _anexos, _links, _agenda, _memoria, _monitores, _pesquisa_profunda, _email, _perfil, _diagnostico):
         try:
             resultado = funcao(texto)
         except Exception as exc:

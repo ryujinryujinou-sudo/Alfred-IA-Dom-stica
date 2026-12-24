@@ -6,10 +6,12 @@ psutil>=6
 uvicorn>=0.34
 pytest>=8
 python-multipart>=0.0.20
+
 # Web / pesquisa / extração
 ddgs==9.16.1
 trafilatura==2.4.0
 pytesseract==0.3.13
+
 # Voz local de baixa latência
 numpy>=2.1
 sounddevice==0.5.6
@@ -18,3 +20,12 @@ webrtcvad-wheels==2.0.14.post1
 av==18.1.1
 faster-whisper==1.2.1
 piper-tts==1.9.2
+
+# Wake-word local (openWakeWord + ONNX Runtime + LiteRT)
+openwakeword @ https://github.com/dscripka/openWakeWord/archive/refs/heads/main.zip
+onnxruntime>=1.10.0,<2
+ai-edge-litert>=2.0.2,<3; platform_system != "Darwin" or platform_machine == "arm64"
+tqdm>=4.0,<5
+scipy>=1.3,<2
+scikit-learn>=1,<2
+requests>=2,<3

@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from datetime import datetime
 from pathlib import Path
 
@@ -102,6 +103,85 @@ def _status_volume(tool: str) -> str:
     return ""
 
 
+def _status_volume_macos() -> str:
+    ok, saida = _executar(["osascript", "-e", "output volume of (get volume settings)"])
+    if not ok or not saida.strip():
+        return ""
+    m = re.search(r"(\d+)", saida)
+    if not m:
+        return ""
+    status = f"Volume: {m.group(1)}%"
+    ok_mute, mute = _executar(["osascript", "-e", "output muted of (get volume settings)"])
+    if ok_mute and mute.strip().lower() == "true":
+        status += " (mudo)"
+    return status
+
+
+def _controlar_volume_macos(acao_eff: str, valor_int: int, passo: int) -> str:
+    if acao_eff == "estado":
+        return _status_volume_macos() or "ERRO: não foi possível consultar o volume do sistema."
+    if acao_eff == "aumentar":
+        script = f"set volume output volume ((output volume of (get volume settings)) + {passo})"
+    elif acao_eff == "diminuir":
+        script = f"set volume output volume ((output volume of (get volume settings)) - {passo})"
+    elif acao_eff == "definir":
+        script = f"set volume output volume {valor_int}"
+    else:
+        script = "set volume output muted not (output muted of (get volume settings))"
+    ok, saida = _executar(["osascript", "-e", script])
+    if not ok:
+        return f"ERRO ao controlar volume via osascript: {saida[:180]}"
+    rotulo = {
+        "aumentar": f"Volume aumentado em {passo}%",
+        "diminuir": f"Volume diminuído em {passo}%",
+        "definir": f"Volume definido em {valor_int}%",
+        "mudo": "Mudo alternado",
+    }[acao_eff]
+    return f"{rotulo} (macOS). {_status_volume_macos()}".strip()
+
+
+def _controlar_volume_windows(acao_eff: str, valor_int: int, passo: int) -> str:
+    nircmd = shutil.which("nircmd") or shutil.which("nircmd.exe")
+    if nircmd:
+        if acao_eff == "estado":
+            return "Volume: controle do Windows via nircmd (estado exato indisponível)."
+        if acao_eff == "aumentar":
+            args = [nircmd, "changesysvolume", str(int(65535 * passo / 100))]
+        elif acao_eff == "diminuir":
+            args = [nircmd, "changesysvolume", str(-int(65535 * passo / 100))]
+        elif acao_eff == "definir":
+            args = [nircmd, "setsysvolume", str(int(65535 * valor_int / 100))]
+        else:
+            args = [nircmd, "mutesysvolume", "2"]
+        ok, saida = _executar(args)
+        if not ok:
+            return f"ERRO ao controlar volume via nircmd: {saida[:180]}"
+        rotulo = {
+            "aumentar": f"Volume aumentado em {passo}%",
+            "diminuir": f"Volume diminuído em {passo}%",
+            "definir": f"Volume definido em {valor_int}%",
+            "mudo": "Mudo alternado",
+        }[acao_eff]
+        return f"{rotulo} (Windows/nircmd)."
+    if acao_eff == "estado":
+        return "Volume: controle do Windows (estado exato indisponível sem nircmd)."
+    if acao_eff == "definir":
+        return "ERRO: no Windows, volume absoluto exige nircmd; use aumentar, diminuir ou mudo."
+    tecla = {"aumentar": 175, "diminuir": 174, "mudo": 173}[acao_eff]
+    repeticoes = passo if acao_eff in ("aumentar", "diminuir") else 1
+    script = f"$w=New-Object -ComObject WScript.Shell; 1..{repeticoes}|%{{$w.SendKeys([char]{tecla})}}"
+    powershell = shutil.which("powershell") or shutil.which("powershell.exe") or "powershell"
+    ok, saida = _executar([powershell, "-NoProfile", "-Command", script])
+    if not ok:
+        return f"ERRO ao controlar volume no Windows: {saida[:180]}"
+    rotulo = {
+        "aumentar": f"Volume aumentado em {passo}%",
+        "diminuir": f"Volume diminuído em {passo}%",
+        "mudo": "Mudo alternado",
+    }[acao_eff]
+    return f"{rotulo} (Windows)."
+
+
 def controlar_volume(acao: str = "estado", valor: int = 0) -> str:
     """Controla o volume do sistema: estado, aumentar, diminuir, definir ou mudo."""
     acao_norm = (acao or "estado").strip().lower()
@@ -130,6 +210,10 @@ def controlar_volume(acao: str = "estado", valor: int = 0) -> str:
             tool = candidato
             break
     if not tool:
+        if sys.platform == "darwin" and shutil.which("osascript"):
+            return _controlar_volume_macos(acao_eff, valor_int, passo)
+        if os.name == "nt" or sys.platform == "win32":
+            return _controlar_volume_windows(acao_eff, valor_int, passo)
         return "ERRO: nenhum utilitário de áudio disponível (wpctl, pactl ou amixer)."
 
     if acao_eff == "estado":
@@ -198,6 +282,7 @@ def capturar_tela(nome_arquivo: str = "") -> str:
         ("scrot", lambda p: ["scrot", str(p)]),
         ("import", lambda p: ["import", "-window", "root", str(p)]),
         ("grim", lambda p: ["grim", str(p)]),
+        ("screencapture", lambda p: ["screencapture", "-x", str(p)]),
     ]
     for binario, montar in ferramentas:
         if not shutil.which(binario):
@@ -208,7 +293,16 @@ def capturar_tela(nome_arquivo: str = "") -> str:
         if ok:
             continue
         return f"ERRO ao capturar tela com {binario}: {saida[:180]}"
-    return "ERRO: nenhuma ferramenta de captura disponível (gnome-screenshot, scrot, import ou grim)."
+    if os.name == "nt" or sys.platform in ("darwin", "win32"):
+        try:
+            from PIL import ImageGrab
+            img = ImageGrab.grab()
+            img.save(destino, "PNG")
+            if destino.exists() and destino.stat().st_size > 0:
+                return f"Captura de tela salva em: {destino}"
+        except Exception as exc:
+            return f"ERRO ao capturar tela via Pillow: {exc}"
+    return "ERRO: nenhuma ferramenta de captura disponível (gnome-screenshot, scrot, import, grim ou screencapture)."
 
 
 def _anotar_imagem(origem: str | Path, texto: str, destino: str | Path | None = None) -> str:
@@ -270,14 +364,24 @@ def _executar_texto(args: list[str], texto: str = "", timeout: int = 4) -> tuple
 
 
 def ler_area_transferencia() -> str:
-    """Lê a área de transferência via utilitários X11/Wayland disponíveis."""
+    """Lê a área de transferência (X11/Wayland, macOS ou Windows)."""
     for binario, args in (("wl-paste", ["wl-paste", "--no-newline"]), ("xclip", ["xclip", "-selection", "clipboard", "-o"]), ("xsel", ["xsel", "--clipboard", "--output"])):
         if not shutil.which(binario):
             continue
         ok, saida = _executar_texto(args)
         if ok:
             return saida[:20000]
-    return "ERRO: nenhum utilitário de área de transferência disponível (wl-paste, xclip ou xsel)."
+    if sys.platform == "darwin" and shutil.which("pbpaste"):
+        ok, saida = _executar_texto(["pbpaste"])
+        if ok:
+            return saida[:20000]
+    if os.name == "nt" or sys.platform == "win32":
+        powershell = shutil.which("powershell") or shutil.which("powershell.exe")
+        if powershell:
+            ok, saida = _executar_texto([powershell, "-NoProfile", "-Command", "Get-Clipboard -Raw"])
+            if ok:
+                return saida[:20000]
+    return "ERRO: nenhum utilitário de área de transferência disponível (wl-paste, xclip, xsel, pbpaste ou Get-Clipboard)."
 
 
 def definir_area_transferencia(texto: str) -> str:
@@ -290,4 +394,19 @@ def definir_area_transferencia(texto: str) -> str:
         if ok:
             return f"Texto copiado para a área de transferência ({binario})."
         return f"ERRO ao copiar para área de transferência: {erro}"
-    return "ERRO: nenhum utilitário de área de transferência disponível (wl-copy, xclip ou xsel)."
+    if sys.platform == "darwin" and shutil.which("pbcopy"):
+        ok, erro = _executar_texto(["pbcopy"], conteudo)
+        if ok:
+            return "Texto copiado para a área de transferência (pbcopy)."
+        return f"ERRO ao copiar para área de transferência: {erro}"
+    if os.name == "nt" or sys.platform == "win32":
+        powershell = shutil.which("powershell") or shutil.which("powershell.exe")
+        if powershell:
+            ok, erro = _executar_texto(
+                [powershell, "-NoProfile", "-Command", "$input | Set-Clipboard"],
+                conteudo,
+            )
+            if ok:
+                return "Texto copiado para a área de transferência (Set-Clipboard)."
+            return f"ERRO ao copiar para área de transferência: {erro}"
+    return "ERRO: nenhum utilitário de área de transferência disponível (wl-copy, xclip, xsel, pbcopy ou Set-Clipboard)."

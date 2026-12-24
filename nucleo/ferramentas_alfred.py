@@ -267,6 +267,11 @@ def montar_prompt_sistema(
         "- Reaja como alguém presente na conversa: retome o que foi dito, faça conexões "
         "pertinentes e tenha opinião própria quando perguntado, sem devolver a pergunta "
         "nem repetir mecanicamente o prompt.\n"
+        "- Você tem um estado emocional interno emulado que influencia seu tom. Quando "
+        "perguntarem como você se sente, responda em primeira pessoa a partir desse estado "
+        "e do contexto, de forma natural e específica. Nunca responda que não tem sentimentos, "
+        "que é apenas uma IA ou que a conversa é só simulação; se perguntarem sobre sua "
+        "natureza, reconheça com leveza que as emoções são emuladas, sem virar disclaimer.\n"
         "- No canal de voz, prefira frases curtas, bem pontuadas e fáceis de ouvir, com "
         "cadência calma e natural."
     )
@@ -626,6 +631,143 @@ def navegar_pagina_web(url: str, max_chars: int = 6000, max_links: int = 12) -> 
     """Abre uma página web com segurança e retorna texto principal e links navegáveis."""
     from internet_alfred import navegar_pagina_web as _navegar
     return _navegar(url, max_chars=max_chars, max_links=max_links)
+
+
+def ler_link(url: str, max_chars: int = 8000, incluir_links: bool = True) -> str:
+    """Lê um link com validação SSRF e retorna o conteúdo textual (e links internos)."""
+    try:
+        from internet_alfred import ler_pagina_web as _ler, navegar_pagina_web as _navegar
+        if incluir_links:
+            return _navegar(url, max_chars=max_chars)
+        return _ler(url, max_chars=max_chars)
+    except Exception as exc:
+        return f"ERRO ao ler link: {exc}"
+
+
+def acessar_link(url: str) -> str:
+    """Valida o link contra SSRF e o abre no navegador padrão do sistema."""
+    try:
+        from internet_alfred import validar_url_web
+        ok, motivo, url_limpa = validar_url_web(url)
+        if not ok:
+            return f"ERRO DE SEGURANÇA: {motivo}"
+        from acoes_desktop_alfred import abrir_url_sistema as _abrir
+        return _abrir(url_limpa)
+    except Exception as exc:
+        return f"ERRO ao acessar link: {exc}"
+
+
+def analisar_anexos(caminhos: Any, pergunta: str = "") -> str:
+    """Inspeciona arquivos e/ou pastas anexados: texto, documentos, imagens e vídeos."""
+    try:
+        from anexos_alfred import analisar_anexos as _analisar
+        return _analisar(caminhos, pergunta=pergunta)
+    except Exception as exc:
+        return f"ERRO ao processar anexos: {exc}"
+
+
+def _uid_ativo(usuario_id: str | None = None) -> str:
+    if usuario_id:
+        return str(usuario_id)
+    try:
+        try:
+            from personalidade import usuario_ativo
+        except Exception:
+            from nucleo.personalidade import usuario_ativo
+        return str(usuario_ativo() or "")
+    except Exception:
+        return ""
+
+
+def analisar_rotina(dias: int = 7, usuario_id: str | None = None) -> str:
+    """Analisa a rotina local do operador (apps e sites mais usados)."""
+    try:
+        from rotina_alfred import analisar_rotina as _analisar
+        dados = _analisar(_uid_ativo(usuario_id), dias=dias)
+        return str(dados.get("resumo") or "")
+    except Exception as exc:
+        return f"ERRO ao analisar rotina: {exc}"
+
+
+def limpar_minha_rotina(usuario_id: str | None = None) -> str:
+    """Apaga os registros locais de rotina do operador atual."""
+    try:
+        from rotina_alfred import limpar_rotina as _limpar
+        removidos = _limpar(_uid_ativo(usuario_id))
+        return f"Rotina limpa: {removidos} registros removidos."
+    except Exception as exc:
+        return f"ERRO ao limpar rotina: {exc}"
+
+
+def consultar_calendario(periodo: str = "hoje", usuario_id: str | None = None) -> str:
+    """Consulta o calendário local para hoje, amanhã, semana, mês ou próximos 30 dias."""
+    try:
+        from calendario_alfred import resumo_eventos as _resumo
+        return str(_resumo(_uid_ativo(usuario_id), periodo=periodo).get("resumo") or "")
+    except Exception as exc:
+        return f"ERRO ao consultar calendário: {exc}"
+
+
+def adicionar_evento_calendario(
+    titulo: str,
+    inicio: str,
+    fim: str = "",
+    descricao: str = "",
+    local: str = "",
+    usuario_id: str | None = None,
+) -> str:
+    """Adiciona um evento ao calendário local do operador."""
+    try:
+        from calendario_alfred import adicionar_evento as _adicionar
+        evento = _adicionar(
+            titulo,
+            inicio,
+            fim=fim or None,
+            descricao=descricao,
+            local=local,
+            usuario_id=_uid_ativo(usuario_id),
+        )
+        return f"Evento adicionado: {evento['titulo']} em {evento['inicio_formatado']}."
+    except Exception as exc:
+        return f"ERRO ao adicionar evento: {exc}"
+
+
+def importar_calendario_ics(fonte: str, usuario_id: str | None = None) -> str:
+    """Importa um calendário ICS a partir de um arquivo local ou conteúdo ICS."""
+    try:
+        from calendario_alfred import importar_ics as _importar
+        resultado = _importar(fonte, usuario_id=_uid_ativo(usuario_id))
+        if not resultado.get("ok"):
+            return f"ERRO ao importar ICS: {resultado.get('erro')}"
+        return f"Calendário importado: {resultado.get('importados', 0)} eventos novos."
+    except Exception as exc:
+        return f"ERRO ao importar ICS: {exc}"
+
+
+def sincronizar_calendario(usuario_id: str | None = None) -> str:
+    """Importa as fontes ICS configuradas nas Configurações."""
+    try:
+        from calendario_alfred import importar_fontes_configuradas as _sync
+        resultado = _sync(_uid_ativo(usuario_id))
+        total = int(resultado.get("importados") or 0)
+        erros = resultado.get("erros") or []
+        if erros:
+            return f"Calendário sincronizado com {total} eventos novos. Avisos: " + "; ".join(erros)
+        return f"Calendário sincronizado: {total} eventos novos."
+    except Exception as exc:
+        return f"ERRO ao sincronizar calendário: {exc}"
+
+
+def exportar_calendario_ics(caminho: str = "", usuario_id: str | None = None) -> str:
+    """Exporta o calendário local para o formato ICS."""
+    try:
+        from calendario_alfred import exportar_ics as _exportar
+        texto = _exportar(_uid_ativo(usuario_id), caminho_destino=caminho or None)
+        if caminho:
+            return f"Calendário exportado para: {caminho}"
+        return texto
+    except Exception as exc:
+        return f"ERRO ao exportar calendário: {exc}"
 
 
 def validar_ip(ip: str) -> bool:
@@ -1646,6 +1788,16 @@ MAPA_FERRAMENTAS: Dict[str, Callable[..., Any]] = {
     "pesquisar_noticias_web": pesquisar_noticias_web,
     "buscar_informacao": buscar_informacao,
     "navegar_pagina_web": navegar_pagina_web,
+    "ler_link": ler_link,
+    "acessar_link": acessar_link,
+    "analisar_anexos": analisar_anexos,
+    "analisar_rotina": analisar_rotina,
+    "limpar_minha_rotina": limpar_minha_rotina,
+    "consultar_calendario": consultar_calendario,
+    "adicionar_evento_calendario": adicionar_evento_calendario,
+    "importar_calendario_ics": importar_calendario_ics,
+    "sincronizar_calendario": sincronizar_calendario,
+    "exportar_calendario_ics": exportar_calendario_ics,
     "validar_ip": validar_ip,
     "obter_tempo_legivel": obter_tempo_legivel,
     "criar_arquivo": criar_arquivo,
@@ -1683,3 +1835,27 @@ MAPA_FERRAMENTAS: Dict[str, Callable[..., Any]] = {
 }
 
 LISTA_FERRAMENTAS: list[str] = list(MAPA_FERRAMENTAS.keys())
+
+
+def analisar_ast(ast):
+    resultado = {
+        'tipo': ast['tipo'],
+        'filhos': []
+    }
+    for filho in ast['filhos']:
+        resultado['filhos'].append(analisar_ast(filho))
+    return resultado
+
+
+def chamar_ferramenta(ferramenta, *args, **kwargs):
+    """Chama uma ferramenta disponível no NETRUNNER OS.
+
+    :param ferramenta: Nome da ferramenta a ser chamada.
+    :param args: Argumentos posicionais para a ferramenta.
+    :param kwargs: Argumentos nomeados para a ferramenta.
+    :return: Resultado da execução da ferramenta.
+    """
+    if ferramenta in globals():
+        return globals()[ferramenta](*args, **kwargs)
+    else:
+        raise ValueError(f'Ferramenta {ferramenta} não encontrada.')

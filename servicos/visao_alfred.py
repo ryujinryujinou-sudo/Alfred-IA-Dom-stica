@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 import tempfile
 from typing import Any
+import socket
 
 try:
     import cv2  # type: ignore
@@ -155,17 +156,31 @@ def analisar_imagem(
             os.remove(img_proc)
 
 
+def _qtd_quadros_config(num_quadros: int | None) -> int:
+    if num_quadros is not None:
+        try:
+            return max(2, min(6, int(num_quadros)))
+        except (TypeError, ValueError):
+            return 4
+    try:
+        try:
+            from configuracoes_alfred import obter_valor
+        except Exception:
+            from nucleo.configuracoes_alfred import obter_valor
+        return max(2, min(6, int(obter_valor("video_quadros", 4) or 4)))
+    except Exception:
+        return 4
+
+
 def analisar_video(
     caminho_video: str,
     pergunta: str = "Descreva o que está acontecendo nesta cena e elementos importantes.",
-    num_quadros: int = 4,
+    num_quadros: int | None = None,
 ) -> str:
-    """Extrai quadros-chave e analisa o vídeo quando OpenCV e visão estão disponíveis."""
+    """Extrai quadros-chave (OpenCV, PyAV ou ffmpeg) e analisa com o modelo visual."""
     caminho = os.path.abspath(os.path.expanduser(caminho_video))
     if not os.path.exists(caminho):
         return f"Erro: vídeo não encontrado em '{caminho}'."
-    if cv2 is None:
-        return "Erro ao analisar vídeo: OpenCV (cv2) não está instalado."
     if ollama is None:
         return "Erro ao analisar vídeo: a biblioteca 'ollama' não está instalada."
     modelo = modelo_visao_disponivel()
@@ -175,51 +190,55 @@ def analisar_video(
             f"(instale com 'ollama pull {MODELO_VISAO}')."
         )
 
-    temp_img = None
-    cap = cv2.VideoCapture(caminho)
     try:
-        total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-        fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
-        duracao = total_frames / fps if total_frames > 0 else 0
+        from video_alfred import extrair_quadros_video, limpar_quadros
+    except Exception:
+        from servicos.video_alfred import extrair_quadros_video, limpar_quadros  # type: ignore
 
-        if total_frames <= 0:
-            return "Não foi possível ler os quadros deste vídeo."
-
-        qtd = max(2, min(6, num_quadros))
-        pontos = [int(total_frames * (i / (qtd + 1))) for i in range(1, qtd + 1)]
-
-        fd, temp_img = tempfile.mkstemp(suffix=".jpg", prefix="alfred_vframe_")
-        os.close(fd)
-
+    qtd = _qtd_quadros_config(num_quadros)
+    extraido = extrair_quadros_video(caminho, qtd)
+    if not extraido.get("ok"):
+        return f"Erro ao analisar vídeo: {extraido.get('erro') or 'não foi possível extrair quadros.'}"
+    try:
+        quadros = extraido.get("quadros") or []
+        duracao = float(extraido.get("duracao") or 0.0)
         descricoes = []
-        for idx, frame_num in enumerate(pontos, start=1):
-            cap.set(cv2.CAP_PROP_POS_FRAMES, frame_num)
-            sucesso, frame = cap.read()
-            if not sucesso:
-                continue
-
-            h, w = frame.shape[:2]
-            if max(h, w) > 768:
-                escala = 768.0 / max(h, w)
-                frame = cv2.resize(frame, (int(w * escala), int(h * escala)), interpolation=cv2.INTER_AREA)
-
-            cv2.imwrite(temp_img, frame, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
-            tempo_seg = round(frame_num / fps, 1)
-            resp = ollama.chat(
+        for pos, quadro in enumerate(quadros, start=1):
+            resposta = ollama.chat(
                 model=modelo,
-                messages=[{"role": "user", "content": pergunta, "images": [temp_img]}],
+                messages=[{"role": "user", "content": pergunta, "images": [quadro["caminho"]]}],
                 options={"num_ctx": int(os.environ.get("ALFRED_NUM_CTX", "4096")), "temperature": 0.2},
                 keep_alive="5m",
             )
-            descricoes.append(f"[{tempo_seg}s - Quadro {idx}/{len(pontos)}]: {_conteudo_resposta(resp)}")
-
+            descricoes.append(
+                f"[{quadro.get('tempo', 0)}s - Quadro {pos}/{len(quadros)}]: {_conteudo_resposta(resposta)}"
+            )
+        metodo = extraido.get("metodo", "?")
         return (
-            f"Análise de '{os.path.basename(caminho)}' (Duração ~{duracao:.1f}s):\n"
+            f"Análise de '{os.path.basename(caminho)}' (Duração ~{duracao:.1f}s, método={metodo}):\n"
             + "\n".join(descricoes)
         )
     except Exception as exc:
         return f"Erro ao analisar vídeo: {exc}"
     finally:
-        cap.release()
-        if temp_img and os.path.exists(temp_img):
-            os.remove(temp_img)
+        limpar_quadros(extraido)
+
+
+def verificar_portas_abertas(host, portas):
+    abertas = []
+    for porta in portas:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        sock.settimeout(1)
+        resultado = sock.connect_ex((host, porta))
+        if resultado == 0:
+            abertas.append(porta)
+        sock.close()
+    return abertas
+
+
+def ler_arquivo(caminho_arquivo):
+    try:
+        with open(caminho_arquivo, 'r') as arquivo:
+            return arquivo.read()
+    except FileNotFoundError:
+        return None

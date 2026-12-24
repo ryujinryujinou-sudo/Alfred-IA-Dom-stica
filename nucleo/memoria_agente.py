@@ -1,4 +1,4 @@
-"""Camada de memória operacional do ALFRED v12.8 sobre a Memória 2.0."""
+"""Camada de memória operacional do ALFRED v13.0 sobre a Memória 2.0."""
 from __future__ import annotations
 
 import time

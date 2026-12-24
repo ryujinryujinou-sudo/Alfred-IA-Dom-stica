@@ -3,27 +3,38 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import sys
 import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-VENV = ROOT / ".venv" / "bin" / "python"
+VENV = ROOT / ".venv" / ("Scripts" if os.name == "nt" else "bin") / ("python.exe" if os.name == "nt" else "python")
 _TERMINAL_LAUNCH_GUARD: dict[str, Any] = {}
 _SERVER_LAUNCH_GUARD: dict[str, Any] = {}
 
 
+def _opcoes_popen_destacado() -> dict[str, Any]:
+    if os.name == "nt":
+        flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        return {"creationflags": flags} if flags else {}
+    return {"start_new_session": True}
+
+
 def start_service() -> None:
+    if not sys.platform.startswith("linux") or not shutil.which("systemctl"):
+        return
     subprocess.run(["systemctl", "--user", "start", "alfred-agent.service"], check=False)
 
 
 def _preparar_env_grafico(env: dict[str, str]) -> None:
     env.setdefault("ALFRED_BASE", str(ROOT))
-    env.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
-    env.setdefault("DISPLAY", ":0")
-    env.setdefault("XAUTHORITY", str(Path.home() / ".Xauthority"))
-    env.setdefault("DBUS_SESSION_BUS_ADDRESS", f"unix:path={env['XDG_RUNTIME_DIR']}/bus")
+    if sys.platform.startswith("linux"):
+        env.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+        env.setdefault("DISPLAY", ":0")
+        env.setdefault("XAUTHORITY", str(Path.home() / ".Xauthority"))
+        env.setdefault("DBUS_SESSION_BUS_ADDRESS", f"unix:path={env['XDG_RUNTIME_DIR']}/bus")
 
 
 def _ativar_janela_existente() -> bool:
@@ -158,7 +169,7 @@ def open_terminal() -> dict[str, Any]:
         env.pop(chave, None)
     env["ALFRED_TERMINAL_LAUNCH"] = "1"
     _preparar_env_grafico(env)
-    python = VENV if VENV.exists() else Path("python3")
+    python = VENV if VENV.exists() else Path(sys.executable)
     log_path = ROOT / "dados" / "runtime" / "logs" / "alfred_terminal.log"
     try:
         log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -170,7 +181,7 @@ def open_terminal() -> dict[str, Any]:
                 env=env,
                 stdout=log_handle,
                 stderr=subprocess.STDOUT,
-                start_new_session=True,
+                **_opcoes_popen_destacado(),
             )
             log_handle.write(f"[{datetime.now().isoformat(timespec='seconds')}] Terminal Neural pid={process.pid} iniciado\n")
         _TERMINAL_LAUNCH_GUARD.update(pid=process.pid, ts=time.monotonic())
@@ -213,7 +224,7 @@ def open_server_manager() -> dict[str, Any]:
     for chave in ("ALFRED_AUTO_VOICE_CALL", "ALFRED_VOICE_ONLY", "ALFRED_WAKEWORD_UI"):
         env.pop(chave, None)
     _preparar_env_grafico(env)
-    python = VENV if VENV.exists() else Path("python3")
+    python = VENV if VENV.exists() else Path(sys.executable)
     log_path = ROOT / "dados" / "runtime" / "logs" / "alfred_server_manager.log"
     try:
         log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -225,7 +236,7 @@ def open_server_manager() -> dict[str, Any]:
                 env=env,
                 stdout=log_handle,
                 stderr=subprocess.STDOUT,
-                start_new_session=True,
+                **_opcoes_popen_destacado(),
             )
             log_handle.write(f"[{datetime.now().isoformat(timespec='seconds')}] Server Manager pid={process.pid} iniciado\n")
         _SERVER_LAUNCH_GUARD.update(pid=process.pid, ts=time.monotonic())
@@ -256,7 +267,7 @@ def open_gui() -> int:
     start_service()
     env = dict(os.environ)
     env.setdefault("ALFRED_BASE", str(ROOT))
-    python = VENV if VENV.exists() else Path("python3")
+    python = VENV if VENV.exists() else Path(sys.executable)
     log_path = ROOT / "dados" / "runtime" / "logs" / "alfred_gui.log"
     try:
         log_path.parent.mkdir(parents=True, exist_ok=True)

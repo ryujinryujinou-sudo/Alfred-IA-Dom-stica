@@ -1,4 +1,4 @@
-"""Ferramentas de compatibilidade do NETRUNNER OS v12.8 (legado v6)."""
+"""Ferramentas de compatibilidade do NETRUNNER OS v13.0 (legado v6)."""
 from __future__ import annotations
 
 from typing import Any

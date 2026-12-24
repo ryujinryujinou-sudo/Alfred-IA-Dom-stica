@@ -1,4 +1,4 @@
-# NETRUNNER OS v12.8 :: capability-routing + pesquisa sintetizada
+# NETRUNNER OS v13.0 :: capability-routing + pesquisa sintetizada
 """Roteamento determinístico das capacidades rápidas do A.L.F.R.E.D.
 
 Esta camada fica antes do LLM/orquestrador para comandos que não precisam de

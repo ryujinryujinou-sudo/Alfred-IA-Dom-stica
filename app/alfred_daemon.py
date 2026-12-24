@@ -61,13 +61,39 @@ def _usuario_sessao_ativa_id() -> str:
         return ""
 
 
+def _opcoes_popen_destacado() -> dict[str, Any]:
+    if os.name == "nt":
+        flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        return {"creationflags": flags} if flags else {}
+    return {"start_new_session": True}
+
+
+def _python_venv_alfred(raiz: Path | None = None) -> Path:
+    root = Path(raiz or ROOT)
+    candidatos = (
+        root / ".venv" / "Scripts" / "python.exe",
+        root / ".venv" / "bin" / "python",
+    )
+    for candidato in candidatos:
+        if candidato.exists():
+            return candidato
+    return Path(sys.executable)
+
+
 def _notify(title: str, body: str) -> None:
+    if sys.platform.startswith("linux"):
+        try:
+            subprocess.Popen(
+                ["notify-send", "--app-name=ALFRED", title, body],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            return
+        except Exception:
+            pass
     try:
-        subprocess.Popen(
-            ["notify-send", "--app-name=ALFRED", title, body],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
+        from notificacao_alfred import enviar_notificacao_pc
+        enviar_notificacao_pc(title, body)
     except Exception:
         pass
 
@@ -185,9 +211,7 @@ class AlfredDaemon:
             env["ALFRED_VOICE_ONLY"] = "1"
             env["ALFRED_VOICE_GREETING"] = saudacao_usuario(usar_sessao_desktop=True)
             env.setdefault("ALFRED_WAKEWORD_UI", "1")
-            python_ui = ROOT / ".venv" / "bin" / "python"
-            if not python_ui.exists():
-                python_ui = Path(sys.executable)
+            python_ui = _python_venv_alfred()
             voice_ui = ROOT / "app" / "alfred_voice_ui.py"
             if not voice_ui.exists():
                 self._voice_ui_active = False
@@ -199,20 +223,22 @@ class AlfredDaemon:
                 log_dir = ROOT / "dados" / "runtime" / "logs"
                 log_dir.mkdir(parents=True, exist_ok=True)
                 log_path = log_dir / "voice_link_ui.log"
-                env.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
-                env.setdefault("DISPLAY", ":0")
-                env.setdefault("XAUTHORITY", str(Path.home() / ".Xauthority"))
-                env.setdefault("DBUS_SESSION_BUS_ADDRESS", f"unix:path={env['XDG_RUNTIME_DIR']}/bus")
+                if sys.platform.startswith("linux"):
+                    env.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+                    env.setdefault("DISPLAY", ":0")
+                    env.setdefault("XAUTHORITY", str(Path.home() / ".Xauthority"))
+                    env.setdefault("DBUS_SESSION_BUS_ADDRESS", f"unix:path={env['XDG_RUNTIME_DIR']}/bus")
                 env["ALFRED_VOICE_UI_LOG"] = str(log_path)
                 log_handle = open(log_path, "a", encoding="utf-8", buffering=1)
                 log_handle.write(f"\n[{datetime.now().isoformat(timespec='seconds')}] Voice Link spawn pid=?\n")
+                opcoes = _opcoes_popen_destacado()
                 process = subprocess.Popen(
                     [str(python_ui), str(voice_ui)],
                     cwd=str(ROOT),
                     env=env,
                     stdout=log_handle,
                     stderr=subprocess.STDOUT,
-                    start_new_session=True,
+                    **opcoes,
                 )
                 log_handle.write(f"[{datetime.now().isoformat(timespec='seconds')}] Voice Link pid={process.pid} iniciado\n")
                 log_handle.close()
@@ -620,7 +646,8 @@ class AlfredDaemon:
         return {
             "ok": True,
             "agente": "ALFRED",
-            "versao": "v12.8",
+            "versao": "v13.0",
+            "plataforma": sys.platform,
             "estado": self.state,
             "wake_estado": self.wake_state,
             "uptime_s": round(time.time() - self.started_at, 1),
@@ -649,7 +676,27 @@ class AlfredDaemon:
 
             resposta_perfil = resposta_pessoal_local(texto, uid_ativo)
             if resposta_perfil:
+                try:
+                    from memoria_conversa_alfred import registrar_turno
+                    registrar_turno(uid_ativo or None, texto, resposta_perfil, origem="daemon_perfil")
+                except Exception:
+                    pass
                 return resposta_perfil
+        except Exception:
+            pass
+        contexto_memoria = ""
+        try:
+            if uid_ativo:
+                from memoria_conversa_alfred import contexto_para_prompt
+                contexto_memoria = contexto_para_prompt(texto, uid_ativo)
+        except Exception:
+            contexto_memoria = ""
+        try:
+            if uid_ativo:
+                from rotina_alfred import contexto_rotina_para_prompt
+                contexto_rotina = contexto_rotina_para_prompt(uid_ativo)
+                if contexto_rotina:
+                    contexto_memoria = f"{contexto_memoria}\n\n{contexto_rotina}".strip()
         except Exception:
             pass
         try:
@@ -663,7 +710,10 @@ class AlfredDaemon:
             personalidade_txt = obter_prompt_personalidade(uid_ativo) if uid_ativo else obter_prompt_personalidade()
         except TypeError:
             personalidade_txt = obter_prompt_personalidade()
-        system_text = f"{system_text}\n\n{personalidade_txt}\n\nSeja conciso. Para conversa cotidiana, responda em poucas frases."
+        system_text = f"{system_text}\n\n{personalidade_txt}"
+        if contexto_memoria:
+            system_text += f"\n\n{contexto_memoria}"
+        system_text += "\n\nSeja conciso. Para conversa cotidiana, responda em poucas frases."
         kwargs = {
             "messages": [{"role": "system", "content": system_text}, {"role": "user", "content": texto}],
             "options": {
@@ -680,7 +730,13 @@ class AlfredDaemon:
             if fallback_model == model:
                 raise
             resp = chat_ollama_seguro(modelo=fallback_model, **kwargs)
-        return (resp.message.content if hasattr(resp, "message") else resp["message"]["content"]).strip()
+        resposta = (resp.message.content if hasattr(resp, "message") else resp["message"]["content"]).strip()
+        try:
+            from memoria_conversa_alfred import registrar_turno
+            registrar_turno(uid_ativo or None, texto, resposta, origem="daemon_fast")
+        except Exception:
+            pass
+        return resposta
 
     def _complex_chat(self, texto: str) -> str:
         from alfred import responder_alfred
@@ -1061,6 +1117,8 @@ class AlfredDaemon:
         threading.Thread(target=_aquecer, daemon=True, name="AlfredLLMPrewarm").start()
 
     def serve(self) -> None:
+        if not hasattr(socket, "AF_UNIX"):
+            raise RuntimeError("Socket local (AF_UNIX) não é suportado nesta plataforma.")
         self._start_background_managers()
         self._preaquecer_llm_background()
         path = socket_path()
@@ -1070,7 +1128,10 @@ class AlfredDaemon:
             pass
         self._server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self._server.bind(str(path))
-        os.chmod(path, 0o600)
+        try:
+            os.chmod(path, 0o600)
+        except Exception:
+            pass
         self._server.listen(5)
         self._server.settimeout(1.0)
         self._servindo = True

@@ -59,7 +59,7 @@ class DatabaseNeuralUI(ctk.CTkFrame):
 
         ctk.CTkLabel(
             header,
-            text="// DATABASE NEURAL SQLITE v12.8 :: ÍNDICE, CATEGORIAS & AUTO-ORGANIZAÇÃO",
+            text="// DATABASE NEURAL SQLITE v13.0 :: ÍNDICE, CATEGORIAS & AUTO-ORGANIZAÇÃO",
             font=fonte_display(10),
             text_color=CP_CYAN,
         ).pack(side="left", padx=10, pady=6)

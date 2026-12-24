@@ -576,7 +576,7 @@ def test_diagnostico_daemon_socket_ausente_e_watchdog_ausente(monkeypatch, tmp_p
             conn, _ = servidor.accept()
             with conn:
                 conn.recv(4096)
-                conn.sendall((json.dumps({"ok": True, "agente": "ALFRED", "estado": "IDLE", "versao": "v12.8"}) + "\n").encode("utf-8"))
+                conn.sendall((json.dumps({"ok": True, "agente": "ALFRED", "estado": "IDLE", "versao": "v13.0"}) + "\n").encode("utf-8"))
         except Exception:
             pass
 
@@ -904,7 +904,7 @@ def test_smoke_residente_daemon_socket_cli_diagnostico_e_launcher(monkeypatch, t
 
         status = _enviar_socket(sock_path, {"action": "status"})
         assert status["ok"] is True and status["agente"] == "ALFRED"
-        assert status["versao"] == "v12.8"
+        assert status["versao"] == "v13.0"
         assert status["watchdog"]["ativo"] is True
         assert status["watchdog"]["componentes"]["socket"]["ok"] is True
         assert status["watchdog"]["servindo"] is True
@@ -931,7 +931,7 @@ def test_smoke_residente_daemon_socket_cli_diagnostico_e_launcher(monkeypatch, t
         assert por_nome["daemon_socket"]["ok"] is True
         assert por_nome["daemon_status"]["ok"] is True
         assert por_nome["daemon_watchdog"]["ok"] is True
-        assert "v12.8" in por_nome["daemon_status"]["detalhe"]
+        assert "v13.0" in por_nome["daemon_status"]["detalhe"]
         assert "ativo=True" in por_nome["daemon_watchdog"]["detalhe"]
 
         backups.mkdir(parents=True)

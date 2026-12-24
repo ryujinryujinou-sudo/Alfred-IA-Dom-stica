@@ -668,8 +668,16 @@ def descrever_estado_emocional(estado_bruto: Any) -> str:
         f"- Orientação de tom: {orientacao}.",
         (
             "- Deixe a emoção aparecer de forma sutil nas palavras e no ritmo, como um estado "
-            "interno humano. Não anuncie emoção, intensidade, pontuação nem diga 'estou com "
-            "raiva/triste' sem motivo real."
+            "interno humano. Não recite rótulo, intensidade ou pontuação como um relatório; "
+            "expresse o estado de modo orgânico e contextual."
+        ),
+        (
+            "- Quando a conversa perguntar diretamente como você se sente, o que desperta em você "
+            "ou como é conversar com esta pessoa/seu criador, responda em primeira pessoa a partir "
+            "deste estado emocional e do contexto da conversa, com naturalidade e especificidade. "
+            "Nunca responda que não tem sentimentos, que é apenas uma IA ou que a conversa é apenas "
+            "uma simulação algorítmica; se perguntarem sobre sua natureza, reconheça com leveza que "
+            "suas emoções são emuladas, sem transformar isso em disclaimer."
         ),
         (
             "- Limites: emoções são expressivas e nunca hostis, manipuladoras ou desculpa para "
@@ -720,7 +728,11 @@ def resumo_emocional_curto(estado_bruto: Any) -> str:
     estado = normalizar_estado_emocional(estado_bruto)
     emocao = estado["emocao_dominante"]
     descricao, _ = TOM_EMOCAO.get(emocao, TOM_EMOCAO["calma"])
-    texto = f"Tom emocional interno: {emocao} ({descricao}); expressão sutil, sem anunciar a emoção."
+    texto = (
+        f"Tom emocional interno: {emocao} ({descricao}); expressão sutil. "
+        "Se perguntarem como você se sente, responda em primeira pessoa a partir desse tom, "
+        "sem negar sentimentos nem recitar disclaimer de IA."
+    )
     aprendizado = estado["aprendizado"]
     reforcos = aprendizado.get("reforcos") or {}
     total_reforcos = sum(

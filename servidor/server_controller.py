@@ -159,15 +159,22 @@ SERVER_SCRIPT = _resolve_server_script()
 
 
 def _pythonw_path() -> Path:
-    venv_pythonw = PASTA_BASE / "venv" / "Scripts" / "pythonw.exe"
-    if venv_pythonw.exists():
-        return venv_pythonw
-    exe_path = Path(sys.executable)
-    if exe_path.name.lower() == "python.exe":
-        cand = exe_path.with_name("pythonw.exe")
-        if cand.exists():
-            return cand
-    return exe_path
+    if os.name == "nt":
+        for base in (PASTA_BASE / ".venv", PASTA_BASE / "venv"):
+            venv_pythonw = base / "Scripts" / "pythonw.exe"
+            if venv_pythonw.exists():
+                return venv_pythonw
+        exe_path = Path(sys.executable)
+        if exe_path.name.lower() == "python.exe":
+            cand = exe_path.with_name("pythonw.exe")
+            if cand.exists():
+                return cand
+        return exe_path
+    for base in (PASTA_BASE / ".venv", PASTA_BASE / "venv"):
+        venv_python = base / "bin" / "python"
+        if venv_python.exists():
+            return venv_python
+    return Path(sys.executable)
 
 
 def _load_state() -> dict:
@@ -394,16 +401,19 @@ def start_server(host: str | None = None, port: int | None = None) -> dict:
     with open(LOG_FILE, "a", encoding="utf-8") as log_f:
         ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         log_f.write(f"\n[{ts}] Iniciando {SERVER_SCRIPT} em {host}:{port} via {pythonw.name}...\n")
-        proc = subprocess.Popen(
-            [str(pythonw), str(script_path)],
-            cwd=str(PASTA_BASE),
-            env=env,
-            stdout=log_f,
-            stderr=log_f,
-            stdin=subprocess.DEVNULL,
-            creationflags=creationflags,
-            close_fds=True,
-        )
+        popen_kwargs = {
+            "cwd": str(PASTA_BASE),
+            "env": env,
+            "stdout": log_f,
+            "stderr": log_f,
+            "stdin": subprocess.DEVNULL,
+            "close_fds": True,
+        }
+        if os.name == "nt":
+            popen_kwargs["creationflags"] = creationflags
+        else:
+            popen_kwargs["start_new_session"] = True
+        proc = subprocess.Popen([str(pythonw), str(script_path)], **popen_kwargs)
 
     _write_pid(proc.pid)
 

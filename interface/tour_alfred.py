@@ -26,14 +26,16 @@ from tema_netrunner import (
 PASSOS_TOUR: list[dict[str, object]] = [
     {
         "icone": "01 // TERMINAL NEURAL",
-        "titulo": "Conversa e comandos em linguagem natural",
+        "titulo": "Conversa, comandos e anexos de qualquer tipo",
         "texto": (
             "O Terminal Neural é o centro de comando do ALFRED. Peça respostas, "
-            "explicações, resumos, automações ou ações no computador. Você também "
-            "pode anexar imagens pelo botão IMG."
+            "explicações, resumos, automações ou ações no computador. O botão "
+            "ANEXAR aceita vários arquivos de qualquer tipo ou uma pasta inteira, "
+            "incluindo imagens, documentos, textos, áudios e vídeos."
         ),
         "dicas": [
             "Digite pedidos diretos, como \"resuma este texto\" ou \"abra o navegador\".",
+            "Anexe uma pasta para o ALFRED listar e interpretar os arquivos relevantes.",
             "Use o botão VOZ para abrir o Voice Link com microfone, wakeword e fala.",
         ],
     },
@@ -43,20 +45,82 @@ PASSOS_TOUR: list[dict[str, object]] = [
         "texto": (
             "A wakeword abre somente o Voice Link, uma janela compacta com status, "
             "nível de áudio e botão de encerrar. O ALFRED cumprimenta com voz e "
-            "mantém o canal aberto até você fechar."
+            "mantém o canal aberto até você fechar. O residente e o Voice Link não "
+            "iniciam o servidor web automaticamente."
         ),
         "dicas": [
             "Diga \"Abrir terminal\" para abrir o Terminal Neural por voz.",
             "Diga \"Olhe isso\" ou \"verifique esse texto na minha tela\" para análise de tela.",
+            "O servidor só liga pelo wakeword configurado, pelo Manager ou por comando manual.",
         ],
     },
     {
-        "icone": "03 // ANÁLISE DE TELA + OCR",
-        "titulo": "Veja o que está aberto na sua tela",
+        "icone": "03 // CONFIGURAÇÕES",
+        "titulo": "Perfil, contas, temas e preferências em um só lugar",
+        "texto": (
+            "A antiga aba Perfil & Contas virou CONFIGURAÇÕES, organizada em abas: "
+            "PERFIL (nome de exibição, bio e avatar), CONTAS (trocar ou adicionar "
+            "contas locais e encerrar sessão), TEMAS (identidade visual) e SISTEMA "
+            "(notificações, rotina, calendário, quadros de vídeo e servidor)."
+        ),
+        "dicas": [
+            "Em PERFIL também ficam o login, a troca de senha e a exclusão da conta.",
+            "A conta administrativa local é protegida e não aparece em listagens públicas.",
+            "Cada conta mantém seus próprios dados locais, memória e rotina.",
+        ],
+    },
+    {
+        "icone": "04 // TEMAS DO NETRUNNER OS",
+        "titulo": "NETRUNNER como tema padrão e base para novos temas",
+        "texto": (
+            "O tema NETRUNNER continua sendo o padrão. Em CONFIGURAÇÕES > TEMAS "
+            "você pode aplicar paletas alternativas; a troca é salva e passa a valer "
+            "em toda a interface após reiniciar o ALFRED. Novos temas podem ser "
+            "registrados pelo módulo de temas sem alterar as telas."
+        ),
+        "dicas": [
+            "Escolha o tema, feche e abra o ALFRED para aplicar em todos os painéis.",
+            "Desenvolvedores podem registrar temas com tema_netrunner.registrar_tema.",
+        ],
+    },
+    {
+        "icone": "05 // ANEXOS, VÍDEOS & LINKS",
+        "titulo": "Leia arquivos, pastas, imagens, vídeos e páginas web",
+        "texto": (
+            "Além de anexos genéricos, o ALFRED interpreta vídeos extraindo quadros "
+            "com OpenCV, PyAV ou ffmpeg e analisando com o modelo de visão local. "
+            "Também lê links com validação de segurança (SSRF) e pode abrir um link "
+            "seguro no navegador padrão do sistema."
+        ),
+        "dicas": [
+            "Peça \"analise o vídeo /caminho/do/video.mp4\" ou anexe o vídeo pelo botão ANEXAR.",
+            "Peça \"ler link https://exemplo.com\" ou \"abrir link https://exemplo.com\".",
+            "Arquivos sensíveis como .env, chaves e credenciais são bloqueados.",
+        ],
+    },
+    {
+        "icone": "06 // ROTINA & CALENDÁRIO",
+        "titulo": "A rotina ajuda o ALFRED a entender seu uso diário",
+        "texto": (
+            "O ALFRED aprende quais aplicativos e domínios de sites você costuma usar "
+            "e resume sua rotina por período do dia. O calendário local permite criar "
+            "eventos, consultar hoje/amanhã/semana, importar e exportar ICS e sincronizar "
+            "fontes ICS configuradas com acesso seguro."
+        ),
+        "dicas": [
+            "Pergunte \"analisar minha rotina\" ou \"o que tenho amanhã no calendário\".",
+            "A rotina guarda apenas nomes de apps e domínios, nunca telas, senhas ou mensagens.",
+            "Configure fontes ICS em CONFIGURAÇÕES > SISTEMA ou importe um arquivo .ics.",
+        ],
+    },
+    {
+        "icone": "07 // TELA, PESQUISA & ESTUDO",
+        "titulo": "Veja o contexto atual e pesquise fontes na web",
         "texto": (
             "O ALFRED identifica a janela ativa, captura a tela sob demanda e lê o "
-            "conteúdo com OCR local (Tesseract/pytesseract). Também pode usar a aba "
-            "ativa do Chrome, visão local e pesquisa web para responder dúvidas."
+            "conteúdo com OCR local quando disponível. Também pesquisa fontes na "
+            "internet, sintetiza resultados e mantém o estudo autônomo com temas "
+            "escolhidos por interesse."
         ),
         "dicas": [
             "A captura só acontece quando você pede; não há monitoramento contínuo.",
@@ -64,25 +128,13 @@ PASSOS_TOUR: list[dict[str, object]] = [
         ],
     },
     {
-        "icone": "04 // PESQUISA & ESTUDO",
-        "titulo": "Pesquisa web e estudo autônomo",
-        "texto": (
-            "O ALFRED pesquisa fontes na internet, sintetiza o conteúdo e mantém o "
-            "modo de estudo autônomo com temas escolhidos por interesse. O botão "
-            "ESTUDAR AGORA inicia um ciclo e mostra um timer."
-        ),
-        "dicas": [
-            "Peça comparações, notícias recentes ou referências com links.",
-            "Acompanhe temas estudados na memória e nos logs.",
-        ],
-    },
-    {
-        "icone": "05 // CODE STUDIO",
+        "icone": "08 // CODE STUDIO & PROGRAMAÇÃO",
         "titulo": "Programação assistida com salvamento real",
         "texto": (
             "O Code Studio recebe prompts de programação, gera código em várias "
             "linguagens e pode criar pastas e arquivos direto no seu computador, "
-            "com execução e depuração assistidas."
+            "com execução, testes e depuração assistidos, respeitando as políticas "
+            "de segurança do projeto."
         ),
         "dicas": [
             "Descreva linguagem, objetivo, arquivos e exemplo de entrada/saída.",
@@ -90,55 +142,34 @@ PASSOS_TOUR: list[dict[str, object]] = [
         ],
     },
     {
-        "icone": "06 // TERMINAL & DIAGNÓSTICO",
-        "titulo": "Execute comandos e monitore a máquina",
+        "icone": "09 // TERMINAL, DIAGNÓSTICO, PRAZOS & MEMÓRIA",
+        "titulo": "Automação, multitarefa e conhecimento sob controle",
         "texto": (
-            "O ALFRED pode rodar comandos no terminal, registrar a saída no chat e "
-            "fazer diagnóstico local de RAM, disco, CPU e processos. Tudo é "
-            "mostrado em tempo real, no estilo do chat do Qoder."
+            "O ALFRED executa comandos autorizados, registra logs e faz diagnóstico "
+            "local de RAM, disco, CPU e processos. Prazos, missões e o Centro "
+            "Multitarefa organizam o trabalho em segundo plano. Anotações, memórias, "
+            "conversas e aprendizados ficam no banco local SQLite/FTS5."
         ),
         "dicas": [
             "Peça \"diagnóstico do PC\" para ver memória, discos e uso atual.",
             "Operações sensíveis exigem confirmação e ficam registradas nos logs.",
+            "Cada usuário tem memória de conversa e contexto próprios.",
         ],
     },
     {
-        "icone": "07 // PRAZOS, MISSÕES & FILA",
-        "titulo": "Organize tarefas e acompanhe a multitarefa",
+        "icone": "10 // SERVIDOR, MANAGER & CELULAR VIA TAILSCALE",
+        "titulo": "Use o ALFRED no celular com segurança pela sua tailnet",
         "texto": (
-            "Crie prazos e missões com prazo relativo, prioridade e prompt. O "
-            "Centro Multitarefa mostra o que está rodando, na fila ou concluído, "
-            "sem travar o chat."
+            "O servidor local é gerenciado pelo Manager do Servidor no PC. Para usar "
+            "no celular, instale o Tailscale no PC e no celular e entre na mesma "
+            "tailnet; inicie o servidor no PC pelo Manager (ou comando manual) e "
+            "abra no navegador do celular o endereço do PC na tailnet, usando o "
+            "token exibido somente no Manager. Nunca exponha a porta na internet."
         ),
         "dicas": [
-            "Use missões para pedir que o ALFRED estude um tema e entregue uma síntese.",
-            "Acompanhe a fila para saber o que está consumindo processamento.",
-        ],
-    },
-    {
-        "icone": "08 // MEMÓRIA, DATABASE & PATCHES",
-        "titulo": "Seu conhecimento e histórico sob controle",
-        "texto": (
-            "Anotações, memórias, Database SQLite e sugestões de patches ficam "
-            "organizados em abas próprias. A personalidade adaptativa aprende seu "
-            "jeito de falar e preferências ao longo do uso."
-        ),
-        "dicas": [
-            "Salve notas e fatos importantes para o ALFRED lembrar depois.",
-            "Consulte os Patches Turbo para revisar melhorias sugeridas.",
-        ],
-    },
-    {
-        "icone": "09 // PERFIL, CONTAS & SERVIDOR",
-        "titulo": "Privacidade local, perfis e HUD",
-        "texto": (
-            "Tudo é armazenado localmente no seu dispositivo: não existe um servidor "
-            "universal com seus dados. Gerencie perfis, avatares e senhas na aba "
-            "Perfil & Contas, e use o HUD/Manager do Servidor para acesso remoto."
-        ),
-        "dicas": [
-            "Troque entre contas salvas sem redigitar a senha e use SAIR para bloquear.",
+            "Wakeword e Voice Link no PC não iniciam o servidor automaticamente.",
             "O token do servidor aparece somente no Manager do Servidor, nunca no perfil.",
+            "No celular, mantenha o Tailscale ativo; não publique a porta em rede aberta.",
         ],
     },
 ]

@@ -1,4 +1,4 @@
-"""Ferramentas de latência e operação de voz do NETRUNNER OS v12.8."""
+"""Ferramentas de latência e operação de voz do NETRUNNER OS v13.0."""
 from __future__ import annotations
 
 from typing import Any

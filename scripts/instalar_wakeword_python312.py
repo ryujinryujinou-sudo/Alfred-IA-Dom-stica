@@ -5,6 +5,7 @@ import subprocess
 from pathlib import Path
 
 REQ_NAMES = (
+    "requirements.txt",
     "requirements-v11.1-wakeword.txt",
     "requirements-v11-wakeword.txt",
 )
@@ -17,17 +18,20 @@ def run(py: Path, *args: str) -> None:
 
 
 def find_python(root: Path) -> Path:
-    for candidate in (root / ".venv/bin/python", root / "venv/bin/python"):
+    candidates = (
+        root / ".venv" / "Scripts" / "python.exe",
+        root / "venv" / "Scripts" / "python.exe",
+        root / ".venv" / "bin" / "python",
+        root / "venv" / "bin" / "python",
+    )
+    for candidate in candidates:
         if candidate.exists():
             return candidate
-    raise SystemExit(
-        "Venv ausente. Procurei por: "
-        + ", ".join(str(p) for p in (root / ".venv/bin/python", root / "venv/bin/python"))
-    )
+    raise SystemExit("Venv ausente. Procurei por: " + ", ".join(str(p) for p in candidates))
 
 
 def find_requirements(root: Path) -> Path:
-    roots = [root / "v11_overlay", root / "v11_1_overlay", root]
+    roots = [root, root / "v11_overlay", root / "v11_1_overlay"]
     for base in roots:
         for name in REQ_NAMES:
             candidate = base / name
@@ -40,20 +44,22 @@ def find_requirements(root: Path) -> Path:
 
 
 def check(py: Path) -> tuple[bool, str]:
-    code = (
-        "import openwakeword; "
-        "import ai_edge_litert.interpreter; "
-        "import onnxruntime; "
-        "print('openwakeword=', getattr(openwakeword, '__version__', 'source')); "
-        "print('litert=OK'); "
-        "print('onnxruntime=', onnxruntime.__version__)"
-    )
+    code = "\n".join([
+        "import openwakeword, onnxruntime",
+        "print('openwakeword=', getattr(openwakeword, '__version__', 'source'))",
+        "print('onnxruntime=', onnxruntime.__version__)",
+        "try:",
+        "    import ai_edge_litert.interpreter",
+        "    print('litert=OK')",
+        "except Exception:",
+        "    print('litert=ausente')",
+    ])
     proc = subprocess.run([str(py), "-c", code], text=True, capture_output=True)
     return proc.returncode == 0, (proc.stdout + proc.stderr).strip()
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Instala wake-word compatível com Python 3.12/Linux")
+    ap = argparse.ArgumentParser(description="Instala e verifica o wake-word do ALFRED (Linux, Windows e macOS)")
     ap.add_argument("--root", required=True)
     args = ap.parse_args()
 
@@ -70,7 +76,7 @@ def main() -> int:
         print(detail)
         return 0
 
-    print("Backend atual incompatível; corrigindo a instalação para Python 3.12/Linux.")
+    print("Backend atual incompatível; corrigindo a instalação do wake-word.")
     print(detail)
     subprocess.run([str(py), "-m", "pip", "uninstall", "-y", "openwakeword", "tflite-runtime"], check=False)
     run(py, "install", "--disable-pip-version-check", "--upgrade", "-r", str(req))

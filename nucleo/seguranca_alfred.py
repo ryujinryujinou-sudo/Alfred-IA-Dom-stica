@@ -90,7 +90,7 @@ RISCO_FERRAMENTAS: dict[str, NivelRisco] = {
     "executar_codigo_universal": NivelRisco.CRITICO,
     "executar_acao_administrativa": NivelRisco.CRITICO,
     "status_elevacao_sistema": NivelRisco.BAIXO,
-    # v12.8: memória unificada, pesquisa profunda, agenda, monitoramento, documentos,
+    # v13.0: memória unificada, pesquisa profunda, agenda, monitoramento, documentos,
     # e-mail, Code Studio, desktop e perfis.
     "memorizar_contexto": NivelRisco.BAIXO,
     "buscar_memoria": NivelRisco.SEGURO,
@@ -126,6 +126,27 @@ RISCO_FERRAMENTAS: dict[str, NivelRisco] = {
     "aplicar_perfil_desempenho": NivelRisco.BAIXO,
     "status_perfil_desempenho": NivelRisco.SEGURO,
     "diagnosticar_alfred": NivelRisco.SEGURO,
+    # v13: rotina, calendário e leitura/acesso seguro de links.
+    "ler_link": NivelRisco.BAIXO,
+    "acessar_link": NivelRisco.MEDIO,
+    "analisar_rotina": NivelRisco.BAIXO,
+    "limpar_minha_rotina": NivelRisco.MEDIO,
+    "consultar_calendario": NivelRisco.BAIXO,
+    "adicionar_evento_calendario": NivelRisco.BAIXO,
+    "importar_calendario_ics": NivelRisco.BAIXO,
+    "sincronizar_calendario": NivelRisco.BAIXO,
+    "exportar_calendario_ics": NivelRisco.BAIXO,
+    "analisar_rotina_alfred": NivelRisco.BAIXO,
+    "limpar_rotina_alfred": NivelRisco.MEDIO,
+    "consultar_calendario_alfred": NivelRisco.BAIXO,
+    "adicionar_evento_calendario_alfred": NivelRisco.BAIXO,
+    "importar_calendario_ics_alfred": NivelRisco.BAIXO,
+    "sincronizar_calendario_alfred": NivelRisco.BAIXO,
+    "exportar_calendario_ics_alfred": NivelRisco.BAIXO,
+    "ler_link_alfred": NivelRisco.BAIXO,
+    "acessar_link_alfred": NivelRisco.MEDIO,
+    "analisar_anexos": NivelRisco.BAIXO,
+    "analisar_anexos_alfred": NivelRisco.BAIXO,
 }
 
 

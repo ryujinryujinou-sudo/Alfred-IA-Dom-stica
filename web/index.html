@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
-  <title>A.L.F.R.E.D. // LIVE SYNC v12.8</title>
+  <title>A.L.F.R.E.D. // LIVE SYNC v13.0</title>
   <meta name="theme-color" content="#090a0f" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -406,7 +406,7 @@
   <header>
     <div class="brand">
       <h1>ALFRED // NETRUNNER HUD</h1>
-      <small>LIVE SYNC v12.8 :: PC / MOBILE</small>
+      <small>LIVE SYNC v13.0 :: PC / MOBILE</small>
     </div>
     <div class="header-right">
       <button type="button" id="usuario-chip" class="user-chip" onclick="abrirContas()" title="Contas e troca de perfil"></button>
@@ -434,7 +434,7 @@
     <button type="button" class="tab-btn" onclick="trocarAba('patches', this)">PATCHES</button>
     <button type="button" class="tab-btn" onclick="trocarAba('database', this)">DATABASE</button>
     <button type="button" class="tab-btn" onclick="trocarAba('memoria', this)">MEMORIA</button>
-    <button type="button" class="tab-btn" id="tab-btn-perfil" onclick="trocarAba('perfil', this)">PERFIL</button>
+    <button type="button" class="tab-btn" id="tab-btn-perfil" onclick="trocarAba('perfil', this)">CONFIGURAÇÕES</button>
     <button type="button" class="tab-btn" id="tab-btn-usuarios" style="display:none;" onclick="trocarAba('usuarios', this)">USUARIOS</button>
     <button type="button" class="tab-btn" onclick="trocarAba('logs', this)">LOGS</button>
   </nav>
@@ -449,7 +449,7 @@
         <button type="button" onclick="iniciarVoz()">[VOZ]</button>
       </div>
       <div id="chat-log">
-        <div class="msg alfred">A.L.F.R.E.D. v12.8 Live Sync ativo. Tudo que você fizer aqui atualiza o PC e vice-versa.</div>
+        <div class="msg alfred">A.L.F.R.E.D. v13.0 Live Sync ativo. Tudo que você fizer aqui atualiza o PC e vice-versa.</div>
       </div>
       <div id="chat-status" class="chat-status" aria-live="polite">
         <span class="status-dot"></span>
@@ -578,7 +578,7 @@
     <section id="tab-perfil" class="tab-pane">
       <div class="scroll-area">
         <div class="card">
-          <h3>// PERFIL DO USUÁRIO <span id="perfil-papel" class="badge-role" style="display:none;"></span></h3>
+          <h3>// CONFIGURAÇÕES :: PERFIL DO OPERADOR <span id="perfil-papel" class="badge-role" style="display:none;"></span></h3>
           <p id="perfil-legado" class="meta" style="display:none;">Modo legado: entre com uma conta para editar seu perfil e ter personalidade e registros próprios.</p>
           <div class="avatar-edit">
             <img id="perfil-avatar-preview" alt="Foto de perfil" src="/icons/icon-192.png" />
@@ -607,6 +607,45 @@
           <hr />
           <button type="button" id="btn-excluir-conta" class="btn-danger" style="display:none;" onclick="excluirMinhaConta()">EXCLUIR MINHA CONTA</button>
           <p id="perfil-excluir-ajuda" class="meta">Excluir a conta remove permanentemente seus dados e exige criar outra conta depois.</p>
+        </div>
+        <div class="card">
+          <h3>// CONTAS & PERFIS</h3>
+          <p class="meta">Troque entre contas salvas neste dispositivo sem redigitar a senha, adicione outra conta ou encerre a sessão atual.</p>
+          <div class="row">
+            <button type="button" class="btn-cyan" onclick="abrirContas()">GERENCIAR CONTAS</button>
+            <button type="button" class="btn-primary" onclick="abrirLoginAdicionarConta()">ADICIONAR CONTA</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>// TEMAS DO NETRUNNER OS</h3>
+          <p class="meta">O tema NETRUNNER é o padrão. A troca é salva no computador e aplicada por completo após reiniciar o ALFRED; o HUD aplica as cores imediatamente quando possível.</p>
+          <label>TEMA ATIVO</label>
+          <select id="cfg-tema" style="width:100%;"></select>
+          <button type="button" class="btn-primary" style="margin-top:8px;" onclick="salvarTemaWeb()">SALVAR TEMA</button>
+          <p id="cfg-tema-status" class="status-msg"></p>
+        </div>
+        <div class="card">
+          <h3>// SISTEMA, ROTINA, VÍDEO & SERVIDOR</h3>
+          <p class="meta">Preferências locais do ALFRED. A rotina aprende apenas nomes de aplicativos e domínios visitados, sem capturar tela, senhas ou mensagens.</p>
+          <label><input type="checkbox" id="cfg-notificar-pc" onchange="salvarConfigWeb({notificar_pc_ao_terminar: this.checked})" /> Notificar no PC ao concluir resposta</label>
+          <label><input type="checkbox" id="cfg-rotina" onchange="salvarConfigWeb({rotina_monitoramento: this.checked})" /> Aprender minha rotina (apps e sites mais usados)</label>
+          <label><input type="checkbox" id="cfg-rotina-prompt" onchange="salvarConfigWeb({usar_rotina_no_prompt: this.checked})" /> Usar rotina como contexto nas respostas</label>
+          <label for="cfg-video-quadros">QUADROS ANALISADOS POR VÍDEO</label>
+          <select id="cfg-video-quadros" onchange="salvarConfigWeb({video_quadros: parseInt(this.value, 10)})">
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+          </select>
+          <label for="cfg-fontes-ics">FONTES DE CALENDÁRIO (.ICS LOCAL OU HTTPS, UMA POR LINHA)</label>
+          <textarea id="cfg-fontes-ics" rows="2" placeholder="/home/usuario/agenda.ics ou https://exemplo/agenda.ics"></textarea>
+          <button type="button" class="btn-primary" style="margin-top:6px;" onclick="salvarFontesIcsWeb()">SALVAR FONTES ICS</button>
+          <p id="cfg-status-web" class="status-msg"></p>
+          <hr />
+          <p class="meta"><b>VOICE LINK & WAKEWORD:</b> a wakeword detectada pelo residente abre somente a janela de voz; ela não inicia o servidor web. O servidor sobe pelo Manager do Servidor, pela wakeword configurada para o servidor ou por comando manual.</p>
+          <p class="meta"><b>CELULAR VIA TAILSCALE:</b> instale o Tailscale no PC e no celular, entre na mesma tailnet, inicie o servidor no PC pelo Manager e abra no navegador do celular o endereço do PC na tailnet. O token de acesso aparece somente no Manager do Servidor, nunca no perfil. Não exponha a porta na internet.</p>
+          <p class="meta" id="cfg-versao-web">ALFRED v13.0 // Linux, Windows e macOS.</p>
         </div>
       </div>
     </section>
@@ -655,7 +694,7 @@
     <div class="login-box">
       <div class="brand">
         <h2>ALFRED // ACESSO</h2>
-        <div class="sub">NETRUNNER OS v12.8 :: AUTENTICAÇÃO LOCAL</div>
+        <div class="sub">NETRUNNER OS v13.0 :: AUTENTICAÇÃO LOCAL</div>
       </div>
       <div id="login-contas-title" class="login-perfis-title" style="display:none;">CONTAS SALVAS NESTE DISPOSITIVO</div>
       <div id="login-contas" class="login-contas-box"></div>
@@ -730,7 +769,7 @@
     <div class="tour-box">
       <div class="tour-top">
         <span id="tour-icone">01 // TERMINAL NEURAL</span>
-        <span id="tour-passo">1 / 9</span>
+        <span id="tour-passo">1 / 10</span>
       </div>
       <div class="tour-progresso"><div id="tour-progresso-barra"></div></div>
       <h2 id="tour-titulo">Tour de boas-vindas</h2>
@@ -855,57 +894,100 @@ Esta política pode ser atualizada quando novas ferramentas forem adicionadas. A
     const TOUR_PASSOS = [
       {
         icone: "01 // TERMINAL NEURAL",
-        titulo: "Conversa e comandos em linguagem natural",
-        texto: "O Terminal Neural é o centro de comando do ALFRED. Peça respostas, explicações, resumos, automações ou ações no computador.",
-        dicas: ["Digite pedidos diretos, como 'resuma este texto' ou 'abra o navegador'.", "Use o botão [VOZ] para abrir o canal de voz com microfone e wakeword."]
+        titulo: "Conversa, comandos e anexos de qualquer tipo",
+        texto: "O Terminal Neural é o centro de comando do ALFRED. Peça respostas, explicações, resumos, automações ou ações no computador. O botão ANEXAR aceita vários arquivos de qualquer tipo ou uma pasta inteira, incluindo imagens, documentos, textos, áudios e vídeos.",
+        dicas: [
+          "Digite pedidos diretos, como 'resuma este texto' ou 'abra o navegador'.",
+          "Anexe uma pasta para o ALFRED listar e interpretar os arquivos relevantes.",
+          "Use o botão VOZ para abrir o Voice Link com microfone, wakeword e fala."
+        ]
       },
       {
         icone: "02 // VOICE LINK & WAKEWORD",
         titulo: "Fale com o ALFRED sem tirar as mãos do teclado",
-        texto: "A wakeword abre somente o Voice Link, uma janela compacta com status, nível de áudio e botão de encerrar. O ALFRED cumprimenta com voz e mantém o canal até você fechar.",
-        dicas: ["Diga 'Abrir terminal' para abrir o Terminal Neural por voz.", "Diga 'Olhe isso' ou 'verifique esse texto na minha tela' para análise de tela."]
+        texto: "A wakeword abre somente o Voice Link, uma janela compacta com status, nível de áudio e botão de encerrar. O ALFRED cumprimenta com voz e mantém o canal aberto até você fechar. O residente e o Voice Link não iniciam o servidor web automaticamente.",
+        dicas: [
+          "Diga 'Abrir terminal' para abrir o Terminal Neural por voz.",
+          "Diga 'Olhe isso' ou 'verifique esse texto na minha tela' para análise de tela.",
+          "O servidor só liga pelo wakeword configurado, pelo Manager ou por comando manual."
+        ]
       },
       {
-        icone: "03 // ANÁLISE DE TELA + OCR",
-        titulo: "Veja o que está aberto na sua tela",
-        texto: "O ALFRED identifica a janela ativa, captura a tela sob demanda e lê o conteúdo com OCR local (Tesseract/pytesseract). Também pode usar a aba ativa do Chrome, visão local e pesquisa web.",
-        dicas: ["A captura só acontece quando você pede; não há monitoramento contínuo.", "Combine OCR com pesquisa: 'Olhe isso e explique o conceito desta página'."]
+        icone: "03 // CONFIGURAÇÕES",
+        titulo: "Perfil, contas, temas e preferências em um só lugar",
+        texto: "A antiga aba Perfil & Contas virou CONFIGURAÇÕES, organizada em PERFIL (nome de exibição, bio, avatar, login, senha e exclusão da conta), CONTAS (trocar ou adicionar contas locais e encerrar sessão), TEMAS (identidade visual) e SISTEMA (notificações, rotina, calendário, quadros de vídeo e servidor).",
+        dicas: [
+          "A conta administrativa local é protegida e não aparece em listagens públicas.",
+          "Cada conta mantém seus próprios dados locais, memória e rotina.",
+          "As preferências ficam salvas no seu computador, não em servidor universal."
+        ]
       },
       {
-        icone: "04 // PESQUISA & ESTUDO",
-        titulo: "Pesquisa web e estudo autônomo",
-        texto: "O ALFRED pesquisa fontes na internet, sintetiza o conteúdo e mantém o modo de estudo autônomo com temas escolhidos por interesse. O botão [ESTUDAR AGORA] inicia um ciclo com timer.",
-        dicas: ["Peça comparações, notícias recentes ou referências com links.", "Acompanhe temas estudados na memória e nos logs."]
+        icone: "04 // TEMAS DO NETRUNNER OS",
+        titulo: "NETRUNNER como tema padrão e base para novos temas",
+        texto: "O tema NETRUNNER continua sendo o padrão. Em CONFIGURAÇÕES > TEMAS você pode aplicar paletas alternativas; a troca é salva e passa a valer em toda a interface após reiniciar o ALFRED. Novos temas podem ser registrados pelo módulo de temas sem alterar as telas.",
+        dicas: [
+          "Escolha o tema, feche e abra o ALFRED para aplicar em todos os painéis.",
+          "Desenvolvedores podem registrar temas com tema_netrunner.registrar_tema."
+        ]
       },
       {
-        icone: "05 // CODE STUDIO",
+        icone: "05 // ANEXOS, VÍDEOS & LINKS",
+        titulo: "Leia arquivos, pastas, imagens, vídeos e páginas web",
+        texto: "Além de anexos genéricos, o ALFRED interpreta vídeos extraindo quadros com OpenCV, PyAV ou ffmpeg e analisando com o modelo de visão local. Também lê links com validação de segurança (SSRF) e pode abrir um link seguro no navegador padrão do sistema.",
+        dicas: [
+          "Peça 'analise o vídeo /caminho/do/video.mp4' ou anexe o vídeo pelo botão ANEXAR.",
+          "Peça 'ler link https://exemplo.com' ou 'abrir link https://exemplo.com'.",
+          "Arquivos sensíveis como .env, chaves e credenciais são bloqueados."
+        ]
+      },
+      {
+        icone: "06 // ROTINA & CALENDÁRIO",
+        titulo: "A rotina ajuda o ALFRED a entender seu uso diário",
+        texto: "O ALFRED aprende quais aplicativos e domínios de sites você costuma usar e resume sua rotina por período do dia. O calendário local permite criar eventos, consultar hoje/amanhã/semana, importar e exportar ICS e sincronizar fontes ICS configuradas com acesso seguro.",
+        dicas: [
+          "Pergunte 'analisar minha rotina' ou 'o que tenho amanhã no calendário'.",
+          "A rotina guarda apenas nomes de apps e domínios, nunca telas, senhas ou mensagens.",
+          "Configure fontes ICS em CONFIGURAÇÕES > SISTEMA ou importe um arquivo .ics."
+        ]
+      },
+      {
+        icone: "07 // TELA, PESQUISA & ESTUDO",
+        titulo: "Veja o contexto atual e pesquise fontes na web",
+        texto: "O ALFRED identifica a janela ativa, captura a tela sob demanda e lê o conteúdo com OCR local quando disponível. Também pesquisa fontes na internet, sintetiza resultados e mantém o estudo autônomo com temas escolhidos por interesse.",
+        dicas: [
+          "A captura só acontece quando você pede; não há monitoramento contínuo.",
+          "Combine OCR com pesquisa: 'Olhe isso e explique o conceito desta página'."
+        ]
+      },
+      {
+        icone: "08 // CODE STUDIO & PROGRAMAÇÃO",
         titulo: "Programação assistida com salvamento real",
-        texto: "O Code Studio recebe prompts de programação, gera código em várias linguagens e pode criar pastas e arquivos direto no seu computador, com execução e depuração assistidas.",
-        dicas: ["Descreva linguagem, objetivo, arquivos e exemplo de entrada/saída.", "Use o terminal integrado para testar o projeto gerado."]
+        texto: "O Code Studio recebe prompts de programação, gera código em várias linguagens e pode criar pastas e arquivos direto no seu computador, com execução, testes e depuração assistidos, respeitando as políticas de segurança do projeto.",
+        dicas: [
+          "Descreva linguagem, objetivo, arquivos e exemplo de entrada/saída.",
+          "Use o terminal integrado para testar o projeto gerado."
+        ]
       },
       {
-        icone: "06 // TERMINAL & DIAGNÓSTICO",
-        titulo: "Execute comandos e monitore a máquina",
-        texto: "O ALFRED pode rodar comandos no terminal, registrar a saída no chat e fazer diagnóstico local de RAM, disco, CPU e processos. Tudo é mostrado em tempo real.",
-        dicas: ["Peça 'diagnóstico do PC' para ver memória, discos e uso atual.", "Operações sensíveis exigem confirmação e ficam registradas nos logs."]
+        icone: "09 // TERMINAL, DIAGNÓSTICO, PRAZOS & MEMÓRIA",
+        titulo: "Automação, multitarefa e conhecimento sob controle",
+        texto: "O ALFRED executa comandos autorizados, registra logs e faz diagnóstico local de RAM, disco, CPU e processos. Prazos, missões e o Centro Multitarefa organizam o trabalho em segundo plano. Anotações, memórias, conversas e aprendizados ficam no banco local SQLite/FTS5.",
+        dicas: [
+          "Peça 'diagnóstico do PC' para ver memória, discos e uso atual.",
+          "Operações sensíveis exigem confirmação e ficam registradas nos logs.",
+          "Cada usuário tem memória de conversa e contexto próprios."
+        ]
       },
       {
-        icone: "07 // PRAZOS, MISSÕES & FILA",
-        titulo: "Organize tarefas e acompanhe a multitarefa",
-        texto: "Crie prazos e missões com prazo relativo, prioridade e prompt. A Fila Multitarefa mostra o que está rodando, na fila ou concluído, sem travar o chat.",
-        dicas: ["Use missões para pedir que o ALFRED estude um tema e entregue uma síntese.", "Acompanhe a fila para saber o que está consumindo processamento."]
-      },
-      {
-        icone: "08 // MEMÓRIA, DATABASE & PATCHES",
-        titulo: "Seu conhecimento e histórico sob controle",
-        texto: "Anotações, memórias, Database SQLite e sugestões de patches ficam organizados em abas próprias. A personalidade adaptativa aprende seu jeito de falar e preferências.",
-        dicas: ["Salve notas e fatos importantes para o ALFRED lembrar depois.", "Consulte a aba PATCHES para revisar melhorias sugeridas."]
-      },
-      {
-        icone: "09 // PERFIL, CONTAS & SERVIDOR",
-        titulo: "Privacidade local, perfis e HUD",
-        texto: "Tudo é armazenado localmente no seu dispositivo: não existe um servidor universal com seus dados. Gerencie perfis, avatares e senhas na aba PERFIL, e use o HUD/Manager do Servidor para acesso remoto.",
-        dicas: ["Troque entre contas salvas sem redigitar a senha e use SAIR para bloquear.", "O token do servidor aparece somente no Manager do Servidor, nunca no perfil."]
+        icone: "10 // SERVIDOR, MANAGER & CELULAR VIA TAILSCALE",
+        titulo: "Use o ALFRED no celular com segurança pela sua tailnet",
+        texto: "O servidor local é gerenciado pelo Manager do Servidor no PC. Para usar no celular, instale o Tailscale no PC e no celular e entre na mesma tailnet; inicie o servidor no PC pelo Manager (ou comando manual) e abra no navegador do celular o endereço do PC na tailnet, usando o token exibido somente no Manager. Nunca exponha a porta na internet.",
+        dicas: [
+          "Wakeword e Voice Link no PC não iniciam o servidor automaticamente.",
+          "O token do servidor aparece somente no Manager do Servidor, nunca no perfil.",
+          "No celular, mantenha o Tailscale ativo; não publique a porta em rede aberta."
+        ]
       }
     ];
     let tourPassoAtual = 0;
@@ -1117,9 +1199,95 @@ Esta política pode ser atualizada quando novas ferramentas forem adicionadas. A
       if (abaAtual === "patches") carregarPatches();
       if (abaAtual === "database") carregarDatabase();
       if (abaAtual === "memoria") carregarMemoria();
-      if (abaAtual === "perfil") preencherPerfil();
+      if (abaAtual === "perfil") { preencherPerfil(); carregarConfiguracoesWeb(); }
       if (abaAtual === "usuarios") carregarUsuarios();
       if (abaAtual === "logs") carregarLogs();
+    }
+
+    let TEMAS_WEB = [];
+
+    function _aplicarTemaWeb(paleta) {
+      if (!paleta) return;
+      const root = document.documentElement;
+      const mapa = {
+        "--bg": paleta.black, "--panel": paleta.surface, "--card": paleta.surface_alt,
+        "--border": paleta.maroon, "--crimson": paleta.crimson, "--yellow": paleta.yellow,
+        "--aqua": paleta.aqua, "--magenta": paleta.crimson, "--green": paleta.aqua,
+        "--text": paleta.text, "--muted": paleta.muted
+      };
+      Object.keys(mapa).forEach(k => { if (mapa[k]) root.style.setProperty(k, mapa[k]); });
+    }
+
+    function _preencherConfigWeb(data) {
+      const cfg = (data && data.config) || {};
+      const selTema = document.getElementById("cfg-tema");
+      TEMAS_WEB = Array.isArray(data && data.temas) ? data.temas : TEMAS_WEB;
+      if (selTema && TEMAS_WEB.length) {
+        selTema.innerHTML = TEMAS_WEB.map(t => "<option value='" + esc(t.id) + "'>" + esc(t.nome) + (t.padrao ? " (PADRÃO)" : "") + "</option>").join("");
+        selTema.value = data.tema_ativo || cfg.tema || "netrunner";
+      }
+      const notif = document.getElementById("cfg-notificar-pc");
+      if (notif) notif.checked = cfg.notificar_pc_ao_terminar !== false;
+      const rotina = document.getElementById("cfg-rotina");
+      if (rotina) rotina.checked = cfg.rotina_monitoramento !== false;
+      const rotinaPrompt = document.getElementById("cfg-rotina-prompt");
+      if (rotinaPrompt) rotinaPrompt.checked = cfg.usar_rotina_no_prompt !== false;
+      const quadros = document.getElementById("cfg-video-quadros");
+      if (quadros) quadros.value = String(cfg.video_quadros || 4);
+      const fontes = document.getElementById("cfg-fontes-ics");
+      if (fontes && document.activeElement !== fontes) fontes.value = (cfg.calendario_fontes_ics || []).join("\n");
+      const ativo = TEMAS_WEB.find(t => t.id === (data && data.tema_ativo));
+      if (ativo && ativo.paleta) _aplicarTemaWeb(ativo.paleta);
+    }
+
+    async function carregarConfiguracoesWeb() {
+      if (!TOKEN && !SESSAO) return;
+      try {
+        const res = await fetch("/api/configuracoes", {headers: headersAuth(), cache: "no-store"});
+        if (!res.ok) return;
+        const data = await res.json();
+        _preencherConfigWeb(data);
+      } catch (e) {}
+    }
+
+    async function salvarConfigWeb(alteracoes) {
+      const status = document.getElementById("cfg-status-web");
+      try {
+        const res = await fetch("/api/configuracoes", {
+          method: "POST", headers: headersAuth(),
+          body: JSON.stringify(alteracoes || {}), cache: "no-store"
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "HTTP " + res.status);
+        _preencherConfigWeb(data);
+        _msgStatus("cfg-status-web", "Configuração salva.");
+      } catch (e) {
+        _msgStatus("cfg-status-web", "Erro ao salvar: " + e.message, true);
+      }
+    }
+
+    async function salvarTemaWeb() {
+      const sel = document.getElementById("cfg-tema");
+      if (!sel || !sel.value) return;
+      _msgStatus("cfg-tema-status", "SALVANDO...");
+      try {
+        const res = await fetch("/api/configuracoes", {
+          method: "POST", headers: headersAuth(),
+          body: JSON.stringify({tema: sel.value}), cache: "no-store"
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "HTTP " + res.status);
+        _preencherConfigWeb(data);
+        _msgStatus("cfg-tema-status", data.aviso || "Tema salvo. Reinicie o ALFRED para aplicar em todos os painéis.");
+      } catch (e) {
+        _msgStatus("cfg-tema-status", "Erro: " + e.message, true);
+      }
+    }
+
+    async function salvarFontesIcsWeb() {
+      const campo = document.getElementById("cfg-fontes-ics");
+      const fontes = (campo ? campo.value : "").split(/\n+/).map(v => v.trim()).filter(Boolean).slice(0, 20);
+      await salvarConfigWeb({calendario_fontes_ics: fontes});
     }
 
     async function syncEstadoVivo() {
@@ -1377,6 +1545,7 @@ Esta política pode ser atualizada quando novas ferramentas forem adicionadas. A
         fecharTour();
       }
       preencherPerfil();
+      if (USUARIO_ATUAL || TOKEN || SESSAO) carregarConfiguracoesWeb();
       if (USUARIO_ATUAL) talvezIniciarTour(USUARIO_ATUAL);
     }
 

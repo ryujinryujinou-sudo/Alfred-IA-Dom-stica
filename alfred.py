@@ -8,7 +8,6 @@ import threading
 import time
 import tkinter as tk
 from pathlib import Path
-from tkinter import filedialog
 import customtkinter as ctk
 import ollama
 
@@ -188,6 +187,12 @@ def _resposta_ollama_direta(texto: str, hist_snapshot: list[dict[str, str]]) -> 
 
 
 def _registrar_resposta_direta(usuario: str, resposta: str) -> None:
+    try:
+        from memoria_conversa_alfred import registrar_turno
+        uid = _usuario_contexto_atual() or None
+        registrar_turno(uid, usuario, resposta, origem="direto")
+    except Exception:
+        pass
     if _INSTANCIA_APP is None:
         return
     try:
@@ -361,6 +366,13 @@ def responder_alfred(mensagem: str, timeout_segundos: float = 90.0, origem: str 
     else:
         orq = OrquestradorMultitarefaAlfred()
         hist_snapshot = [_montar_system_prompt_com_personalidade()]
+        try:
+            uid_hist = _usuario_contexto_atual()
+            if uid_hist:
+                from memoria_conversa_alfred import historico_recente
+                hist_snapshot.extend(historico_recente(uid_hist, limite=8))
+        except Exception:
+            pass
 
     def _on_chunk(chunk: str):
         if not chunk:
@@ -476,6 +488,7 @@ class AlfredApp(ctk.CTk):
         self.notificar_pc_ao_terminar = True
         self.historico = [_montar_system_prompt_com_personalidade()]
         self._lock_chat = threading.Lock()
+        self._anexos_pendentes: list[str] = []
         self.motor = None
         self._estudo_timer_after = None
         self.gerenciador_prazos = None
@@ -537,7 +550,7 @@ class AlfredApp(ctk.CTk):
             ("memoria", "07 // MEMÓRIA & LOGS"),
             ("notificacoes", "08 // NOTIFICAÇÕES"),
             ("xadrez", "09 // ARENA XADREZ"),
-            ("perfil", "10 // PERFIL & CONTAS"),
+            ("perfil", "10 // CONFIGURAÇÕES"),
         ]
 
         for idx, (chave, rotulo) in enumerate(abas):
@@ -711,7 +724,7 @@ class AlfredApp(ctk.CTk):
         ctk.CTkLabel(
             rodape, text="POWERED BY ALFRED CORE   //   PROTECTED BY NETRUNNER OS", font=fonte_mono(8), text_color=CP_CRIMSON
         ).pack(side="left", padx=10)
-        ctk.CTkLabel(rodape, text="[ NETRUNNER FRONTEND :: v12.8 ]", font=fonte_mono(8), text_color=CP_MUTED).pack(side="right", padx=10)
+        ctk.CTkLabel(rodape, text="[ NETRUNNER FRONTEND :: v13.0 ]", font=fonte_mono(8), text_color=CP_MUTED).pack(side="right", padx=10)
 
         self.telas = {}
         self._montar_tela_chat()
@@ -845,8 +858,8 @@ class AlfredApp(ctk.CTk):
             from xadrez_alfred import TabuleiroXadrezUI
             t = TabuleiroXadrezUI(self.container)
         elif chave == "perfil":
-            from perfil_contas_alfred import TelaPerfilContasUI
-            t = TelaPerfilContasUI(self.container, self)
+            from tela_configuracoes_alfred import TelaConfiguracoesUI
+            t = TelaConfiguracoesUI(self.container, self)
         else:
             return None
 
@@ -855,6 +868,8 @@ class AlfredApp(ctk.CTk):
         return t
 
     def trocar_aba(self, chave: str):
+        if chave == "configuracoes":
+            chave = "perfil"
         try:
             tela = self._garantir_tela(chave)
         except Exception as e:
@@ -927,8 +942,17 @@ class AlfredApp(ctk.CTk):
         if not hasattr(self, "chat_box"):
             return
         try:
+            sistema = _montar_system_prompt_com_personalidade()
+            recentes = []
+            try:
+                uid = _usuario_contexto_atual()
+                if uid:
+                    from memoria_conversa_alfred import historico_recente
+                    recentes = historico_recente(uid, limite=8)
+            except Exception:
+                recentes = []
             with self._lock_chat:
-                self.historico = [_montar_system_prompt_com_personalidade()]
+                self.historico = [sistema, *recentes]
             self.chat_box.configure(state="normal")
             self.chat_box.delete("1.0", "end")
             self.chat_box.configure(state="disabled")
@@ -1314,10 +1338,10 @@ class AlfredApp(ctk.CTk):
         barra_input = ctk.CTkFrame(frame, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_CRIMSON)
         barra_input.grid(row=3, column=0, padx=12, pady=(0, 12), sticky="ew")
 
-        ctk.CTkButton(
+        self.btn_anexar_chat = ctk.CTkButton(
             barra_input,
-            text="IMG",
-            width=75,
+            text="ANEXAR",
+            width=92,
             height=36,
             corner_radius=0,
             fg_color=CP_PANEL,
@@ -1325,9 +1349,10 @@ class AlfredApp(ctk.CTk):
             border_width=1,
             border_color=CP_AQUA,
             text_color=CP_AQUA,
-            font=fonte_display(12),
-            command=self._anexar_imagem,
-        ).pack(side="left", padx=(8, 4), pady=8)
+            font=fonte_display(11),
+            command=self._abrir_dialogo_anexos,
+        )
+        self.btn_anexar_chat.pack(side="left", padx=(8, 4), pady=8)
 
         ctk.CTkButton(
             barra_input,
@@ -1452,18 +1477,43 @@ class AlfredApp(ctk.CTk):
         except Exception:
             pass
 
-    def enviar_mensagem(self):
-        if not self.usuario_atual:
-            self._mostrar_login()
+    def _atualizar_botao_anexos(self):
+        botao = getattr(self, "btn_anexar_chat", None)
+        if botao is None:
             return
-        msg = self.entry_chat.get().strip()
-        if not msg:
-            return
-        self.entry_chat.delete(0, "end")
-        self._append_chat(f"{_nome_exibicao_chat(self.usuario_atual)} > {msg}\n")
-        _registrar_interacao_no_contexto(msg)
-        self._iniciar_status_ia(msg)
+        qtd = len(getattr(self, "_anexos_pendentes", []) or [])
+        try:
+            botao.configure(text=f"ANEXAR ({qtd})" if qtd else "ANEXAR")
+        except Exception:
+            pass
 
+    def _abrir_dialogo_anexos(self):
+        try:
+            from anexo_dialogo_alfred import DialogoAnexos
+            DialogoAnexos(
+                self,
+                caminhos_iniciais=list(getattr(self, "_anexos_pendentes", []) or []),
+                ao_confirmar=self._definir_anexos_pendentes,
+            )
+        except Exception as exc:
+            self._append_chat(f"[ERRO] Não foi possível abrir o seletor de anexos: {exc}\n")
+
+    def _definir_anexos_pendentes(self, caminhos):
+        limpos: list[str] = []
+        for caminho in caminhos or []:
+            texto = str(caminho or "").strip()
+            if texto and texto not in limpos:
+                limpos.append(texto)
+        self._anexos_pendentes = limpos
+        self._atualizar_botao_anexos()
+        if limpos:
+            nomes = ", ".join(Path(caminho).name or caminho for caminho in limpos[:6])
+            extra = f" (+{len(limpos) - 6})" if len(limpos) > 6 else ""
+            self._append_chat(f"[ANEXOS] {len(limpos)} selecionado(s): {nomes}{extra}\n")
+
+    def _preparar_envio_chat(self, msg: str):
+        self._registrar_interacao_no_contexto(msg)
+        self._iniciar_status_ia(msg)
         with self._lock_chat:
             if not isinstance(self.historico, list) or not self.historico:
                 self.historico = [_montar_system_prompt_com_personalidade()]
@@ -1473,7 +1523,9 @@ class AlfredApp(ctk.CTk):
             self.historico = hist_snapshot + [{"role": "user", "content": msg}]
             if len(self.historico) > 9:
                 self.historico = [self.historico[0]] + self.historico[-8:]
+        return hist_snapshot
 
+    def _submeter_chat_agora(self, msg: str, hist_snapshot: list, contexto_anexos: str = ""):
         iniciou = [False]
         recebeu_chunk = [False]
 
@@ -1529,9 +1581,56 @@ class AlfredApp(ctk.CTk):
                 on_chunk=_on_chunk,
                 on_done=_on_done,
                 origem="Chat HUD",
+                contexto_anexos=contexto_anexos,
             )
         except Exception as exc:
             _on_done(str(exc), 0.0, False)
+
+    def enviar_mensagem(self):
+        if not self.usuario_atual:
+            self._mostrar_login()
+            return
+        msg = self.entry_chat.get().strip()
+        anexos = list(getattr(self, "_anexos_pendentes", []) or [])
+        if not msg and not anexos:
+            return
+        if not msg and anexos:
+            msg = "Analise os anexos enviados."
+        self.entry_chat.delete(0, "end")
+        if not anexos:
+            self._append_chat(f"{_nome_exibicao_chat(self.usuario_atual)} > {msg}\n")
+            hist_snapshot = self._preparar_envio_chat(msg)
+            self._submeter_chat_agora(msg, hist_snapshot)
+            return
+
+        self._anexos_pendentes = []
+        self._atualizar_botao_anexos()
+        nomes = ", ".join(Path(caminho).name or caminho for caminho in anexos[:6])
+        extra = f" (+{len(anexos) - 6})" if len(anexos) > 6 else ""
+        self._append_chat(f"{_nome_exibicao_chat(self.usuario_atual)} > {msg}\n[Anexos: {len(anexos)} arquivo(s)/pasta(s) - {nomes}{extra}]\n")
+        hist_snapshot = self._preparar_envio_chat(msg)
+
+        def _worker():
+            try:
+                from anexos_alfred import processar_anexos
+                res = processar_anexos(anexos, pergunta=msg, analisar_midias=True)
+            except Exception as exc:
+                res = {"ok": False, "itens": [], "erros": [str(exc)], "resumo": "", "contexto": ""}
+
+            def _continuar():
+                if not res.get("itens"):
+                    erro = "; ".join(res.get("erros") or ["nenhum anexo pôde ser lido"])
+                    self._append_chat(f"[ERRO] Não foi possível processar os anexos: {erro}\n\n")
+                    self._finalizar_status_ia(False)
+                    return
+                self._append_chat(f"[ANEXOS] {res.get('resumo', 'processados')}\n")
+                for aviso in (res.get("erros") or [])[:5]:
+                    self._append_chat(f"[ANEXOS/AVISO] {aviso}\n")
+                self._submeter_chat_agora(msg, hist_snapshot, contexto_anexos=res.get("contexto", ""))
+
+            self.after(0, _continuar)
+
+        threading.Thread(target=_worker, daemon=True).start()
 
     def _montar_tela_prazos(self):
         frame = ctk.CTkFrame(self.container, fg_color=CP_PANEL, corner_radius=0, border_width=1, border_color=CP_BORDER)
@@ -1702,7 +1801,7 @@ class AlfredApp(ctk.CTk):
 
         ctk.CTkLabel(
             header,
-            text="// MONITOR MULTITAREFA v12.8 :: PIPELINES CONCORRENTES",
+            text="// MONITOR MULTITAREFA v13.0 :: PIPELINES CONCORRENTES",
             font=fonte_display(11),
             text_color=CP_YELLOW,
         ).grid(row=0, column=0, padx=10, pady=(6, 0), sticky="w")
@@ -2483,19 +2582,6 @@ class AlfredApp(ctk.CTk):
                 self.after(120, self.destroy)
             except Exception:
                 pass
-
-    def _anexar_imagem(self):
-        caminho = filedialog.askopenfilename(title="Selecione uma imagem", filetypes=[("Imagens", "*.png *.jpg *.jpeg *.webp")])
-        if not caminho:
-            return
-        self._append_chat(f"{_nome_exibicao_chat(self.usuario_atual)} > [Imagem: {os.path.basename(caminho)}]\n")
-
-        def _worker():
-            from visao_alfred import analisar_imagem
-            res = analisar_imagem(caminho)
-            self.after(0, self._append_chat, f"ALFRED > {res}\n\n")
-
-        threading.Thread(target=_worker, daemon=True).start()
 
     def _montar_tela_memoria(self):
         frame = ctk.CTkFrame(self.container, fg_color=CP_PANEL, corner_radius=0, border_width=1, border_color=CP_BORDER)

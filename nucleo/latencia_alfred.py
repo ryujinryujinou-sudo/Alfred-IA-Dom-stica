@@ -1,4 +1,4 @@
-"""Núcleo de otimização de latência do NETRUNNER OS v12.8.
+"""Núcleo de otimização de latência do NETRUNNER OS v13.0.
 
 O módulo separa solicitações simples de conversação do caminho pesado de missões,
 reduzindo contexto/predição e mantendo o modelo quente por mais tempo no Ollama.
@@ -72,12 +72,15 @@ def montar_mensagens_fast(
     *,
     incluir_contexto_pessoal: bool = True,
     incluir_historico: bool = True,
+    contexto_memoria_extra: str = "",
 ) -> list[dict[str, str]]:
     # Prompt compacto: evita reavaliar centenas de tokens em cada resposta curta.
     system_content = (
         "Você é o ALFRED (NETRUNNER OS). Responda em português do Brasil, direto, "
         "objetivo e breve, com naturalidade humana. Pense de forma crítica: não invente "
-        "fatos e reconheça incerteza quando existir."
+        "fatos e reconheça incerteza quando existir. Você emula emoções internas; se "
+        "perguntarem como se sente, responda em primeira pessoa a partir do seu estado, "
+        "sem negar sentimentos nem recitar disclaimer de IA."
     )
     try:
         from personalidade import (
@@ -98,6 +101,8 @@ def montar_mensagens_fast(
             system_content = f"{system_content}\n{resumo_emocional}"
     except Exception:
         pass
+    if str(contexto_memoria_extra or "").strip():
+        system_content = f"{system_content}\n{str(contexto_memoria_extra).strip()}"
     mensagens = [{"role": "system", "content": system_content}]
     if incluir_historico:
         for msg in (historico or [])[-2:]:
@@ -164,7 +169,12 @@ def _resolver_modelo_rapido() -> str:
     return MODELO_TEXTO
 
 
-def responder_rapido(texto: str, historico: list[dict[str, str]] | None = None) -> tuple[str, float] | None:
+def responder_rapido(
+    texto: str,
+    historico: list[dict[str, str]] | None = None,
+    *,
+    contexto_memoria: str = "",
+) -> tuple[str, float] | None:
     t0 = time.perf_counter()
     try:
         from personalidade import resposta_pessoal_local
@@ -191,7 +201,7 @@ def responder_rapido(texto: str, historico: list[dict[str, str]] | None = None) 
     modelo_rapido = _resolver_modelo_rapido()
     opts = opcoes_fast_path()
     keep_alive = os.environ.get("ALFRED_FAST_KEEP_ALIVE", "30m")
-    mensagens = montar_mensagens_fast(texto, historico)
+    mensagens = montar_mensagens_fast(texto, historico, contexto_memoria_extra=contexto_memoria)
 
     t0 = time.perf_counter()
     try:

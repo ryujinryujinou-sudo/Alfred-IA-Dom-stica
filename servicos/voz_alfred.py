@@ -1,6 +1,6 @@
 """Pipeline local de voz do ALFRED: VAD -> STT -> Ollama -> TTS.
 
-v12.8: Voice Link resiliente, diagnóstico detalhado, normalização pt-BR,
+v13.0: Voice Link resiliente, diagnóstico detalhado, normalização pt-BR,
 saída Piper compatível com wave.Wave_write, síntese por blocos e estado operacional.
 """
 from __future__ import annotations

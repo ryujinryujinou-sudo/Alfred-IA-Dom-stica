@@ -108,7 +108,7 @@ if not _CORS_ORIGINS:
         f"http://localhost:{SERVER_PORT}",
     ]
 
-app = FastAPI(title="A.L.F.R.E.D. // Assistant Runtime", version="12.8.0")
+app = FastAPI(title="A.L.F.R.E.D. // Assistant Runtime", version="13.0.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -407,6 +407,14 @@ def _exigir_login(usuario: dict[str, Any] | None) -> dict[str, Any]:
     return usuario
 
 
+try:
+    from configuracoes_api_alfred import criar_router_alfred
+except Exception:
+    from servidor.configuracoes_api_alfred import criar_router_alfred
+
+app.include_router(criar_router_alfred(_validar_token))
+
+
 def _cliente_local(host: str) -> bool:
     valor = str(host or "").strip().lower()
     return valor in {"127.0.0.1", "::1", "localhost", "testclient"} or valor.startswith("127.")
@@ -528,6 +536,18 @@ def _chamar_responder_alfred(
             base = ferramentas_alfred.montar_prompt_sistema(modo_rapido=True)
             base_txt = str(base.get("content", "")) if isinstance(base, dict) else str(base)
             system_text = f"{base_txt}\n\n{obter_prompt_personalidade()}".strip()
+            try:
+                if user_id:
+                    from memoria_conversa_alfred import contexto_para_prompt
+                    contexto_memoria = contexto_para_prompt(mensagem, user_id)
+                    if contexto_memoria:
+                        system_text = f"{system_text}\n\n{contexto_memoria}"
+                    from rotina_alfred import contexto_rotina_para_prompt
+                    contexto_rotina = contexto_rotina_para_prompt(user_id)
+                    if contexto_rotina:
+                        system_text = f"{system_text}\n\n{contexto_rotina}"
+            except Exception:
+                pass
             resp = ferramentas_alfred.chat_ollama_seguro(
                 modelo=ferramentas_alfred.MODELO_TEXTO,
                 messages=[
@@ -538,6 +558,11 @@ def _chamar_responder_alfred(
                 keep_alive=ferramentas_alfred.KEEP_ALIVE_PADRAO,
             )
             resposta = resp.message.content if hasattr(resp, "message") else resp["message"]["content"]
+            try:
+                from memoria_conversa_alfred import registrar_turno
+                registrar_turno(user_id or None, mensagem, resposta, origem="servidor_fallback")
+            except Exception:
+                pass
             try:
                 from personalidade import processar_mensagem_personalidade
                 processar_mensagem_personalidade(mensagem, user_id or None)
@@ -824,7 +849,7 @@ def index():
     idx = _encontrar_index_html()
     if idx is not None:
         return FileResponse(str(idx), media_type="text/html", headers=NO_CACHE_HEADERS)
-    return HTMLResponse("<h1>NETRUNNER OS v12.8 // index.html não encontrado</h1>", status_code=404, headers=NO_CACHE_HEADERS)
+    return HTMLResponse("<h1>NETRUNNER OS v13.0 // index.html não encontrado</h1>", status_code=404, headers=NO_CACHE_HEADERS)
 
 
 @app.get("/sw.js")
@@ -887,7 +912,7 @@ def health(
     return {
         "status": "online",
         "agente": "ALFRED",
-        "versao": "A.L.F.R.E.D. v12.8",
+        "versao": "A.L.F.R.E.D. v13.0",
         "autenticacao": bool(API_TOKEN),
         "boot_id": BOOT_ID,
         "ultima_atualizacao_pc": ULTIMA_ATUALIZACAO_PC,

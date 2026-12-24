@@ -389,6 +389,7 @@ class OrquestradorMultitarefaAlfred:
         on_done: Optional[Callable[[str, float, bool], None]] = None,
         origem: str = "HUD",
         cancelar: Optional[Callable[[], bool]] = None,
+        contexto_anexos: str = "",
     ) -> str:
         msg_limpa = str(mensagem or "").strip()
         try:
@@ -396,6 +397,30 @@ class OrquestradorMultitarefaAlfred:
             processar_mensagem_personalidade(msg_limpa)
         except Exception:
             pass
+        uid_conversa = None
+        contexto_memoria = ""
+        try:
+            from personalidade import usuario_ativo
+            uid_conversa = usuario_ativo()
+        except Exception:
+            uid_conversa = None
+        if uid_conversa and msg_limpa:
+            try:
+                from memoria_conversa_alfred import contexto_para_prompt, registrar_mensagem_usuario
+                contexto_memoria = contexto_para_prompt(msg_limpa, uid_conversa)
+                registrar_mensagem_usuario(msg_limpa, uid_conversa, origem=origem)
+            except Exception:
+                contexto_memoria = ""
+            try:
+                from rotina_alfred import contexto_rotina_para_prompt
+                contexto_rotina = contexto_rotina_para_prompt(uid_conversa)
+                if contexto_rotina:
+                    contexto_memoria = f"{contexto_memoria}\n\n{contexto_rotina}".strip()
+            except Exception:
+                pass
+        anexos_txt = str(contexto_anexos or "").strip()
+        if anexos_txt:
+            contexto_memoria = f"{contexto_memoria}\n\n{anexos_txt}".strip()
         capacidade = resolver_capacidade(msg_limpa)
         usar_tools = precisa_ferramentas(msg_limpa)
         cat = "capacidades" if capacidade else ("ferramentas" if usar_tools else "chat_rapido")
@@ -452,6 +477,20 @@ class OrquestradorMultitarefaAlfred:
                     except Exception:
                         pass
 
+            def _persistir_resposta_conversa(texto_final: str) -> None:
+                if not uid_conversa or not str(texto_final or "").strip():
+                    return
+                try:
+                    from memoria_conversa_alfred import registrar_resposta_alfred
+                    registrar_resposta_alfred(
+                        str(texto_final),
+                        mensagem_usuario=msg_limpa,
+                        usuario_id=uid_conversa,
+                        origem=origem,
+                    )
+                except Exception:
+                    pass
+
             try:
                 if _cancelada():
                     _finalizar_cancelada()
@@ -483,6 +522,7 @@ class OrquestradorMultitarefaAlfred:
                         resultado=texto_final,
                     )
                     _emitir_chunk(texto_final)
+                    _persistir_resposta_conversa(texto_final)
                     if on_done:
                         on_done(texto_final, dur, True)
                     return
@@ -523,6 +563,7 @@ class OrquestradorMultitarefaAlfred:
                         resultado=texto_final,
                     )
                     _emitir_chunk(texto_final)
+                    _persistir_resposta_conversa(texto_final)
                     if on_done:
                         on_done(texto_final, dur, bool(resultado_capacidade.get("ok")))
                     return
@@ -532,6 +573,8 @@ class OrquestradorMultitarefaAlfred:
                     from personalidade import obter_prompt_personalidade
 
                     personalidade_txt = obter_prompt_personalidade()
+                    if contexto_memoria:
+                        personalidade_txt = f"{personalidade_txt}\n\n{contexto_memoria}".strip()
                     if personalidade_txt:
                         base_txt = (
                             str(prompt_sys.get("content", ""))
@@ -556,7 +599,11 @@ class OrquestradorMultitarefaAlfred:
                     rapido = None
                     try:
                         from latencia_alfred import responder_rapido
-                        rapido = responder_rapido(msg_limpa, historico)
+                        rapido = responder_rapido(
+                            msg_limpa,
+                            historico,
+                            contexto_memoria=contexto_memoria,
+                        )
                     except Exception:
                         rapido = None
                     if rapido:
@@ -574,6 +621,7 @@ class OrquestradorMultitarefaAlfred:
                                 resultado=texto_final,
                             )
                             _emitir_chunk(texto_final)
+                            _persistir_resposta_conversa(texto_final)
                             if on_done:
                                 on_done(texto_final, float(dur_rapido), True)
                             return
@@ -587,6 +635,7 @@ class OrquestradorMultitarefaAlfred:
                                 msg_limpa,
                                 historico,
                                 incluir_contexto_pessoal=False,
+                                contexto_memoria_extra=contexto_memoria,
                             )
                             opts_stream = opcoes_stream_rapido()
                     except Exception:
@@ -811,6 +860,7 @@ class OrquestradorMultitarefaAlfred:
                         _finalizar_cancelada()
                         return
 
+                _persistir_resposta_conversa(texto_final)
                 dur = time.perf_counter() - t0
                 self._atualizar_tarefa(
                     tarefa,

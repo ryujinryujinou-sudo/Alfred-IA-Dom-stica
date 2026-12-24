@@ -404,13 +404,78 @@ def extrair_trechos_relevantes(texto: str, termo: str, max_chars: int = 1800, ma
     return saida[:max_chars]
 
 
+def _registrar_site_rotina(url: str) -> None:
+    try:
+        try:
+            from personalidade import usuario_ativo
+            from rotina_alfred import registrar_uso_site
+        except Exception:
+            from nucleo.personalidade import usuario_ativo
+            from nucleo.rotina_alfred import registrar_uso_site
+        uid = usuario_ativo()
+        if uid:
+            registrar_uso_site(url, uid)
+    except Exception:
+        pass
+
+
+def baixar_texto_seguro(
+    url: str,
+    *,
+    max_bytes: int = 1_000_000,
+    tipos_permitidos: tuple[str, ...] = ("text/calendar", "text/plain", "application/ics"),
+) -> str:
+    """Baixa conteúdo textual de uma URL validada contra SSRF, incluindo redirects."""
+    ok, motivo, url_limpa = validar_url_web(url)
+    if not ok:
+        raise ValueError(f"ERRO DE SEGURANÇA: {motivo}")
+    limite = max(1024, min(int(max_bytes), _MAX_HTML_BYTES))
+    try:
+        req = urllib.request.Request(
+            url_limpa,
+            headers={
+                "User-Agent": "ALFRED-NETRUNNER/13.0 (+local assistant)",
+                "Accept": "text/calendar,text/plain,application/ics,*/*;q=0.2",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            final_url = resp.geturl()
+            ok_final, motivo_final, _ = validar_url_web(final_url)
+            if not ok_final:
+                raise ValueError(f"ERRO DE SEGURANÇA: redirecionamento bloqueado: {motivo_final}")
+            content_type = (resp.headers.get("Content-Type") or "").lower()
+            if content_type and not any(t in content_type for t in (*tipos_permitidos, "application/octet-stream")):
+                raise ValueError(f"Conteúdo não textual permitido: {content_type}")
+            tamanho = int(resp.headers.get("Content-Length") or 0)
+            if tamanho > limite:
+                raise ValueError(f"Conteúdo excede o limite de {limite} bytes.")
+            chunks: list[bytes] = []
+            total = 0
+            while total < limite:
+                chunk = resp.read(min(65536, limite - total))
+                if not chunk:
+                    break
+                chunks.append(chunk)
+                total += len(chunk)
+            charset = resp.headers.get_content_charset() or "utf-8"
+            return b"".join(chunks).decode(charset, errors="replace")
+    except ValueError:
+        raise
+    except Exception as exc:
+        raise RuntimeError(f"Erro ao baixar '{url_limpa}': {exc}") from exc
+
+
+def baixar_texto_ics_seguro(url: str) -> str:
+    return baixar_texto_seguro(url)
+
+
 def _baixar_html_validado(url_limpa: str) -> tuple[bool, str, str, str]:
     """Baixa HTML de uma URL já validada, aplicando limites e checagem de redirect."""
     try:
         req = urllib.request.Request(
             url_limpa,
             headers={
-                "User-Agent": "ALFRED-NETRUNNER/12.8 (+local assistant)",
+                "User-Agent": "ALFRED-NETRUNNER/13.0 (+local assistant)",
                 "Accept": "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5",
                 "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8",
             },
@@ -450,6 +515,7 @@ def ler_pagina_web(url: str, max_chars: int = 12000) -> str:
     ok_html, final_url, html, erro = _baixar_html_validado(url_limpa)
     if not ok_html:
         return erro
+    _registrar_site_rotina(final_url)
     try:
         dados = extrair_texto_html(html, max_chars=max_chars)
         if not dados["texto"]:
@@ -478,6 +544,7 @@ def navegar_pagina_web(url: str, max_chars: int = 6000, max_links: int = 12) -> 
     ok_html, final_url, html, erro = _baixar_html_validado(url_limpa)
     if not ok_html:
         return erro
+    _registrar_site_rotina(final_url)
     try:
         dados = extrair_texto_html(html, max_chars=max_chars)
         texto = _sanitizar_externo(str(dados.get("texto") or "")[:max_chars])

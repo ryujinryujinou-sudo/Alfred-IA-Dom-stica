@@ -96,7 +96,16 @@ def test_registry_registra_mapas_governanca_e_executa_com_isolamento(monkeypatch
     reg = ToolRegistry()
     registro.registrar_ferramentas_padrao(reg)
     mapa = registro.mapa_completo_ferramentas()
-    assert len(v9_tools.MAPA_FERRAMENTAS_V9) == 34
+    assert len(v9_tools.MAPA_FERRAMENTAS_V9) == 44
+    for nome_v13 in (
+        "analisar_rotina_alfred",
+        "consultar_calendario_alfred",
+        "adicionar_evento_calendario_alfred",
+        "ler_link_alfred",
+        "acessar_link_alfred",
+        "analisar_anexos_alfred",
+    ):
+        assert nome_v13 in v9_tools.MAPA_FERRAMENTAS_V9
     assert set(v9_tools.MAPA_FERRAMENTAS_V9) <= set(reg.names())
     assert len(reg.names()) >= 100
     assert len(reg.names()) == len(mapa)

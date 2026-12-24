@@ -59,7 +59,7 @@ def inicializar_tabela_aprendizados(conn: Optional[sqlite3.Connection] = None) -
 
 
 def inicializar_banco(caminho: str = CAMINHO_DB) -> None:
-    """Cria todas as tabelas do ALFRED v12.8 e garante compatibilidade com DatabaseNeuralUI."""
+    """Cria todas as tabelas do ALFRED v13.0 e garante compatibilidade com DatabaseNeuralUI."""
     with conectar_db(caminho) as conn:
         conn.executescript(
             """

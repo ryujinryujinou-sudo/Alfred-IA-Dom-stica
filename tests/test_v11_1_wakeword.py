@@ -2,7 +2,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 def test_requirements_use_litert_not_tflite_runtime():
-    t = (ROOT / "requirements-v11.1-wakeword.txt").read_text(encoding="utf-8")
+    t = (ROOT / "requirements.txt").read_text(encoding="utf-8")
     assert "tflite-runtime>" not in t
     assert "ai-edge-litert" in t
     assert "onnxruntime" in t
