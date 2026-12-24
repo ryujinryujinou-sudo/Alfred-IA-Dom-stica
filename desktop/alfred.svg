@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-<rect x="4" y="4" width="120" height="120" rx="20" fill="#090A0F" stroke="#00F0FF" stroke-width="4"/>
-<circle cx="64" cy="56" r="30" fill="#11131D" stroke="#FCEE0A" stroke-width="3"/>
-<circle cx="52" cy="52" r="5" fill="#00F0FF"/>
-<circle cx="76" cy="52" r="5" fill="#00F0FF"/>
-<path d="M45 70 Q64 82 83 70" fill="none" stroke="#FF003C" stroke-width="4" stroke-linecap="round"/>
-<text x="64" y="108" text-anchor="middle" font-family="monospace" font-size="15" font-weight="700" fill="#00FF9F">ALFRED</text>
+<rect width="128" height="128" fill="#000000"/>
+<circle cx="64" cy="64" r="56" fill="#FFFFFF"/>
+<path d="M34 47 L44 24 L57 43 Q64 41 71 43 L84 24 L94 47 Q99 58 97 70 Q94 96 64 103 Q34 96 31 70 Q29 58 34 47 Z" fill="#000000"/>
+<path d="M45 60 Q52 54 59 60 Q52 63 45 60 Z" fill="#FFFFFF"/>
+<path d="M69 60 Q76 54 83 60 Q76 63 69 60 Z" fill="#FFFFFF"/>
+<path d="M58 79 Q64 84 70 79" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
 </svg>

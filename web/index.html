@@ -14,22 +14,55 @@
       --bg: #000000;
       --panel: #070104;
       --card: #10020A;
+      --card-hover: #1B030D;
       --border: #880425;
+      --border-width: 1px;
       --crimson: #C5003C;
       --yellow: #F3E600;
       --aqua: #55EAD4;
       --magenta: #C5003C;
       --green: #55EAD4;
+      --success: #55EAD4;
       --text: #9DF3E6;
       --muted: #8A5A66;
-      --mono: "Departure Mono", "Courier New", Consolas, monospace;
-      --display: "Faster One", "Departure Mono", "Courier New", monospace;
+      --yellow-hover: #CFC400;
+      --aqua-hover: #3FC9B5;
+      --crimson-hover: #A30031;
+      --on-yellow: #0B0B0F;
+      --on-aqua: #0B0B0F;
+      --on-crimson: #FAF7F0;
+      --on-primary: var(--on-yellow);
+      --on-accent: var(--on-aqua);
+      --user-bg: #1B030D;
+      --user-text: #F3E6A8;
+      --status-bg: #021410;
+      --error: #FF5566;
+      --error-bg: #1A0008;
+      --radius-card: 0px;
+      --radius-btn: 0px;
+      --radius-input: 0px;
+      --font-body: "Departure Mono", "Courier New", Consolas, monospace;
+      --font-mono: "Departure Mono", "Courier New", Consolas, monospace;
+      --font-display: "Faster One", "Departure Mono", "Courier New", monospace;
+      --mono: var(--font-mono);
+      --display: var(--font-display);
+      --bg-image: none;
+      --card-shadow: none;
+      --glow: transparent;
+      --title-transform: uppercase;
+      --title-weight: 400;
+      --title-spacing: 0.5px;
+      --btn-transform: uppercase;
+      --overlay: rgba(0, 0, 0, 0.86);
+      --overlay-forte: rgba(0, 0, 0, 0.96);
     }
-    * { box-sizing: border-box; font-family: var(--mono); }
+    * { box-sizing: border-box; font-family: var(--font-body); }
     html, body {
       margin: 0;
       padding: 0;
-      background: var(--bg);
+      background-color: var(--bg);
+      background-image: var(--bg-image);
+      background-attachment: fixed;
       color: var(--text);
       min-height: 100dvh;
       height: 100dvh;
@@ -50,38 +83,40 @@
       z-index: 10;
     }
     .brand h1 {
-      margin: 0; font-family: var(--display); font-weight: normal; font-size: 1.05rem;
-      color: var(--yellow); letter-spacing: 1px;
+      margin: 0; font-family: var(--font-display); font-weight: var(--title-weight);
+      text-transform: var(--title-transform); font-size: 1.05rem;
+      color: var(--yellow); letter-spacing: var(--title-spacing);
     }
     .brand small { display: block; font-size: 0.66rem; color: var(--aqua); letter-spacing: 0.5px; }
 
     .header-right { display: flex; align-items: center; gap: 6px; }
     .status-badge {
       display: flex; align-items: center; gap: 6px;
-      padding: 4px 8px; border-radius: 0; font-size: 0.7rem; font-weight: bold;
-      border: 1px solid var(--aqua); color: var(--aqua); background: #021410;
+      padding: 4px 8px; border-radius: var(--radius-btn); font-size: 0.7rem; font-weight: bold;
+      border: var(--border-width) solid var(--aqua); color: var(--aqua); background: var(--status-bg);
       letter-spacing: 0.5px;
     }
     .status-dot {
-      width: 8px; height: 8px; border-radius: 0;
+      width: 8px; height: 8px; border-radius: 50%;
       background: var(--aqua);
     }
     .status-badge.offline {
-      border-color: var(--crimson); color: #FF9EB5; background: #1A0008;
+      border-color: var(--crimson); color: var(--error); background: var(--error-bg);
     }
     .status-badge.offline .status-dot {
       background: var(--crimson);
     }
     .btn-icon {
-      background: var(--card); border: 1px solid var(--border); color: var(--yellow);
-      padding: 5px 9px; border-radius: 0; font-family: var(--display); font-size: 0.72rem;
-      cursor: pointer; letter-spacing: 0.5px;
+      background: var(--card); border: var(--border-width) solid var(--border); color: var(--yellow);
+      padding: 5px 9px; border-radius: var(--radius-btn); font-family: var(--font-display);
+      font-size: 0.72rem; cursor: pointer; letter-spacing: var(--title-spacing);
+      text-transform: var(--btn-transform);
     }
-    .btn-icon:hover { border-color: var(--yellow); background: #1B030D; }
+    .btn-icon:hover { border-color: var(--yellow); background: var(--card-hover); }
 
     #sync-bar {
       background: var(--panel);
-      border-bottom: 1px solid var(--border);
+      border-bottom: var(--border-width) solid var(--border);
       color: var(--aqua);
       font-size: 0.7rem;
       padding: 4px 10px;
@@ -92,28 +127,29 @@
       flex-shrink: 0;
     }
     #sync-bar.warn {
-      background: #1A0008;
-      color: #FF9EB5;
+      background: var(--error-bg);
+      color: var(--error);
     }
 
     nav.tabs {
       display: flex;
       overflow-x: auto;
-      background: var(--bg);
-      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      border-bottom: var(--border-width) solid var(--border);
       padding: 6px 8px;
       gap: 6px;
       flex-shrink: 0;
       -webkit-overflow-scrolling: touch;
     }
     .tab-btn {
-      background: var(--card); border: 1px solid var(--border); color: var(--text);
-      padding: 6px 10px 4px; border-radius: 0; font-family: var(--display); font-size: 0.74rem;
-      letter-spacing: 0.5px; white-space: nowrap; cursor: pointer; flex-shrink: 0;
+      background: var(--card); border: var(--border-width) solid var(--border); color: var(--text);
+      padding: 6px 10px 5px; border-radius: var(--radius-btn); font-family: var(--font-display);
+      font-weight: var(--title-weight); font-size: 0.74rem; letter-spacing: var(--title-spacing);
+      text-transform: var(--btn-transform); white-space: nowrap; cursor: pointer; flex-shrink: 0;
     }
     .tab-btn:hover { border-color: var(--aqua); color: var(--aqua); }
     .tab-btn.active {
-      background: var(--yellow); color: #000000; border-color: var(--yellow);
+      background: var(--yellow); color: var(--on-yellow); border-color: var(--yellow);
     }
 
     main {
@@ -134,15 +170,15 @@
 
     .quick-actions {
       display: flex; gap: 6px; padding: 7px 10px; overflow-x: auto;
-      background: var(--panel); border-bottom: 1px solid var(--border); flex-shrink: 0;
+      background: var(--panel); border-bottom: var(--border-width) solid var(--border); flex-shrink: 0;
     }
     .quick-actions button {
-      background: var(--card); border: 1px solid var(--aqua); color: var(--aqua);
-      padding: 5px 9px; border-radius: 0; font-size: 0.7rem; font-weight: bold;
+      background: var(--card); border: var(--border-width) solid var(--aqua); color: var(--aqua);
+      padding: 5px 9px; border-radius: var(--radius-btn); font-size: 0.7rem; font-weight: bold;
       white-space: nowrap; cursor: pointer; flex-shrink: 0; letter-spacing: 0.5px;
     }
-    .quick-actions button:hover { background: #06231F; }
-    .quick-actions button:active { background: var(--aqua); color: #000000; }
+    .quick-actions button:hover { background: var(--card-hover); }
+    .quick-actions button:active { background: var(--aqua); color: var(--on-aqua); }
 
     #chat-log {
       flex: 1;
@@ -153,13 +189,14 @@
       flex-direction: column;
       gap: 8px;
       -webkit-overflow-scrolling: touch;
-      background: var(--bg);
+      background: transparent;
     }
     .msg {
-      padding: 9px 12px; border-radius: 0; max-width: 92%;
+      padding: 9px 12px; border-radius: var(--radius-card); max-width: 92%;
       line-height: 1.42; font-size: 0.84rem; white-space: pre-wrap; word-break: break-word;
+      box-shadow: var(--card-shadow);
     }
-    .msg.user { align-self: flex-end; background: #1B030D; border-right: 3px solid var(--yellow); color: #F3E6A8; }
+    .msg.user { align-self: flex-end; background: var(--user-bg); border-right: 3px solid var(--yellow); color: var(--user-text); }
     .msg.alfred { align-self: flex-start; background: var(--card); border-left: 3px solid var(--aqua); }
 
     .chat-status {
@@ -168,14 +205,14 @@
       gap: 8px;
       padding: 6px 12px;
       background: var(--panel);
-      border-top: 1px solid var(--border);
+      border-top: var(--border-width) solid var(--border);
       color: var(--aqua);
       font-size: 0.74rem;
       letter-spacing: 0.5px;
       flex-shrink: 0;
     }
     .chat-status.active { display: flex; }
-    .chat-status.erro { color: #FF9EB5; border-top-color: var(--crimson); }
+    .chat-status.erro { color: var(--error); border-top-color: var(--crimson); }
     .chat-status.erro .status-dot { background: var(--crimson); }
     .chat-status .status-dot { flex-shrink: 0; animation: alfred-pulse 0.9s steps(2, end) infinite; }
     #chat-status-text { white-space: nowrap; }
@@ -204,138 +241,138 @@
       z-index: 15;
     }
     input, select, textarea {
-      background: var(--bg); border: 1px solid var(--border); color: var(--text);
-      padding: 9px 10px; border-radius: 0; font-size: 0.88rem; outline: none;
+      background: var(--panel); border: var(--border-width) solid var(--border); color: var(--text);
+      padding: 9px 10px; border-radius: var(--radius-input); font-size: 0.88rem; outline: none;
     }
     input::placeholder, textarea::placeholder { color: var(--muted); }
-    input:focus, select:focus, textarea:focus { border-color: var(--yellow); }
+    input:focus, select:focus, textarea:focus { border-color: var(--yellow); box-shadow: 0 0 0 2px var(--glow); }
     .input-bar input { flex: 1; min-width: 0; }
 
     .btn-primary {
-      background: var(--yellow); color: #000000; border: none; padding: 8px 13px 6px;
-      border-radius: 0; font-family: var(--display); font-size: 0.8rem; letter-spacing: 0.5px;
+      background: var(--yellow); color: var(--on-yellow); border: none; padding: 8px 13px 8px;
+      border-radius: var(--radius-btn); font-family: var(--font-display); font-weight: var(--title-weight);
+      font-size: 0.8rem; letter-spacing: var(--title-spacing); text-transform: var(--btn-transform);
       cursor: pointer; flex-shrink: 0;
     }
-    .btn-primary:hover { background: #CFC400; }
-    .btn-cyan {
-      background: var(--aqua); color: #000000; border: none; padding: 7px 12px 5px;
-      border-radius: 0; font-family: var(--display); font-size: 0.78rem; letter-spacing: 0.5px;
+    .btn-primary:hover { background: var(--yellow-hover); }
+    .btn-cyan, .btn-green {
+      background: var(--aqua); color: var(--on-aqua); border: none; padding: 7px 12px 7px;
+      border-radius: var(--radius-btn); font-family: var(--font-display); font-weight: var(--title-weight);
+      font-size: 0.78rem; letter-spacing: var(--title-spacing); text-transform: var(--btn-transform);
       cursor: pointer;
     }
-    .btn-cyan:hover { background: #3FC9B5; }
-    .btn-green {
-      background: var(--aqua); color: #000000; border: none; padding: 7px 12px 5px;
-      border-radius: 0; font-family: var(--display); font-size: 0.78rem; letter-spacing: 0.5px;
-      cursor: pointer;
-    }
-    .btn-green:hover { background: #3FC9B5; }
+    .btn-cyan:hover, .btn-green:hover { background: var(--aqua-hover); }
     .mission-countdown { color: var(--aqua); font-weight: bold; }
-    .mission-expired { color: #FF9EB5; font-weight: bold; }
+    .mission-expired { color: var(--error); font-weight: bold; }
     .voice-active { border-color: var(--crimson) !important; color: var(--crimson) !important; }
 
     .btn-danger {
-      background: var(--crimson); color: var(--yellow); border: none; padding: 6px 10px 4px;
-      border-radius: 0; font-family: var(--display); font-size: 0.74rem; letter-spacing: 0.5px;
+      background: var(--crimson); color: var(--on-crimson); border: none; padding: 6px 10px 6px;
+      border-radius: var(--radius-btn); font-family: var(--font-display); font-weight: var(--title-weight);
+      font-size: 0.74rem; letter-spacing: var(--title-spacing); text-transform: var(--btn-transform);
       cursor: pointer;
     }
-    .btn-danger:hover { background: #A30031; }
+    .btn-danger:hover { background: var(--crimson-hover); }
 
     .scroll-area {
       flex: 1; min-height: 0; overflow-y: auto; padding: 10px 12px;
       display: flex; flex-direction: column; gap: 10px; -webkit-overflow-scrolling: touch;
-      background: var(--bg);
+      background: transparent;
     }
     .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 0; padding: 11px;
+      background: var(--card); border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-card); padding: 12px; box-shadow: var(--card-shadow);
     }
     .card h3 {
-      margin: 0 0 6px 0; font-family: var(--display); font-weight: normal; font-size: 0.86rem;
-      color: var(--yellow); letter-spacing: 0.5px;
+      margin: 0 0 6px 0; font-family: var(--font-display); font-weight: var(--title-weight);
+      text-transform: var(--title-transform); font-size: 0.86rem;
+      color: var(--yellow); letter-spacing: var(--title-spacing);
     }
     .card p, .card pre {
       margin: 4px 0; font-size: 0.8rem; color: var(--text); white-space: pre-wrap; word-break: break-word;
     }
-    .meta { font-size: 0.72rem; color: var(--aqua); margin-bottom: 4px; letter-spacing: 0.5px; }
+    .card pre, pre, code { font-family: var(--font-mono); }
+    .meta { font-size: 0.72rem; color: var(--aqua); margin-bottom: 4px; letter-spacing: 0.3px; }
     .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
     .row > * { flex: 1; min-width: 110px; }
 
     #modal-config {
-      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.86);
+      display: none; position: fixed; inset: 0; background: var(--overlay);
       align-items: center; justify-content: center; padding: 16px; z-index: 99;
     }
     .modal-box {
-      background: var(--panel); border: 1px solid var(--yellow); border-radius: 0;
-      padding: 16px; width: 100%; max-width: 360px;
+      background: var(--panel); border: var(--border-width) solid var(--yellow); border-radius: var(--radius-card);
+      padding: 16px; width: 100%; max-width: 360px; box-shadow: var(--card-shadow);
     }
-    .modal-box h3 { font-family: var(--display); font-weight: normal; letter-spacing: 0.5px; }
-
+    .modal-box h3 { font-family: var(--font-display); font-weight: var(--title-weight); letter-spacing: var(--title-spacing); text-transform: var(--title-transform); }
 
     .user-chip {
       display: none; align-items: center; gap: 5px; background: var(--card);
-      border: 1px solid var(--aqua); color: var(--aqua); padding: 4px 8px;
-      font-size: 0.68rem; cursor: pointer; max-width: 130px; overflow: hidden;
+      border: var(--border-width) solid var(--aqua); color: var(--aqua); padding: 4px 8px;
+      border-radius: var(--radius-btn); font-size: 0.68rem; cursor: pointer; max-width: 130px; overflow: hidden;
       text-overflow: ellipsis; white-space: nowrap;
     }
-    .user-chip img { width: 18px; height: 18px; object-fit: cover; border: 1px solid var(--aqua); }
+    .user-chip img { width: 18px; height: 18px; object-fit: cover; border: 1px solid var(--aqua); border-radius: 50%; }
     #login-overlay {
-      display: none; position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,0.96);
+      display: none; position: fixed; inset: 0; z-index: 90; background: var(--overlay-forte);
       overflow-y: auto; padding: 18px; align-items: flex-start; justify-content: center;
     }
     #login-overlay.active { display: flex; }
     .login-box {
       width: 100%; max-width: 430px; margin: 6vh auto 24px; background: var(--panel);
-      border: 1px solid var(--crimson); padding: 16px;
-      box-shadow: 0 0 0 1px rgba(197,0,60,0.25), 0 12px 40px rgba(0,0,0,0.7);
+      border: var(--border-width) solid var(--crimson); border-radius: var(--radius-card); padding: 16px;
+      box-shadow: 0 0 0 1px var(--glow), var(--card-shadow);
     }
     .login-box .brand { margin-bottom: 12px; }
     .login-box h2 {
-      margin: 0; font-family: var(--display); font-weight: normal; color: var(--yellow);
-      font-size: 1.15rem; letter-spacing: 1px;
+      margin: 0; font-family: var(--font-display); font-weight: var(--title-weight); color: var(--yellow);
+      text-transform: var(--title-transform); font-size: 1.15rem; letter-spacing: var(--title-spacing);
     }
     .login-box .sub { color: var(--aqua); font-size: 0.68rem; margin-top: 2px; }
     .login-box label, .card label { display: block; font-size: 0.68rem; color: var(--aqua); margin: 8px 0 3px; letter-spacing: 0.5px; }
     .login-box input, .login-box textarea { width: 100%; }
     .login-box .btn-primary { width: 100%; margin-top: 10px; }
     .link-btn {
-      background: transparent; border: 1px solid var(--border); color: var(--muted);
-      padding: 6px 8px; font-size: 0.68rem; cursor: pointer; margin-top: 8px; width: 100%;
+      background: transparent; border: var(--border-width) solid var(--border); color: var(--muted);
+      padding: 6px 8px; border-radius: var(--radius-btn); font-size: 0.68rem; cursor: pointer; margin-top: 8px; width: 100%;
     }
     .link-btn:hover { color: var(--aqua); border-color: var(--aqua); }
     .login-perfis-title { color: var(--muted); font-size: 0.66rem; margin: 14px 0 6px; letter-spacing: 0.5px; }
     .perfil-card {
       display: flex; align-items: center; gap: 9px; background: var(--card);
-      border: 1px solid var(--border); padding: 8px; margin-bottom: 6px; cursor: pointer;
+      border: var(--border-width) solid var(--border); border-radius: var(--radius-btn);
+      padding: 8px; margin-bottom: 6px; cursor: pointer;
     }
     .perfil-card:hover { border-color: var(--yellow); }
     .perfil-card img, .avatar-circle {
-      width: 38px; height: 38px; object-fit: cover; border: 1px solid var(--aqua);
-      background: var(--bg); flex-shrink: 0; display: flex; align-items: center; justify-content: center;
-      color: var(--yellow); font-family: var(--display); font-size: 0.9rem;
+      width: 38px; height: 38px; object-fit: cover; border: var(--border-width) solid var(--aqua);
+      border-radius: 50%; background: var(--bg); flex-shrink: 0; display: flex; align-items: center;
+      justify-content: center; color: var(--yellow); font-family: var(--font-display); font-size: 0.9rem;
     }
     .perfil-card .nome { color: var(--text); font-size: 0.8rem; }
     .perfil-card .user { color: var(--muted); font-size: 0.66rem; }
     .avatar-edit { display: flex; gap: 12px; align-items: center; margin: 6px 0 4px; }
-    .avatar-edit img { width: 84px; height: 84px; object-fit: cover; border: 2px solid var(--aqua); background: var(--bg); }
+    .avatar-edit img { width: 84px; height: 84px; object-fit: cover; border: 2px solid var(--aqua); border-radius: 50%; background: var(--bg); }
     .avatar-edit input[type=file] { flex: 1; min-width: 0; font-size: 0.7rem; }
     .card textarea, .card input[type=text], .card input[type=password] { width: 100%; }
     .card .btn-primary, .card .btn-cyan, .card .btn-danger { margin-top: 8px; }
     .user-admin-card { display: flex; gap: 10px; align-items: flex-start; }
     .user-admin-card .dados { flex: 1; min-width: 0; }
-    .badge-role { display: inline-block; border: 1px solid var(--yellow); color: var(--yellow); font-size: 0.62rem; padding: 1px 5px; margin-left: 4px; }
+    .badge-role { display: inline-block; border: 1px solid var(--yellow); color: var(--yellow); font-size: 0.62rem; padding: 1px 5px; margin-left: 4px; border-radius: var(--radius-btn); }
     #modal-contas {
-      display: none; position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.88);
+      display: none; position: fixed; inset: 0; z-index: 100; background: var(--overlay);
       align-items: center; justify-content: center; padding: 16px; overflow-y: auto;
     }
     .conta-item {
       display: flex; align-items: center; gap: 9px; background: var(--card);
-      border: 1px solid var(--border); padding: 8px; margin-bottom: 7px;
+      border: var(--border-width) solid var(--border); border-radius: var(--radius-btn); padding: 8px; margin-bottom: 7px;
     }
     .conta-item.ativa { border-color: var(--aqua); }
     .conta-item .conta-info { flex: 1; min-width: 0; }
     .conta-item .nome { color: var(--text); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .conta-item .user { color: var(--muted); font-size: 0.66rem; }
     .conta-item .acoes { display: flex; flex-direction: column; gap: 4px; }
-    .badge-conta { display: inline-block; border: 1px solid var(--border); color: var(--muted); font-size: 0.58rem; padding: 1px 4px; margin-left: 4px; vertical-align: middle; }
+    .badge-conta { display: inline-block; border: 1px solid var(--border); color: var(--muted); font-size: 0.58rem; padding: 1px 4px; margin-left: 4px; vertical-align: middle; border-radius: var(--radius-btn); }
     .badge-conta.ativa { border-color: var(--aqua); color: var(--aqua); }
     .badge-conta.aguardando { border-color: var(--yellow); color: var(--yellow); }
     .btn-mini { margin-top: 0; padding: 4px 8px; font-size: 0.64rem; }
@@ -343,7 +380,7 @@
     .login-box hr, .card hr { border: 0; border-top: 1px solid var(--border); margin: 12px 0; }
     .login-box .perfil-card .status-conta { margin-left: auto; }
     .status-msg { min-height: 15px; font-size: 0.7rem; color: var(--aqua); margin: 5px 0 0; }
-    .status-msg.erro { color: #FF9EB5; }
+    .status-msg.erro { color: var(--error); }
 
     .termos-check {
       display: flex; align-items: flex-start; gap: 8px; margin: 10px 0 0;
@@ -361,44 +398,104 @@
     .termos-link:hover { color: var(--yellow); }
     .termos-aviso { color: var(--muted); font-size: 0.64rem; line-height: 1.45; margin: 6px 0 0; }
     #modal-termos {
-      display: none; position: fixed; inset: 0; z-index: 110; background: rgba(0,0,0,0.9);
+      display: none; position: fixed; inset: 0; z-index: 110; background: var(--overlay);
       align-items: center; justify-content: center; padding: 16px;
     }
     .termos-modal-box {
-      background: var(--panel); border: 1px solid var(--aqua); width: 100%; max-width: 620px;
-      max-height: 88vh; display: flex; flex-direction: column; padding: 16px;
-      box-shadow: 0 12px 40px rgba(0,0,0,0.75);
+      background: var(--panel); border: var(--border-width) solid var(--aqua); border-radius: var(--radius-card);
+      width: 100%; max-width: 620px; max-height: 88vh; display: flex; flex-direction: column; padding: 16px;
+      box-shadow: var(--card-shadow);
     }
-    .termos-modal-box h3 { font-family: var(--display); font-weight: normal; letter-spacing: 0.5px; margin: 0 0 8px; color: var(--yellow); }
+    .termos-modal-box h3 { font-family: var(--font-display); font-weight: var(--title-weight); text-transform: var(--title-transform); letter-spacing: var(--title-spacing); margin: 0 0 8px; color: var(--yellow); }
     .termos-conteudo {
       white-space: pre-wrap; overflow-y: auto; font-size: 0.72rem; line-height: 1.55;
-      color: var(--text); border: 1px solid var(--border); background: var(--card);
-      padding: 12px; margin: 8px 0; flex: 1; min-height: 180px; font-family: var(--mono);
+      color: var(--text); border: var(--border-width) solid var(--border); background: var(--card);
+      border-radius: var(--radius-input); padding: 12px; margin: 8px 0; flex: 1; min-height: 180px;
+      font-family: var(--font-mono);
     }
     #tour-overlay {
-      display: none; position: fixed; inset: 0; z-index: 120; background: rgba(0,0,0,0.92);
+      display: none; position: fixed; inset: 0; z-index: 120; background: var(--overlay-forte);
       align-items: center; justify-content: center; padding: 16px; overflow-y: auto;
     }
     #tour-overlay.active { display: flex; }
     .tour-box {
-      width: 100%; max-width: 560px; background: var(--panel); border: 1px solid var(--aqua);
-      padding: 16px; box-shadow: 0 12px 40px rgba(0,0,0,0.75);
+      width: 100%; max-width: 560px; background: var(--panel); border: var(--border-width) solid var(--aqua);
+      border-radius: var(--radius-card); padding: 16px; box-shadow: var(--card-shadow);
     }
     .tour-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--aqua); font-size: 0.72rem; letter-spacing: 0.5px; }
-    .tour-top #tour-passo { color: var(--yellow); font-family: var(--display); font-size: 0.8rem; white-space: nowrap; }
-    .tour-progresso { height: 6px; background: var(--bg); border: 1px solid var(--border); margin: 10px 0 12px; }
+    .tour-top #tour-passo { color: var(--yellow); font-family: var(--font-display); font-size: 0.8rem; white-space: nowrap; }
+    .tour-progresso { height: 6px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-input); margin: 10px 0 12px; overflow: hidden; }
     #tour-progresso-barra { height: 100%; width: 0; background: var(--crimson); transition: width 0.2s; }
-    .tour-box h2 { margin: 0 0 8px; font-family: var(--display); font-weight: normal; color: var(--yellow); font-size: 1.05rem; letter-spacing: 0.5px; }
+    .tour-box h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: var(--title-weight); text-transform: var(--title-transform); color: var(--yellow); font-size: 1.05rem; letter-spacing: var(--title-spacing); }
     .tour-texto { color: var(--text); font-size: 0.78rem; line-height: 1.55; margin: 0 0 10px; }
-    .tour-dicas { background: var(--card); border: 1px solid var(--border); padding: 10px; color: var(--aqua); font-size: 0.7rem; line-height: 1.5; }
+    .tour-dicas { background: var(--card); border: var(--border-width) solid var(--border); border-radius: var(--radius-card); padding: 10px; color: var(--aqua); font-size: 0.7rem; line-height: 1.5; }
     .tour-dicas div { margin: 2px 0; }
     .tour-acoes { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
     .tour-acoes .btn-primary, .tour-acoes .btn-cyan, .tour-acoes .link-btn { width: auto; margin-top: 0; padding: 8px 12px; flex: 0 0 auto; }
     .tour-acoes .tour-nav { display: flex; gap: 8px; }
 
+    .temas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 10px; margin-top: 8px; }
+    .tema-card {
+      background: var(--bg); border: var(--border-width) solid var(--border); border-radius: var(--radius-card);
+      padding: 8px; cursor: pointer; text-align: left; color: var(--text); box-shadow: var(--card-shadow);
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .tema-card:hover { border-color: var(--aqua); transform: translateY(-1px); }
+    .tema-card.ativo { border-color: var(--aqua); box-shadow: 0 0 0 2px var(--glow), var(--card-shadow); }
+    .tema-card img {
+      width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block;
+      border-radius: calc(var(--radius-card) * 0.55); border: 1px solid var(--border); background: var(--bg);
+    }
+    .tema-card .tema-nome {
+      display: block; margin-top: 7px; font-family: var(--font-display); font-weight: var(--title-weight);
+      text-transform: var(--title-transform); letter-spacing: var(--title-spacing); font-size: 0.78rem; color: var(--yellow);
+    }
+    .tema-card .tema-selo { display: inline-block; margin-top: 3px; border: 1px solid var(--aqua); color: var(--aqua); border-radius: var(--radius-btn); font-size: 0.56rem; padding: 1px 5px; }
+    .tema-card .tema-desc { display: block; margin-top: 4px; font-size: 0.64rem; line-height: 1.35; color: var(--muted); }
+    .cores-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; margin-top: 8px; }
+    .cor-card {
+      background: var(--bg); border: var(--border-width) solid var(--border); border-radius: var(--radius-card);
+      padding: 8px; cursor: pointer; text-align: left; color: var(--text);
+    }
+    .cor-card:hover { border-color: var(--aqua); }
+    .cor-card.ativo { border-color: var(--aqua); box-shadow: 0 0 0 2px var(--glow); }
+    .cor-swatches { display: flex; gap: 4px; margin-bottom: 6px; }
+    .cor-swatch { width: 17px; height: 17px; border-radius: calc(var(--radius-btn) * 0.35); border: 1px solid var(--border); display: inline-block; }
+    .cor-card .cor-nome { display: block; font-size: 0.72rem; font-weight: 700; color: var(--text); }
+    .cor-card .cor-desc { display: block; margin-top: 2px; font-size: 0.62rem; line-height: 1.35; color: var(--muted); }
+    .cor-card .cor-selo { display: inline-block; margin-top: 4px; font-size: 0.58rem; color: var(--aqua); }
+
+    html[data-bevel="1"] .card,
+    html[data-bevel="1"] .modal-box,
+    html[data-bevel="1"] .login-box,
+    html[data-bevel="1"] .termos-modal-box,
+    html[data-bevel="1"] .tour-box,
+    html[data-bevel="1"] .tema-card,
+    html[data-bevel="1"] .cor-card {
+      border-color: #FFFFFF #808080 #808080 #FFFFFF;
+      box-shadow: inset -1px -1px 0 #808080, inset 1px 1px 0 #FFFFFF, 2px 2px 0 #808080;
+    }
+    html[data-bevel="1"] .btn-primary,
+    html[data-bevel="1"] .btn-cyan,
+    html[data-bevel="1"] .btn-green,
+    html[data-bevel="1"] .btn-danger,
+    html[data-bevel="1"] .btn-icon,
+    html[data-bevel="1"] .tab-btn {
+      border: 1px solid #FFFFFF;
+      border-color: #FFFFFF #808080 #808080 #FFFFFF;
+      box-shadow: inset -1px -1px 0 #404040, inset 1px 1px 0 #FFFFFF;
+    }
+
+    @media (max-width: 520px) {
+      .temas-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .cores-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .brand h1 { font-size: 0.92rem; }
+      .header-right { flex-wrap: wrap; justify-content: flex-end; }
+    }
+
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: var(--bg); }
-    ::-webkit-scrollbar-thumb { background: var(--border); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: var(--radius-btn); }
     ::-webkit-scrollbar-thumb:hover { background: var(--crimson); }
   </style>
 </head>
@@ -617,12 +714,15 @@
           </div>
         </div>
         <div class="card">
-          <h3>// TEMAS DO NETRUNNER OS</h3>
-          <p class="meta">O tema NETRUNNER é o padrão. A troca é salva no computador e aplicada por completo após reiniciar o ALFRED; o HUD aplica as cores imediatamente quando possível.</p>
-          <label>TEMA ATIVO</label>
-          <select id="cfg-tema" style="width:100%;"></select>
-          <button type="button" class="btn-primary" style="margin-top:8px;" onclick="salvarTemaWeb()">SALVAR TEMA</button>
+          <h3>// TEMAS DA INTERFACE</h3>
+          <p class="meta">Escolha um tema completo com paleta, tipografia e formato próprios. O tema fica salvo para o usuário ativo e é aplicado ao Terminal Neural, ao Voice Link e a este HUD. Ao trocar de tema ou de cor, o Terminal Neural é reiniciado automaticamente no PC.</p>
+          <div id="temas-preview-grid" class="temas-grid"></div>
+          <select id="cfg-tema" style="display:none;" aria-hidden="true"></select>
           <p id="cfg-tema-status" class="status-msg"></p>
+          <hr />
+          <h3>// CORES DO TEMA NETRUNNER</h3>
+          <p class="meta">Estas opções não são temas independentes: alteram apenas as cores do tema NETRUNNER, mantendo a estética cyberpunk original.</p>
+          <div id="cores-netrunner-grid" class="cores-grid"></div>
         </div>
         <div class="card">
           <h3>// SISTEMA, ROTINA, VÍDEO & SERVIDOR</h3>
@@ -1242,26 +1342,143 @@ Esta política pode ser atualizada quando novas ferramentas, fontes de dados ou 
     }
 
     let TEMAS_WEB = [];
+    let CORES_NETRUNNER_WEB = [];
+    let _assinaturaTemaWeb = "";
 
-    function _aplicarTemaWeb(paleta) {
-      if (!paleta) return;
+    function _canalLuminanciaWeb(valor) {
+      const c = Number(valor) / 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    }
+
+    function _lumWeb(hex) {
+      let v = String(hex || "").trim().replace("#", "");
+      if (v.length === 3) v = v.split("").map(ch => ch + ch).join("");
+      if (!/^[0-9a-fA-F]{6}$/.test(v)) return 1;
+      const r = parseInt(v.slice(0, 2), 16);
+      const g = parseInt(v.slice(2, 4), 16);
+      const b = parseInt(v.slice(4, 6), 16);
+      return 0.2126 * _canalLuminanciaWeb(r) + 0.7152 * _canalLuminanciaWeb(g) + 0.0722 * _canalLuminanciaWeb(b);
+    }
+
+    function _textoSobreWeb(hex) {
+      return _lumWeb(hex) >= 0.42 ? "#0B0B0F" : "#FAF7F0";
+    }
+
+    function _aplicarTemaWeb(visual) {
+      if (!visual) return;
+      if (!visual.paleta) visual = {id: "netrunner", paleta: visual, estilo: {}, fontes: {}};
+      const p = visual.paleta || {};
+      const e = visual.estilo || {};
+      const f = visual.fontes || {};
       const root = document.documentElement;
+      const fonteCorpo = f.web_corpo || f.corpo || "'DejaVu Sans', sans-serif";
+      const fonteDisplay = f.web_titulo || f.titulo || fonteCorpo;
+      const fonteMono = f.web_mono || f.mono || "'DejaVu Sans Mono', monospace";
+      const sombra = e.card_shadow || "none";
       const mapa = {
-        "--bg": paleta.black, "--panel": paleta.surface, "--card": paleta.surface_alt,
-        "--border": paleta.maroon, "--crimson": paleta.crimson, "--yellow": paleta.yellow,
-        "--aqua": paleta.aqua, "--magenta": paleta.crimson, "--green": paleta.aqua,
-        "--text": paleta.text, "--muted": paleta.muted
+        "--bg": p.black,
+        "--panel": p.surface,
+        "--card": p.surface_alt,
+        "--card-hover": p.card_hover || p.surface_alt,
+        "--border": p.maroon,
+        "--border-width": String(Number(e.border_width || 1)) + "px",
+        "--crimson": p.crimson,
+        "--yellow": p.yellow,
+        "--aqua": p.aqua,
+        "--magenta": p.crimson,
+        "--green": e.success || p.aqua,
+        "--success": e.success || p.aqua,
+        "--text": p.text,
+        "--muted": p.muted,
+        "--yellow-hover": p.yellow_hover || p.yellow,
+        "--aqua-hover": p.aqua_hover || p.aqua,
+        "--crimson-hover": p.crimson_hover || p.crimson,
+        "--on-yellow": _textoSobreWeb(p.yellow),
+        "--on-aqua": _textoSobreWeb(p.aqua),
+        "--on-crimson": _textoSobreWeb(p.crimson),
+        "--on-primary": _textoSobreWeb(p.yellow),
+        "--on-accent": _textoSobreWeb(p.aqua),
+        "--user-bg": e.user_bg || p.card_hover || p.surface_alt,
+        "--user-text": e.user_text || p.text,
+        "--status-bg": e.status_bg || p.card_hover || p.surface_alt,
+        "--error": e.error || p.crimson,
+        "--error-bg": e.error_bg || p.surface,
+        "--radius-card": String(Number(e.radius_card || 0)) + "px",
+        "--radius-btn": String(Number(e.radius_btn || 0)) + "px",
+        "--radius-input": String(Number(e.radius_input || 0)) + "px",
+        "--font-body": fonteCorpo,
+        "--font-display": fonteDisplay,
+        "--font-mono": fonteMono,
+        "--mono": fonteMono,
+        "--display": fonteDisplay,
+        "--bg-image": e.bg_image || "none",
+        "--card-shadow": e.bevel ? "2px 2px 0 #808080" : sombra,
+        "--glow": e.glow || "transparent",
+        "--title-transform": e.display_transform || "none",
+        "--title-weight": e.display_weight || "600",
+        "--title-spacing": e.display_spacing || "0px",
+        "--btn-transform": e.button_transform || "none"
       };
-      Object.keys(mapa).forEach(k => { if (mapa[k]) root.style.setProperty(k, mapa[k]); });
+      Object.keys(mapa).forEach(k => {
+        if (mapa[k] !== undefined && mapa[k] !== null && mapa[k] !== "") root.style.setProperty(k, mapa[k]);
+      });
+      root.dataset.tema = visual.id || "netrunner";
+      root.dataset.temaClaro = e.claro ? "1" : "0";
+      root.dataset.bevel = e.bevel ? "1" : "0";
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta && p.surface) meta.content = p.surface;
+    }
+
+    function _urlPreviewTemaWeb(tema) {
+      if (!tema) return "";
+      if (tema.preview_url) return tema.preview_url;
+      const arquivo = tema.preview || (String(tema.id || "netrunner") + ".jpg");
+      return "/temas/" + encodeURIComponent(arquivo);
+    }
+
+    function _renderTemasWeb(temaAtivo, corAtiva) {
+      const grid = document.getElementById("temas-preview-grid");
+      if (grid) {
+        grid.innerHTML = TEMAS_WEB.map(t => {
+          const ativo = t.id === temaAtivo;
+          const selo = (t.padrao ? '<span class="tema-selo">PADRÃO</span>' : "") + (ativo ? '<span class="tema-selo">ATIVO</span>' : "");
+          return '<button type="button" class="tema-card' + (ativo ? " ativo" : "") + '" onclick="aplicarTemaWeb(\'' + esc(t.id) + '\')" title="Aplicar ' + esc(t.nome) + '">' +
+            '<img src="' + esc(_urlPreviewTemaWeb(t)) + '" alt="Prévia do tema ' + esc(t.nome) + '" loading="lazy" />' +
+            '<span class="tema-nome">' + esc(t.nome) + '</span>' +
+            selo +
+            '<span class="tema-desc">' + esc(t.descricao || "") + '</span>' +
+            '</button>';
+        }).join("");
+      }
+      const gridCores = document.getElementById("cores-netrunner-grid");
+      if (gridCores) {
+        const netrunnerAtivo = temaAtivo === "netrunner";
+        gridCores.innerHTML = CORES_NETRUNNER_WEB.map(c => {
+          const paleta = c.paleta || {};
+          const ativo = netrunnerAtivo && c.id === corAtiva;
+          const swatches = ["black", "crimson", "yellow", "aqua", "surface_alt"].map(k =>
+            '<span class="cor-swatch" style="background:' + esc(paleta[k] || "#000000") + '"></span>'
+          ).join("");
+          return '<button type="button" class="cor-card' + (ativo ? " ativo" : "") + '" onclick="aplicarCorNetrunner(\'' + esc(c.id) + '\')" title="Aplicar cor ' + esc(c.nome) + '">' +
+            '<span class="cor-swatches">' + swatches + '</span>' +
+            '<span class="cor-nome">' + esc(c.nome) + '</span>' +
+            '<span class="cor-desc">' + esc(c.descricao || "") + '</span>' +
+            '<span class="cor-selo">' + (ativo ? "COR ATIVA" : "APLICAR COR") + '</span>' +
+            '</button>';
+        }).join("");
+      }
     }
 
     function _preencherConfigWeb(data) {
       const cfg = (data && data.config) || {};
       const selTema = document.getElementById("cfg-tema");
       TEMAS_WEB = Array.isArray(data && data.temas) ? data.temas : TEMAS_WEB;
+      CORES_NETRUNNER_WEB = Array.isArray(data && data.cores_netrunner) ? data.cores_netrunner : CORES_NETRUNNER_WEB;
+      const temaAtivo = (data && data.tema_ativo) || cfg.tema || "netrunner";
+      const corAtiva = (data && data.tema_cor_ativo) || cfg.tema_cor || "netrunner";
       if (selTema && TEMAS_WEB.length) {
         selTema.innerHTML = TEMAS_WEB.map(t => "<option value='" + esc(t.id) + "'>" + esc(t.nome) + (t.padrao ? " (PADRÃO)" : "") + "</option>").join("");
-        selTema.value = data.tema_ativo || cfg.tema || "netrunner";
+        selTema.value = temaAtivo;
       }
       const notif = document.getElementById("cfg-notificar-pc");
       if (notif) notif.checked = cfg.notificar_pc_ao_terminar !== false;
@@ -1273,8 +1490,13 @@ Esta política pode ser atualizada quando novas ferramentas, fontes de dados ou 
       if (quadros) quadros.value = String(cfg.video_quadros || 4);
       const fontes = document.getElementById("cfg-fontes-ics");
       if (fontes && document.activeElement !== fontes) fontes.value = (cfg.calendario_fontes_ics || []).join("\n");
-      const ativo = TEMAS_WEB.find(t => t.id === (data && data.tema_ativo));
-      if (ativo && ativo.paleta) _aplicarTemaWeb(ativo.paleta);
+      const assinatura = temaAtivo + "|" + corAtiva + "|" + TEMAS_WEB.map(t => t.id).join(",");
+      if (assinatura !== _assinaturaTemaWeb) {
+        _assinaturaTemaWeb = assinatura;
+        _renderTemasWeb(temaAtivo, corAtiva);
+      }
+      let visual = (data && data.tema_visual) || TEMAS_WEB.find(t => t.id === temaAtivo) || null;
+      if (visual) _aplicarTemaWeb(visual);
     }
 
     async function carregarConfiguracoesWeb() {
@@ -1303,22 +1525,36 @@ Esta política pode ser atualizada quando novas ferramentas, fontes de dados ou 
       }
     }
 
-    async function salvarTemaWeb() {
-      const sel = document.getElementById("cfg-tema");
-      if (!sel || !sel.value) return;
+    async function _salvarTemaWeb(payload, mensagemPadrao) {
       _msgStatus("cfg-tema-status", "SALVANDO...");
       try {
         const res = await fetch("/api/configuracoes", {
           method: "POST", headers: headersAuth(),
-          body: JSON.stringify({tema: sel.value}), cache: "no-store"
+          body: JSON.stringify(payload), cache: "no-store"
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || "HTTP " + res.status);
         _preencherConfigWeb(data);
-        _msgStatus("cfg-tema-status", data.aviso || "Tema salvo. Reinicie o ALFRED para aplicar em todos os painéis.");
+        _msgStatus("cfg-tema-status", data.aviso || mensagemPadrao);
       } catch (e) {
         _msgStatus("cfg-tema-status", "Erro: " + e.message, true);
       }
+    }
+
+    async function aplicarTemaWeb(temaId) {
+      if (!temaId) return;
+      await _salvarTemaWeb({tema: temaId}, "Tema salvo. O Terminal Neural será reiniciado automaticamente no PC.");
+    }
+
+    async function aplicarCorNetrunner(corId) {
+      if (!corId) return;
+      await _salvarTemaWeb({tema_cor: corId}, "Cor do NETRUNNER salva. O Terminal Neural será reiniciado automaticamente no PC.");
+    }
+
+    async function salvarTemaWeb() {
+      const sel = document.getElementById("cfg-tema");
+      if (!sel || !sel.value) return;
+      await aplicarTemaWeb(sel.value);
     }
 
     async function salvarFontesIcsWeb() {
@@ -1398,6 +1634,12 @@ Esta política pode ser atualizada quando novas ferramentas, fontes de dados ou 
     carregarContasSalvas();
     inicializarSessao();
     setInterval(syncEstadoVivo, 2500);
+    setInterval(() => {
+      if ((TOKEN || SESSAO) && document.visibilityState !== "hidden") carregarConfiguracoesWeb();
+    }, 10000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && (TOKEN || SESSAO)) carregarConfiguracoesWeb();
+    });
 
 
     function _msgStatus(id, texto, erro) {

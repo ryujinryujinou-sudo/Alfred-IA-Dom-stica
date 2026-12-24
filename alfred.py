@@ -71,9 +71,11 @@ from tema_netrunner import (
     CP_BLACK, CP_CRIMSON, CP_MAROON, CP_YELLOW, CP_AQUA,
     CP_CRIMSON_HOVER, CP_CRIMSON_DARK, CP_YELLOW_HOVER, CP_AQUA_HOVER, CP_CARD_HOVER,
     CP_BG_DARK, CP_PANEL, CP_CARD, CP_BORDER, CP_CYAN, CP_MAGENTA, CP_GREEN, CP_TEXT, CP_MUTED,
-    FONTE_MONO, FONTE_DISPLAY, fonte_display, fonte_mono,
+    CP_SIDEBAR, CP_SIDEBAR_TEXTO, CP_SIDEBAR_SUB, TEMA_CLARO,
+    TEMA_RAIO_CARD, TEMA_RAIO_BOTAO, TEMA_RAIO_INPUT, CP_TEXTO_DESTAQUE, CP_TEXTO_AQUA,
+    FONTE_MONO, FONTE_DISPLAY, fonte_display, fonte_mono, cor_texto_sobre,
     avatar_ctk, avatar_pil, avatar_arquivo, garantir_fontes_instaladas, ARQUIVO_AVATAR,
-    aplicar_icone_janela,
+    aplicar_icone_janela, assinatura_tema_atual,
 )
 
 
@@ -90,6 +92,32 @@ def _adquirir_trava_instancia_unica(porta_trava: int = 47831) -> bool:
     except OSError:
         sock.close()
         return False
+
+
+def _relancar_alfred_apos_sair() -> subprocess.Popen | None:
+    """Agenda um novo processo do ALFRED depois que a janela atual fechar."""
+    executavel = Path(sys.argv[0]).resolve() if sys.argv and sys.argv[0] else Path(PASTA_BASE) / "alfred.py"
+    if executavel.name != "alfred.py" or not executavel.exists():
+        executavel = Path(PASTA_BASE) / "alfred.py"
+    if not executavel.exists():
+        return None
+    argumentos = list(sys.argv[1:]) if sys.argv and Path(sys.argv[0]).name == "alfred.py" else []
+    codigo = (
+        "import subprocess,sys,time;"
+        "time.sleep(1.2);"
+        "cwd,script=sys.argv[1],sys.argv[2];"
+        "kw={'cwd':cwd,'stdin':subprocess.DEVNULL,'stdout':subprocess.DEVNULL,'stderr':subprocess.DEVNULL};"
+        "kw.update({'creationflags':getattr(subprocess,'CREATE_NEW_PROCESS_GROUP',0)|getattr(subprocess,'DETACHED_PROCESS',0)} if sys.platform=='win32' else {'start_new_session':True});"
+        "subprocess.Popen([sys.executable,script,*sys.argv[3:]],**kw)"
+    )
+    return subprocess.Popen(
+        [sys.executable, "-c", codigo, str(PASTA_BASE), str(executavel), *argumentos],
+        cwd=PASTA_BASE,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=(os.name != "nt"),
+    )
 
 
 def _usuario_contexto_atual() -> str:
@@ -465,7 +493,7 @@ class AlfredApp(ctk.CTk):
         global _INSTANCIA_APP
         super().__init__(className="AlfredApp")
         _INSTANCIA_APP = self
-        ctk.set_appearance_mode("dark")
+        ctk.set_appearance_mode("light" if TEMA_CLARO else "dark")
         self.title("ALFRED // NETRUNNER OS")
         largura_tela = max(640, int(self.winfo_screenwidth() or 1340))
         altura_tela = max(480, int(self.winfo_screenheight() or 820))
@@ -485,6 +513,11 @@ class AlfredApp(ctk.CTk):
         self._tour_overlay = None
         self._servicos_iniciados = False
         self._auto_voice_pending = False
+        self._reinicio_solicitado = False
+        try:
+            self._assinatura_tema_inicial = assinatura_tema_atual()
+        except Exception:
+            self._assinatura_tema_inicial = ("netrunner", "")
         self.notificar_pc_ao_terminar = True
         self.historico = [_montar_system_prompt_com_personalidade()]
         self._lock_chat = threading.Lock()
@@ -515,7 +548,7 @@ class AlfredApp(ctk.CTk):
         self.grid_rowconfigure(0, weight=1)
 
         # ---------------- SIDEBAR ----------------
-        self.sidebar = ctk.CTkFrame(self, width=226, fg_color=CP_PANEL, corner_radius=0, border_width=1, border_color=CP_BORDER)
+        self.sidebar = ctk.CTkFrame(self, width=226, fg_color=CP_SIDEBAR, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_BORDER)
         self.sidebar.grid(row=0, column=0, sticky="nsew")
         self.sidebar.grid_propagate(False)
         self.sidebar.grid_columnconfigure(0, weight=1)
@@ -530,8 +563,8 @@ class AlfredApp(ctk.CTk):
             ctk.CTkLabel(marca, image=self._img_avatar_sidebar, text="").grid(row=0, column=0, rowspan=2, padx=(0, 8))
         except Exception:
             pass
-        ctk.CTkLabel(marca, text="ALFRED", font=fonte_display(22), text_color=CP_YELLOW).grid(row=0, column=1, sticky="sw")
-        ctk.CTkLabel(marca, text="NETRUNNER OS", font=fonte_mono(8), text_color=CP_AQUA).grid(row=1, column=1, sticky="nw")
+        ctk.CTkLabel(marca, text="ALFRED", font=fonte_display(22), text_color=CP_SIDEBAR_TEXTO).grid(row=0, column=1, sticky="sw")
+        ctk.CTkLabel(marca, text="NETRUNNER OS", font=fonte_mono(8), text_color=CP_SIDEBAR_SUB).grid(row=1, column=1, sticky="nw")
 
         ctk.CTkFrame(self.sidebar, height=1, fg_color=CP_CRIMSON_DARK).grid(row=1, column=0, padx=10, sticky="ew")
 
@@ -559,7 +592,7 @@ class AlfredApp(ctk.CTk):
                 text=rotulo,
                 anchor="w",
                 height=27,
-                corner_radius=0,
+                corner_radius=TEMA_RAIO_CARD,
                 fg_color=CP_CARD,
                 hover_color=CP_CARD_HOVER,
                 border_width=1,
@@ -572,7 +605,7 @@ class AlfredApp(ctk.CTk):
             self.botoes_nav[chave] = btn
 
         self.box_usuario = ctk.CTkFrame(
-            self.sidebar, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_CRIMSON
+            self.sidebar, fg_color=CP_CARD, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_CRIMSON
         )
         self.box_usuario.grid(row=4, column=0, padx=10, pady=(4, 3), sticky="ew")
         self.box_usuario.grid_columnconfigure(1, weight=1)
@@ -585,7 +618,7 @@ class AlfredApp(ctk.CTk):
             fg_color=CP_BG_DARK,
             text_color=CP_YELLOW,
             font=fonte_display(14),
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
         )
         self.lbl_sidebar_avatar.grid(row=0, column=0, rowspan=2, padx=(6, 6), pady=(5, 2))
         self.lbl_sidebar_nome = ctk.CTkLabel(
@@ -611,7 +644,7 @@ class AlfredApp(ctk.CTk):
             botoes_usuario,
             text="PERFIL",
             height=22,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_PANEL,
             hover_color=CP_CARD_HOVER,
             border_width=1,
@@ -625,7 +658,7 @@ class AlfredApp(ctk.CTk):
             botoes_usuario,
             text="SAIR",
             height=22,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_PANEL,
             hover_color=CP_CRIMSON_HOVER,
             border_width=1,
@@ -636,7 +669,7 @@ class AlfredApp(ctk.CTk):
         )
         self.btn_sidebar_sair.grid(row=0, column=1, padx=(3, 0), sticky="ew")
 
-        box_auto = ctk.CTkFrame(self.sidebar, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_BORDER)
+        box_auto = ctk.CTkFrame(self.sidebar, fg_color=CP_CARD, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_BORDER)
         box_auto.grid(row=5, column=0, padx=10, pady=(3, 8), sticky="ew")
 
         ctk.CTkLabel(box_auto, text="// PESQUISA AUTÔNOMA", font=fonte_display(10), text_color=CP_YELLOW).pack(
@@ -647,10 +680,10 @@ class AlfredApp(ctk.CTk):
             box_auto,
             text="[ ATIVO ]",
             height=24,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_GREEN,
             hover_color=CP_AQUA_HOVER,
-            text_color="#000000",
+            text_color=cor_texto_sobre(CP_GREEN),
             font=fonte_display(10),
             command=self._alternar_motor,
         )
@@ -660,7 +693,7 @@ class AlfredApp(ctk.CTk):
             box_auto,
             text=">> ESTUDAR AGORA",
             height=24,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_PANEL,
             hover_color=CP_CARD_HOVER,
             border_width=1,
@@ -687,7 +720,7 @@ class AlfredApp(ctk.CTk):
         self.coluna_conteudo.grid_rowconfigure(1, weight=1)
 
         barra_topo = ctk.CTkFrame(
-            self.coluna_conteudo, fg_color=CP_PANEL, corner_radius=0, height=34, border_width=1, border_color=CP_BORDER
+            self.coluna_conteudo, fg_color=CP_PANEL, corner_radius=TEMA_RAIO_CARD, height=34, border_width=1, border_color=CP_BORDER
         )
         barra_topo.grid(row=0, column=0, sticky="ew", padx=8, pady=(6, 0))
         barra_topo.grid_propagate(False)
@@ -717,7 +750,7 @@ class AlfredApp(ctk.CTk):
         self.container.grid_rowconfigure(0, weight=1)
 
         rodape = ctk.CTkFrame(
-            self.coluna_conteudo, fg_color=CP_PANEL, corner_radius=0, height=24, border_width=1, border_color=CP_BORDER
+            self.coluna_conteudo, fg_color=CP_PANEL, corner_radius=TEMA_RAIO_CARD, height=24, border_width=1, border_color=CP_BORDER
         )
         rodape.grid(row=2, column=0, sticky="ew", padx=8, pady=(0, 6))
         rodape.grid_propagate(False)
@@ -732,11 +765,54 @@ class AlfredApp(ctk.CTk):
         self._atualizar_relogio_topo()
         self._atualizar_card_usuario()
         self._inicializar_autenticacao()
+        try:
+            self.after(1500, self._monitorar_tema_externo)
+        except Exception:
+            pass
 
     def _atualizar_relogio_topo(self):
         try:
             self.lbl_relogio_topo.configure(text=f"[ {time.strftime('%H:%M:%S')} ]")
             self.after(1000, self._atualizar_relogio_topo)
+        except Exception:
+            pass
+
+    def reiniciar_para_aplicar_tema(self):
+        """Salva o encerramento limpo e relança o Terminal Neural com o novo tema."""
+        if getattr(self, "_reinicio_solicitado", False):
+            return
+        self._reinicio_solicitado = True
+        try:
+            registrar_log(f"Tema alterado ({assinatura_tema_atual()}); reiniciando Terminal Neural.", "INFO")
+        except Exception:
+            pass
+        try:
+            _relancar_alfred_apos_sair()
+        except Exception:
+            pass
+        try:
+            self.after(350, self._encerrar_aplicacao)
+        except Exception:
+            self._encerrar_aplicacao()
+
+    def _monitorar_tema_externo(self):
+        if getattr(self, "_reinicio_solicitado", False):
+            return
+        try:
+            if assinatura_tema_atual() != getattr(self, "_assinatura_tema_inicial", None):
+                self.reiniciar_para_aplicar_tema()
+                return
+        except Exception:
+            pass
+        try:
+            self.after(1500, self._monitorar_tema_externo)
+        except Exception:
+            pass
+
+    def _aplicar_tema_da_sessao_se_necessario(self):
+        try:
+            if assinatura_tema_atual() != getattr(self, "_assinatura_tema_inicial", None):
+                self.after(150, self.reiniciar_para_aplicar_tema)
         except Exception:
             pass
 
@@ -882,7 +958,7 @@ class AlfredApp(ctk.CTk):
         for k, btn in self.botoes_nav.items():
             btn.configure(
                 fg_color=CP_YELLOW if k == chave else CP_CARD,
-                text_color="#000000" if k == chave else CP_TEXT,
+                text_color=CP_TEXTO_DESTAQUE if k == chave else CP_TEXT,
                 border_width=0 if k == chave else 1,
                 border_color=CP_BORDER,
             )
@@ -1014,6 +1090,7 @@ class AlfredApp(ctk.CTk):
                 registrar_log(f"Sessão desktop ativa para {usuario.get('display_name')}", "INFO")
             except Exception:
                 pass
+        self._aplicar_tema_da_sessao_se_necessario()
 
     def _aplicar_usuario_atualizado(self, resultado: dict):
         usuario = dict((resultado or {}).get("usuario") or {})
@@ -1289,13 +1366,13 @@ class AlfredApp(ctk.CTk):
         )
 
     def _montar_tela_chat(self):
-        frame = ctk.CTkFrame(self.container, fg_color=CP_PANEL, corner_radius=0, border_width=1, border_color=CP_BORDER)
+        frame = ctk.CTkFrame(self.container, fg_color=CP_PANEL, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_BORDER)
         frame.grid(row=0, column=0, sticky="nsew")
         frame.grid_columnconfigure(0, weight=1)
         frame.grid_rowconfigure(1, weight=1)
         self.telas["chat"] = frame
 
-        header = ctk.CTkFrame(frame, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_CRIMSON)
+        header = ctk.CTkFrame(frame, fg_color=CP_CARD, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_CRIMSON)
         header.grid(row=0, column=0, padx=12, pady=(12, 8), sticky="ew")
 
         ctk.CTkLabel(
@@ -1319,7 +1396,7 @@ class AlfredApp(ctk.CTk):
             text_color=CP_TEXT,
             border_width=1,
             border_color=CP_BORDER,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
         )
         self.chat_box.grid(row=1, column=0, padx=12, pady=(0, 4), sticky="nsew")
         self.lbl_status_ia = ctk.CTkLabel(
@@ -1335,7 +1412,7 @@ class AlfredApp(ctk.CTk):
         self.lbl_status_ia.grid_remove()
         self._append_chat(self._mensagem_boas_vindas())
 
-        barra_input = ctk.CTkFrame(frame, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_CRIMSON)
+        barra_input = ctk.CTkFrame(frame, fg_color=CP_CARD, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_CRIMSON)
         barra_input.grid(row=3, column=0, padx=12, pady=(0, 12), sticky="ew")
 
         self.btn_anexar_chat = ctk.CTkButton(
@@ -1343,7 +1420,7 @@ class AlfredApp(ctk.CTk):
             text="ANEXAR",
             width=92,
             height=36,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_PANEL,
             hover_color=CP_CARD_HOVER,
             border_width=1,
@@ -1359,7 +1436,7 @@ class AlfredApp(ctk.CTk):
             text="VOZ",
             width=72,
             height=36,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_PANEL,
             hover_color=CP_CARD_HOVER,
             border_width=1,
@@ -1373,7 +1450,7 @@ class AlfredApp(ctk.CTk):
             barra_input,
             placeholder_text="Envie sua ordem ou mensagem ao NETRUNNER OS...",
             height=36,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_BG_DARK,
             border_color=CP_BORDER,
             text_color=CP_TEXT,
@@ -1387,10 +1464,10 @@ class AlfredApp(ctk.CTk):
             text="ENVIAR >>",
             width=110,
             height=36,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_YELLOW,
             hover_color=CP_YELLOW_HOVER,
-            text_color="#000000",
+            text_color=CP_TEXTO_DESTAQUE,
             font=fonte_display(12),
             command=self.enviar_mensagem,
         ).pack(side="right", padx=(0, 8), pady=8)
@@ -1633,11 +1710,11 @@ class AlfredApp(ctk.CTk):
         threading.Thread(target=_worker, daemon=True).start()
 
     def _montar_tela_prazos(self):
-        frame = ctk.CTkFrame(self.container, fg_color=CP_PANEL, corner_radius=0, border_width=1, border_color=CP_BORDER)
+        frame = ctk.CTkFrame(self.container, fg_color=CP_PANEL, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_BORDER)
         frame.grid_columnconfigure(0, weight=1)
         frame.grid_rowconfigure(2, weight=1)
 
-        header = ctk.CTkFrame(frame, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_YELLOW)
+        header = ctk.CTkFrame(frame, fg_color=CP_CARD, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_YELLOW)
         header.grid(row=0, column=0, padx=10, pady=(10, 6), sticky="ew")
 
         ctk.CTkLabel(
@@ -1654,7 +1731,7 @@ class AlfredApp(ctk.CTk):
             text_color=CP_GREEN,
         ).pack(side="right", padx=10)
 
-        form = ctk.CTkFrame(frame, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_CYAN)
+        form = ctk.CTkFrame(frame, fg_color=CP_CARD, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_CYAN)
         form.grid(row=1, column=0, padx=10, pady=(0, 6), sticky="ew")
         form.grid_columnconfigure(0, weight=1)
 
@@ -1707,9 +1784,9 @@ class AlfredApp(ctk.CTk):
             text="+ NOVO PRAZO",
             width=124,
             height=30,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_GREEN,
-            text_color="#000000",
+            text_color=cor_texto_sobre(CP_GREEN),
             font=fonte_display(10),
             command=self._criar_novo_prazo_ui,
         ).grid(row=1, column=3, padx=(0, 6), pady=(0, 10))
@@ -1719,7 +1796,7 @@ class AlfredApp(ctk.CTk):
             text=">>",
             width=34,
             height=30,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_PANEL,
             border_width=1,
             border_color=CP_YELLOW,
@@ -1728,7 +1805,7 @@ class AlfredApp(ctk.CTk):
             command=self.atualizar_prazos_ui,
         ).grid(row=1, column=4, padx=(0, 10), pady=(0, 10))
 
-        painel_lista = ctk.CTkFrame(frame, fg_color=CP_BG_DARK, corner_radius=0, border_width=1, border_color=CP_BORDER)
+        painel_lista = ctk.CTkFrame(frame, fg_color=CP_BG_DARK, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_BORDER)
         painel_lista.grid(row=2, column=0, padx=12, pady=(0, 12), sticky="nsew")
         painel_lista.grid_columnconfigure(0, weight=1)
         painel_lista.grid_rowconfigure(1, weight=1)
@@ -1791,11 +1868,11 @@ class AlfredApp(ctk.CTk):
         self.box_prazos_lista.configure(state="disabled")
 
     def _montar_tela_multitarefa(self):
-        frame = ctk.CTkFrame(self.container, fg_color=CP_PANEL, corner_radius=0, border_width=1, border_color=CP_BORDER)
+        frame = ctk.CTkFrame(self.container, fg_color=CP_PANEL, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_BORDER)
         frame.grid_columnconfigure(0, weight=1)
         frame.grid_rowconfigure(1, weight=1)
 
-        header = ctk.CTkFrame(frame, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_YELLOW)
+        header = ctk.CTkFrame(frame, fg_color=CP_CARD, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_YELLOW)
         header.grid(row=0, column=0, padx=10, pady=(10, 6), sticky="ew")
         header.grid_columnconfigure(0, weight=1)
 
@@ -1821,7 +1898,7 @@ class AlfredApp(ctk.CTk):
             text="X LIMPAR CONCLUÍDAS",
             width=145,
             height=26,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_PANEL,
             border_width=1,
             border_color=CP_BORDER,
@@ -1834,9 +1911,9 @@ class AlfredApp(ctk.CTk):
             text=">> ATUALIZAR",
             width=105,
             height=26,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_CYAN,
-            text_color="#000000",
+            text_color=CP_TEXTO_AQUA,
             font=fonte_display(9),
             command=self._atualizar_hud_multitarefa,
         ).pack(side="left")
@@ -1849,7 +1926,7 @@ class AlfredApp(ctk.CTk):
             text_color=CP_TEXT,
             border_width=1,
             border_color=CP_BORDER,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
         )
         self.box_multitarefa.grid(row=1, column=0, padx=12, pady=(0, 12), sticky="nsew")
         self.after(10, self._atualizar_hud_multitarefa)
@@ -1948,7 +2025,7 @@ class AlfredApp(ctk.CTk):
             text_color=CP_TEXT,
         ).pack(anchor="w", padx=24, pady=(0, 14))
 
-        painel = ctk.CTkFrame(janela, fg_color=CP_PANEL, corner_radius=0, border_width=1, border_color=CP_BORDER)
+        painel = ctk.CTkFrame(janela, fg_color=CP_PANEL, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_BORDER)
         painel.pack(fill="x", padx=24, pady=8)
         componentes = [
             ("MICROFONE", status.get("microfone", False)),
@@ -1978,7 +2055,7 @@ class AlfredApp(ctk.CTk):
         log_box = ctk.CTkTextbox(
             janela,
             height=150,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             font=(FONTE_MONO, 10),
             fg_color=CP_BG_DARK,
             text_color=CP_TEXT,
@@ -1998,7 +2075,7 @@ class AlfredApp(ctk.CTk):
             height=40,
             fg_color=CP_YELLOW,
             hover_color=CP_YELLOW_HOVER,
-            text_color="#000000",
+            text_color=CP_TEXTO_DESTAQUE,
             font=fonte_display(12),
         )
         btn_instalar.pack(side="left", fill="x", expand=True, padx=(0, 6))
@@ -2310,7 +2387,6 @@ class AlfredApp(ctk.CTk):
         overlay = VoiceOverlay(
             self,
             status=status,
-            avatar_img=avatar_pil(280, True),
             on_close=self._encerrar_voice_call,
         )
         self._voice_overlay = overlay
@@ -2584,29 +2660,29 @@ class AlfredApp(ctk.CTk):
                 pass
 
     def _montar_tela_memoria(self):
-        frame = ctk.CTkFrame(self.container, fg_color=CP_PANEL, corner_radius=0, border_width=1, border_color=CP_BORDER)
+        frame = ctk.CTkFrame(self.container, fg_color=CP_PANEL, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_BORDER)
         frame.grid_columnconfigure((0, 1), weight=1, uniform="mem")
         frame.grid_rowconfigure(0, weight=1)
 
-        col_a = ctk.CTkFrame(frame, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_MAROON)
+        col_a = ctk.CTkFrame(frame, fg_color=CP_CARD, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_MAROON)
         col_a.grid(row=0, column=0, padx=(10, 5), pady=10, sticky="nsew")
         col_a.grid_columnconfigure(0, weight=1)
         col_a.grid_rowconfigure(1, weight=1)
         ctk.CTkLabel(col_a, text="// ANOTAÇÕES", font=fonte_display(12), text_color=CP_YELLOW).grid(row=0, column=0, padx=12, pady=(8, 4), sticky="w")
         self.box_anotacoes = ctk.CTkTextbox(
             col_a, wrap="word", font=(FONTE_MONO, 11), fg_color=CP_BG_DARK, text_color=CP_TEXT,
-            border_width=0, corner_radius=0,
+            border_width=0, corner_radius=TEMA_RAIO_CARD,
         )
         self.box_anotacoes.grid(row=1, column=0, padx=10, pady=(0, 10), sticky="nsew")
 
-        col_b = ctk.CTkFrame(frame, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_MAROON)
+        col_b = ctk.CTkFrame(frame, fg_color=CP_CARD, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_MAROON)
         col_b.grid(row=0, column=1, padx=(5, 10), pady=10, sticky="nsew")
         col_b.grid_columnconfigure(0, weight=1)
         col_b.grid_rowconfigure(1, weight=1)
         ctk.CTkLabel(col_b, text="// PENSAMENTOS", font=fonte_display(12), text_color=CP_AQUA).grid(row=0, column=0, padx=12, pady=(8, 4), sticky="w")
         self.box_pensamentos = ctk.CTkTextbox(
             col_b, wrap="word", font=(FONTE_MONO, 11), fg_color=CP_BG_DARK, text_color=CP_AQUA,
-            border_width=0, corner_radius=0,
+            border_width=0, corner_radius=TEMA_RAIO_CARD,
         )
         self.box_pensamentos.grid(row=1, column=0, padx=10, pady=(0, 10), sticky="nsew")
         return frame
@@ -2643,10 +2719,10 @@ class AlfredApp(ctk.CTk):
         self.box_pensamentos.configure(state="disabled")
 
     def _montar_tela_notificacoes(self):
-        frame = ctk.CTkFrame(self.container, fg_color=CP_PANEL, corner_radius=0, border_width=1, border_color=CP_BORDER)
+        frame = ctk.CTkFrame(self.container, fg_color=CP_PANEL, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_BORDER)
         frame.grid_columnconfigure(0, weight=1)
         frame.grid_rowconfigure(1, weight=1)
-        cab = ctk.CTkFrame(frame, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_YELLOW)
+        cab = ctk.CTkFrame(frame, fg_color=CP_CARD, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_YELLOW)
         cab.grid(row=0, column=0, padx=12, pady=(12, 8), sticky="ew")
         ctk.CTkLabel(cab, text="// NOTIFICAÇÕES & TELEMETRIA NETRUNNER OS", font=fonte_display(12), text_color=CP_YELLOW).pack(
             side="left", padx=12, pady=8
@@ -2654,7 +2730,7 @@ class AlfredApp(ctk.CTk):
         ctk.CTkLabel(cab, text="[STREAM :: ATIVO]", font=(FONTE_MONO, 10, "bold"), text_color=CP_AQUA).pack(side="right", padx=12)
         self.box_notificacoes = ctk.CTkTextbox(
             frame, wrap="word", font=(FONTE_MONO, 11), fg_color=CP_BG_DARK, text_color=CP_TEXT,
-            border_width=1, border_color=CP_BORDER, corner_radius=0,
+            border_width=1, border_color=CP_BORDER, corner_radius=TEMA_RAIO_CARD,
         )
         self.box_notificacoes.grid(row=1, column=0, padx=12, pady=(0, 12), sticky="nsew")
         return frame
@@ -2681,7 +2757,7 @@ class AlfredApp(ctk.CTk):
         self.btn_toggle_auto.configure(
             text="[ ATIVO ]" if ativo else "[ PAUSADO ]",
             fg_color=CP_GREEN if ativo else CP_MAGENTA,
-            text_color="#000000" if ativo else CP_YELLOW,
+            text_color=cor_texto_sobre(CP_GREEN) if ativo else CP_YELLOW,
         )
 
     def _forcar_estudo(self):

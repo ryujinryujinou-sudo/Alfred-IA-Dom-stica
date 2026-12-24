@@ -17,6 +17,7 @@ from tema_netrunner import (
     CP_BG_DARK, CP_PANEL, CP_CARD, CP_BORDER, CP_CYAN, CP_MAGENTA, CP_GREEN, CP_TEXT, CP_MUTED,
     FONTE_MONO, FONTE_DISPLAY, fonte_display, fonte_mono,
     avatar_ctk, avatar_pil, avatar_arquivo, garantir_fontes_instaladas, ARQUIVO_AVATAR,
+    CP_TEXTO_DESTAQUE, CP_TEXTO_AQUA, cor_texto_sobre, TEMA_RAIO_CARD,
 )
 
 
@@ -58,7 +59,7 @@ class PopupDependenciaAutoEvolucao(ctk.CTkToplevel):
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(2, weight=1)
 
-        header = ctk.CTkFrame(self, fg_color=CP_CARD, corner_radius=0, border_width=2, border_color=CP_YELLOW)
+        header = ctk.CTkFrame(self, fg_color=CP_CARD, corner_radius=TEMA_RAIO_CARD, border_width=2, border_color=CP_YELLOW)
         header.grid(row=0, column=0, padx=16, pady=(16, 10), sticky="ew")
         header.grid_columnconfigure(0, weight=1)
 
@@ -78,7 +79,7 @@ class PopupDependenciaAutoEvolucao(ctk.CTkToplevel):
             justify="left",
         ).grid(row=1, column=0, padx=14, pady=(0, 10), sticky="w")
 
-        box_pkg = ctk.CTkFrame(self, fg_color=CP_PANEL, corner_radius=0, border_width=1, border_color=CP_MAGENTA)
+        box_pkg = ctk.CTkFrame(self, fg_color=CP_PANEL, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_MAGENTA)
         box_pkg.grid(row=1, column=0, padx=16, pady=(0, 10), sticky="ew")
         ctk.CTkLabel(
             box_pkg,
@@ -87,7 +88,7 @@ class PopupDependenciaAutoEvolucao(ctk.CTkToplevel):
             text_color=CP_MAGENTA,
         ).pack(anchor="w", padx=14, pady=8)
 
-        box_arg = ctk.CTkFrame(self, fg_color=CP_PANEL, corner_radius=0, border_width=1, border_color=CP_CYAN)
+        box_arg = ctk.CTkFrame(self, fg_color=CP_PANEL, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_CYAN)
         box_arg.grid(row=2, column=0, padx=16, pady=(0, 10), sticky="nsew")
         box_arg.grid_columnconfigure(0, weight=1)
         box_arg.grid_rowconfigure(1, weight=1)
@@ -112,7 +113,7 @@ class PopupDependenciaAutoEvolucao(ctk.CTkToplevel):
         txt_arg.insert("1.0", argumento_alfred)
         txt_arg.configure(state="disabled")
 
-        box_cmd = ctk.CTkFrame(self, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_GREEN)
+        box_cmd = ctk.CTkFrame(self, fg_color=CP_CARD, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_GREEN)
         box_cmd.grid(row=3, column=0, padx=16, pady=(0, 12), sticky="ew")
         box_cmd.grid_columnconfigure(0, weight=1)
 
@@ -156,9 +157,9 @@ class PopupDependenciaAutoEvolucao(ctk.CTkToplevel):
             text="COPIAR BASH",
             width=135,
             height=34,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_CYAN,
-            text_color="#000000",
+            text_color=CP_TEXTO_AQUA,
             font=(FONTE_MONO, 11, "bold"),
             command=self._copiar_comando,
         ).grid(row=0, column=1, sticky="e")
@@ -170,10 +171,10 @@ class PopupDependenciaAutoEvolucao(ctk.CTkToplevel):
             rodape,
             text="VALIDAR & APLICAR PATCH",
             height=36,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_GREEN,
-            hover_color="#3FC9B5",
-            text_color="#000000",
+            hover_color=CP_AQUA_HOVER,
+            text_color=cor_texto_sobre(CP_GREEN),
             font=(FONTE_MONO, 11, "bold"),
             command=self._confirmar,
         ).pack(side="left", padx=(0, 10))
@@ -183,7 +184,7 @@ class PopupDependenciaAutoEvolucao(ctk.CTkToplevel):
             text="ADIAR / CANCELAR",
             width=165,
             height=36,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_MAGENTA,
             text_color=CP_YELLOW,
             font=(FONTE_MONO, 11, "bold"),
@@ -220,7 +221,7 @@ class PopupDependenciaAutoEvolucao(ctk.CTkToplevel):
 
 class PainelPatchesUI(ctk.CTkFrame):
     def __init__(self, master, pasta_base: str = "", **kwargs):
-        super().__init__(master, fg_color=CP_PANEL, corner_radius=0, border_width=1, border_color=CP_BORDER, **kwargs)
+        super().__init__(master, fg_color=CP_PANEL, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_BORDER, **kwargs)
         self.pasta_base = pasta_base or str(_cam.PASTA_BASE)
         self.arquivo_patches = str(_cam.ARQUIVO_PATCHES)
         self.arquivo_sugestoes = str(_cam.ARQUIVO_SUGESTOES)
@@ -237,7 +238,7 @@ class PainelPatchesUI(ctk.CTkFrame):
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(2, weight=1)
 
-        header = ctk.CTkFrame(self, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_YELLOW)
+        header = ctk.CTkFrame(self, fg_color=CP_CARD, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_YELLOW)
         header.grid(row=0, column=0, padx=10, pady=(10, 6), sticky="ew")
         header.grid_columnconfigure(0, weight=1)
 
@@ -256,7 +257,7 @@ class PainelPatchesUI(ctk.CTkFrame):
         )
         self.lbl_status_patches.grid(row=0, column=1, padx=(4, 10), pady=6, sticky="e")
 
-        barra_abas = ctk.CTkFrame(self, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_BORDER)
+        barra_abas = ctk.CTkFrame(self, fg_color=CP_CARD, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_BORDER)
         barra_abas.grid(row=1, column=0, padx=10, pady=(0, 6), sticky="ew")
         barra_abas.grid_columnconfigure(0, weight=3, uniform="subabas")
         barra_abas.grid_columnconfigure(1, weight=4, uniform="subabas")
@@ -268,9 +269,9 @@ class PainelPatchesUI(ctk.CTkFrame):
             text="PATCHES APLICADOS",
             width=10,
             height=30,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_YELLOW,
-            text_color="#000000",
+            text_color=CP_TEXTO_DESTAQUE,
             font=(FONTE_MONO, 10, "bold"),
             command=lambda: self._alternar_subaba("patches"),
         )
@@ -281,7 +282,7 @@ class PainelPatchesUI(ctk.CTkFrame):
             text="SUGESTÕES DE MELHORIA",
             width=10,
             height=30,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_PANEL,
             border_width=1,
             border_color=CP_CYAN,
@@ -296,7 +297,7 @@ class PainelPatchesUI(ctk.CTkFrame):
             text="LIÇÕES DE ERROS",
             width=10,
             height=30,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_PANEL,
             border_width=1,
             border_color=CP_GREEN,
@@ -311,9 +312,9 @@ class PainelPatchesUI(ctk.CTkFrame):
             text=">> ATUALIZAR",
             width=102,
             height=30,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_CYAN,
-            text_color="#000000",
+            text_color=CP_TEXTO_AQUA,
             font=(FONTE_MONO, 10, "bold"),
             command=self.atualizar_dados,
         ).grid(row=0, column=3, padx=(0, 8), pady=6)
@@ -336,19 +337,19 @@ class PainelPatchesUI(ctk.CTkFrame):
         self.subaba_atual = sub
         self.btn_aba_patches.configure(
             fg_color=CP_YELLOW if sub == "patches" else CP_PANEL,
-            text_color="#000000" if sub == "patches" else CP_YELLOW,
+            text_color=CP_TEXTO_DESTAQUE if sub == "patches" else CP_YELLOW,
             border_width=0 if sub == "patches" else 1,
             border_color=CP_YELLOW,
         )
         self.btn_aba_sugestoes.configure(
             fg_color=CP_CYAN if sub == "sugestoes" else CP_PANEL,
-            text_color="#000000" if sub == "sugestoes" else CP_CYAN,
+            text_color=CP_TEXTO_AQUA if sub == "sugestoes" else CP_CYAN,
             border_width=0 if sub == "sugestoes" else 1,
             border_color=CP_CYAN,
         )
         self.btn_aba_licoes.configure(
             fg_color=CP_GREEN if sub == "licoes" else CP_PANEL,
-            text_color="#000000" if sub == "licoes" else CP_GREEN,
+            text_color=cor_texto_sobre(CP_GREEN) if sub == "licoes" else CP_GREEN,
             border_width=0 if sub == "licoes" else 1,
             border_color=CP_GREEN,
         )
@@ -361,11 +362,11 @@ class PainelPatchesUI(ctk.CTkFrame):
         self.atualizar_dados()
 
     def _montar_subaba_patches(self) -> ctk.CTkFrame:
-        frame = ctk.CTkFrame(self.sub_container, fg_color=CP_BG_DARK, corner_radius=0, border_width=1, border_color=CP_BORDER)
+        frame = ctk.CTkFrame(self.sub_container, fg_color=CP_BG_DARK, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_BORDER)
         frame.grid_columnconfigure(0, weight=1)
         frame.grid_rowconfigure(1, weight=1)
 
-        barra = ctk.CTkFrame(frame, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_BORDER)
+        barra = ctk.CTkFrame(frame, fg_color=CP_CARD, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_BORDER)
         barra.grid(row=0, column=0, padx=10, pady=(10, 8), sticky="ew")
 
         self.entry_filtro_patch = ctk.CTkEntry(
@@ -385,9 +386,9 @@ class PainelPatchesUI(ctk.CTkFrame):
             text="FILTRAR",
             width=88,
             height=30,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_CYAN,
-            text_color="#000000",
+            text_color=CP_TEXTO_AQUA,
             font=(FONTE_MONO, 11, "bold"),
             command=self.atualizar_dados,
         ).pack(side="left", padx=(0, 6), pady=8)
@@ -398,18 +399,18 @@ class PainelPatchesUI(ctk.CTkFrame):
         self.lbl_total_patches.pack(side="right", padx=12)
 
         self.scroll_patches = ctk.CTkScrollableFrame(
-            frame, fg_color="#000000", corner_radius=0, border_width=1, border_color=CP_BORDER
+            frame, fg_color="#000000", corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_BORDER
         )
         self.scroll_patches.grid(row=1, column=0, padx=10, pady=(0, 10), sticky="nsew")
         self.scroll_patches.grid_columnconfigure(0, weight=1)
         return frame
 
     def _montar_subaba_sugestoes(self) -> ctk.CTkFrame:
-        frame = ctk.CTkFrame(self.sub_container, fg_color=CP_BG_DARK, corner_radius=0, border_width=1, border_color=CP_BORDER)
+        frame = ctk.CTkFrame(self.sub_container, fg_color=CP_BG_DARK, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_BORDER)
         frame.grid_columnconfigure(0, weight=1)
         frame.grid_rowconfigure(1, weight=1)
 
-        barra = ctk.CTkFrame(frame, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_BORDER)
+        barra = ctk.CTkFrame(frame, fg_color=CP_CARD, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_BORDER)
         barra.grid(row=0, column=0, padx=10, pady=(10, 8), sticky="ew")
 
         self.combo_filtro_sug = ctk.CTkComboBox(
@@ -443,18 +444,18 @@ class PainelPatchesUI(ctk.CTkFrame):
         self.lbl_total_sugestoes.pack(side="right", padx=12)
 
         self.scroll_sugestoes = ctk.CTkScrollableFrame(
-            frame, fg_color="#000000", corner_radius=0, border_width=1, border_color=CP_BORDER
+            frame, fg_color="#000000", corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_BORDER
         )
         self.scroll_sugestoes.grid(row=1, column=0, padx=10, pady=(0, 10), sticky="nsew")
         self.scroll_sugestoes.grid_columnconfigure(0, weight=1)
         return frame
 
     def _montar_subaba_licoes(self) -> ctk.CTkFrame:
-        frame = ctk.CTkFrame(self.sub_container, fg_color=CP_BG_DARK, corner_radius=0, border_width=1, border_color=CP_BORDER)
+        frame = ctk.CTkFrame(self.sub_container, fg_color=CP_BG_DARK, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_BORDER)
         frame.grid_columnconfigure(0, weight=1)
         frame.grid_rowconfigure(1, weight=1)
 
-        barra = ctk.CTkFrame(frame, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_BORDER)
+        barra = ctk.CTkFrame(frame, fg_color=CP_CARD, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_BORDER)
         barra.grid(row=0, column=0, padx=10, pady=(10, 8), sticky="ew")
 
         ctk.CTkLabel(
@@ -472,7 +473,7 @@ class PainelPatchesUI(ctk.CTkFrame):
         self.lbl_total_licoes.pack(side="right", padx=12)
 
         self.scroll_licoes = ctk.CTkScrollableFrame(
-            frame, fg_color="#000000", corner_radius=0, border_width=1, border_color=CP_BORDER
+            frame, fg_color="#000000", corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_BORDER
         )
         self.scroll_licoes.grid(row=1, column=0, padx=10, pady=(0, 10), sticky="nsew")
         self.scroll_licoes.grid_columnconfigure(0, weight=1)
@@ -529,7 +530,7 @@ class PainelPatchesUI(ctk.CTkFrame):
             oc = int(l.get("ocorrencias", 1))
             tag_oc = f"  •  OCORRÊNCIAS: {oc}x" if oc > 1 else ""
             card = ctk.CTkFrame(
-                self.scroll_licoes, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_GREEN
+                self.scroll_licoes, fg_color=CP_CARD, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_GREEN
             )
             card.grid(row=idx, column=0, padx=6, pady=6, sticky="ew")
             card.grid_columnconfigure(0, weight=1)
@@ -603,7 +604,7 @@ class PainelPatchesUI(ctk.CTkFrame):
             cor_status = CP_GREEN if status == "ativo" else CP_YELLOW
 
             card = ctk.CTkFrame(
-                self.scroll_patches, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=cor_borda
+                self.scroll_patches, fg_color=CP_CARD, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=cor_borda
             )
             card.grid(row=idx, column=0, padx=6, pady=6, sticky="ew")
             card.grid_columnconfigure(0, weight=1)
@@ -632,7 +633,7 @@ class PainelPatchesUI(ctk.CTkFrame):
                 text="REVERTER PATCH" if pode_reverter else "REVERTIDO",
                 width=145,
                 height=28,
-                corner_radius=0,
+                corner_radius=TEMA_RAIO_CARD,
                 fg_color=CP_MAGENTA if pode_reverter else CP_PANEL,
                 text_color=CP_YELLOW if pode_reverter else CP_MUTED,
                 state="normal" if pode_reverter else "disabled",
@@ -710,7 +711,7 @@ class PainelPatchesUI(ctk.CTkFrame):
             cor_status = CP_YELLOW if status == "pendente" else (CP_GREEN if status == "implementada" else CP_MAGENTA)
 
             card = ctk.CTkFrame(
-                self.scroll_sugestoes, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=cor_borda
+                self.scroll_sugestoes, fg_color=CP_CARD, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=cor_borda
             )
             card.grid(row=idx, column=0, padx=6, pady=6, sticky="ew")
             card.grid_columnconfigure(0, weight=1)
@@ -774,9 +775,9 @@ class PainelPatchesUI(ctk.CTkFrame):
                 text="APROVAR & AUTOIMPLEMENTAR",
                 width=196,
                 height=28,
-                corner_radius=0,
+                corner_radius=TEMA_RAIO_CARD,
                 fg_color=CP_GREEN if is_pendente else CP_PANEL,
-                text_color="#000000" if is_pendente else CP_MUTED,
+                text_color=cor_texto_sobre(CP_GREEN) if is_pendente else CP_MUTED,
                 state="normal" if is_pendente else "disabled",
                 font=(FONTE_MONO, 10, "bold"),
                 command=lambda target_id=sid, w_arq=entry_arq: self._aprovar_e_autoimplementar_por_id(
@@ -789,7 +790,7 @@ class PainelPatchesUI(ctk.CTkFrame):
                 text="DESCARTAR",
                 width=100,
                 height=28,
-                corner_radius=0,
+                corner_radius=TEMA_RAIO_CARD,
                 fg_color=CP_MAGENTA if is_pendente else CP_PANEL,
                 text_color=CP_YELLOW if is_pendente else CP_MUTED,
                 state="normal" if is_pendente else "disabled",

@@ -16,6 +16,7 @@ from tema_netrunner import (
     CP_YELLOW_HOVER, CP_CARD_HOVER,
     CP_BG_DARK, CP_PANEL, CP_CARD, CP_BORDER, CP_GREEN, CP_TEXT, CP_MUTED,
     FONTE_MONO, fonte_display,
+    CP_TEXTO_DESTAQUE, TEMA_RAIO_CARD,
 )
 from agente_programacao_alfred import (
     SessaoProgramacao,
@@ -42,7 +43,7 @@ class EstudioProgramacaoUI(ctk.CTkFrame):
     """Code Studio em modo chat: somente o Alfred Chat, na estética NETRUNNER."""
 
     def __init__(self, master, **kwargs):
-        super().__init__(master, fg_color=CP_BG_DARK, corner_radius=0, **kwargs)
+        super().__init__(master, fg_color=CP_BG_DARK, corner_radius=TEMA_RAIO_CARD, **kwargs)
         self.projeto_atual = PASTA_BASE
         self.arquivo_atual = None
         self.gerando = False
@@ -74,7 +75,7 @@ class EstudioProgramacaoUI(ctk.CTkFrame):
     # ------------------------------------------------------------------ #
     def _montar_agente(self):
         self.agente = ctk.CTkFrame(
-            self, fg_color=CP_PANEL, corner_radius=0,
+            self, fg_color=CP_PANEL, corner_radius=TEMA_RAIO_CARD,
             border_width=1, border_color=CP_YELLOW,
         )
         self.agente.grid(row=0, column=0, padx=6, pady=6, sticky="nsew")
@@ -93,7 +94,7 @@ class EstudioProgramacaoUI(ctk.CTkFrame):
         )
         self.lbl_subtitulo_chat.grid(row=1, column=0, sticky="w")
         self.btn_limpar_chat = ctk.CTkButton(
-            cab, text="[C]", width=28, height=22, corner_radius=0,
+            cab, text="[C]", width=28, height=22, corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_CARD, hover_color=CP_CARD_HOVER, border_width=1, border_color=CP_BORDER,
             text_color=CP_MUTED, font=(FONTE_MONO, 8), command=self.limpar_conversa_chat,
         )
@@ -114,7 +115,7 @@ class EstudioProgramacaoUI(ctk.CTkFrame):
         for idx, (rotulo, modo_chip) in enumerate(acoes):
             r, c = divmod(idx, 3)
             btn = ctk.CTkButton(
-                chips, text=rotulo, height=24, corner_radius=0,
+                chips, text=rotulo, height=24, corner_radius=TEMA_RAIO_CARD,
                 fg_color=CP_CARD, hover_color=CP_CARD_HOVER, border_width=1, border_color=CP_BORDER,
                 text_color=CP_YELLOW if idx == 0 else CP_AQUA, font=fonte_display(7),
                 command=lambda m=modo_chip: self.enviar_prompt_chat(m),
@@ -133,7 +134,7 @@ class EstudioProgramacaoUI(ctk.CTkFrame):
         self.lbl_chat_status.grid(row=2, column=0, padx=8, pady=(0, 3), sticky="w")
 
         self.chat_wrap = ctk.CTkFrame(
-            self.agente, fg_color=CP_BG_DARK, corner_radius=0,
+            self.agente, fg_color=CP_BG_DARK, corner_radius=TEMA_RAIO_CARD,
             border_width=1, border_color=CP_BORDER,
         )
         self.chat_wrap.grid(row=3, column=0, padx=8, pady=(0, 4), sticky="nsew")
@@ -165,7 +166,7 @@ class EstudioProgramacaoUI(ctk.CTkFrame):
         self.entry_prompt_code = ctk.CTkTextbox(
             self.agente, height=88, wrap="word", font=(FONTE_MONO, 10),
             fg_color=CP_BG_DARK, text_color=CP_TEXT,
-            border_width=1, border_color=CP_BORDER, corner_radius=0,
+            border_width=1, border_color=CP_BORDER, corner_radius=TEMA_RAIO_CARD,
         )
         self.entry_prompt_code.grid(row=5, column=0, padx=8, pady=(0, 4), sticky="ew")
         self._vincular_atalhos_composer()
@@ -175,26 +176,26 @@ class EstudioProgramacaoUI(ctk.CTkFrame):
         rodape.grid_columnconfigure(1, weight=1)
 
         self.btn_anexar_chat = ctk.CTkButton(
-            rodape, text="ANEXAR", width=64, height=30, corner_radius=0,
+            rodape, text="ANEXAR", width=64, height=30, corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_CARD, hover_color=CP_CARD_HOVER, border_width=1, border_color=CP_BORDER,
             text_color=CP_YELLOW, font=fonte_display(8), command=self._selecionar_anexos_chat,
         )
         self.btn_anexar_chat.grid(row=0, column=0, sticky="ew")
         self.btn_gerar_code = ctk.CTkButton(
-            rodape, text="ENVIAR >>", height=30, corner_radius=0,
-            fg_color=CP_YELLOW, hover_color=CP_YELLOW_HOVER, text_color="#000000",
+            rodape, text="ENVIAR >>", height=30, corner_radius=TEMA_RAIO_CARD,
+            fg_color=CP_YELLOW, hover_color=CP_YELLOW_HOVER, text_color=CP_TEXTO_DESTAQUE,
             font=fonte_display(9), command=lambda: self.enviar_prompt_chat("auto"),
         )
         self.btn_gerar_code.grid(row=0, column=1, padx=(4, 0), sticky="ew")
         self.btn_parar_chat = ctk.CTkButton(
-            rodape, text="PARAR", width=54, height=30, corner_radius=0,
+            rodape, text="PARAR", width=54, height=30, corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_CARD, hover_color=CP_CARD_HOVER, border_width=1, border_color=CP_CRIMSON,
             text_color=CP_CRIMSON, font=fonte_display(8),
             state="disabled", command=self.cancelar_geracao_chat,
         )
         self.btn_parar_chat.grid(row=0, column=2, padx=(4, 0), sticky="ew")
         self.btn_reverter_chat = ctk.CTkButton(
-            rodape, text="REVERTER", width=74, height=30, corner_radius=0,
+            rodape, text="REVERTER", width=74, height=30, corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_CARD, hover_color=CP_CARD_HOVER, border_width=1, border_color=CP_BORDER,
             text_color=CP_AQUA, font=fonte_display(8),
             state="disabled", command=self.reverter_ultima_alteracao_chat,

@@ -14,6 +14,10 @@ from tema_netrunner import (
     CP_MUTED,
     CP_TEXT,
     CP_YELLOW,
+    CP_TEXTO_AQUA,
+    TEMA_RAIO_CARD,
+    TEMA_RAIO_BOTAO,
+    TEMA_RAIO_INPUT,
     fonte_display,
     fonte_mono,
 )
@@ -59,7 +63,7 @@ class SecaoConfigBase(ctk.CTkFrame):
         card = ctk.CTkFrame(
             pai,
             fg_color=CP_CARD,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             border_width=1,
             border_color=cor_borda or self._cor_borda,
         )
@@ -87,7 +91,7 @@ class SecaoConfigBase(ctk.CTkFrame):
             pai,
             placeholder_text=placeholder,
             height=34,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_INPUT,
             fg_color=CP_BG_DARK,
             border_color=CP_BORDER,
             border_width=1,
@@ -105,7 +109,7 @@ class SecaoConfigBase(ctk.CTkFrame):
             kwargs = {
                 "fg_color": CP_AQUA,
                 "hover_color": CP_AQUA_HOVER,
-                "text_color": "#000000",
+                "text_color": CP_TEXTO_AQUA,
             }
         elif perigo:
             kwargs = {
@@ -127,7 +131,7 @@ class SecaoConfigBase(ctk.CTkFrame):
             pai,
             text=texto,
             height=height,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_BOTAO,
             font=fonte_display(11),
             command=comando,
             **kwargs,

@@ -23,6 +23,7 @@ from tema_netrunner import (
     CP_YELLOW_HOVER,
     fonte_display,
     fonte_mono,
+    CP_TEXTO_DESTAQUE, TEMA_RAIO_CARD,
 )
 
 
@@ -47,7 +48,7 @@ class DialogoAnexos(ctk.CTkToplevel):
         for caminho in caminhos_iniciais or []:
             self._adicionar(caminho, atualizar=False)
 
-        cabecalho = ctk.CTkFrame(self, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_CRIMSON)
+        cabecalho = ctk.CTkFrame(self, fg_color=CP_CARD, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_CRIMSON)
         cabecalho.pack(fill="x", padx=12, pady=(12, 8))
         ctk.CTkLabel(
             cabecalho,
@@ -77,39 +78,39 @@ class DialogoAnexos(ctk.CTkToplevel):
             text_color=CP_TEXT,
             border_width=1,
             border_color=CP_BORDER,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
         )
         self.caixa_lista.pack(fill="both", expand=True, padx=12, pady=(0, 8))
 
         botoes = ctk.CTkFrame(self, fg_color="transparent")
         botoes.pack(fill="x", padx=12, pady=(0, 12))
         ctk.CTkButton(
-            botoes, text="ADICIONAR ARQUIVOS", height=34, corner_radius=0,
+            botoes, text="ADICIONAR ARQUIVOS", height=34, corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_PANEL, hover_color=CP_CARD_HOVER, border_width=1,
             border_color=CP_AQUA, text_color=CP_AQUA, font=fonte_display(10),
             command=self._escolher_arquivos,
         ).pack(side="left", padx=(0, 6))
         ctk.CTkButton(
-            botoes, text="ADICIONAR PASTA", height=34, corner_radius=0,
+            botoes, text="ADICIONAR PASTA", height=34, corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_PANEL, hover_color=CP_CARD_HOVER, border_width=1,
             border_color=CP_AQUA, text_color=CP_AQUA, font=fonte_display(10),
             command=self._escolher_pasta,
         ).pack(side="left", padx=(0, 6))
         ctk.CTkButton(
-            botoes, text="LIMPAR", height=34, width=84, corner_radius=0,
+            botoes, text="LIMPAR", height=34, width=84, corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_PANEL, hover_color=CP_CARD_HOVER, border_width=1,
             border_color=CP_MUTED, text_color=CP_MUTED, font=fonte_display(10),
             command=self._limpar,
         ).pack(side="left")
         ctk.CTkButton(
-            botoes, text="CANCELAR", height=34, width=96, corner_radius=0,
+            botoes, text="CANCELAR", height=34, width=96, corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_PANEL, hover_color=CP_CARD_HOVER, border_width=1,
             border_color=CP_MUTED, text_color=CP_MUTED, font=fonte_display(10),
             command=self.destroy,
         ).pack(side="right", padx=(6, 0))
         ctk.CTkButton(
-            botoes, text="ANEXAR >>", height=34, width=110, corner_radius=0,
-            fg_color=CP_YELLOW, hover_color=CP_YELLOW_HOVER, text_color="#000000",
+            botoes, text="ANEXAR >>", height=34, width=110, corner_radius=TEMA_RAIO_CARD,
+            fg_color=CP_YELLOW, hover_color=CP_YELLOW_HOVER, text_color=CP_TEXTO_DESTAQUE,
             font=fonte_display(10), command=self._confirmar,
         ).pack(side="right")
 

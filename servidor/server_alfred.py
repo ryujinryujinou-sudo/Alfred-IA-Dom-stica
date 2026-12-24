@@ -901,6 +901,18 @@ def icon_512():
     return _servir_icone(PASTA_ICONES_WEB / "icon-512.png", "image/png")
 
 
+@app.get("/temas/{arquivo}")
+def tema_preview(arquivo: str):
+    nome = str(arquivo or "").strip().lower()
+    if not re.fullmatch(r"[a-z0-9_]+\.jpg", nome):
+        raise HTTPException(status_code=404, detail="Prévia de tema não encontrada.")
+    for base in (PASTA_RECURSOS / "temas", PASTA_WEB / "temas"):
+        caminho = base / nome
+        if caminho.exists() and caminho.is_file():
+            return _servir_icone(caminho, "image/jpeg")
+    raise HTTPException(status_code=404, detail="Prévia de tema não encontrada.")
+
+
 @app.get("/health")
 @app.get("/api/ping")
 def health(

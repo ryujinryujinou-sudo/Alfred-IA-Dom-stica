@@ -1,4 +1,9 @@
-"""Configurações persistentes do ALFRED independentes de sistema operacional."""
+"""Configurações persistentes do ALFRED independentes de sistema operacional.
+
+O tema é salvo por usuário ativo (``temas_usuarios``), com fallback global em
+``tema``/``tema_cor``. Os antigos nomes abissal, matrix, âmbar e violeta são
+cores do tema oficial NETRUNNER e migrados automaticamente.
+"""
 from __future__ import annotations
 
 import json
@@ -11,8 +16,12 @@ from typing import Any
 BASE = Path(__file__).resolve().parent.parent
 ARQUIVO_PADRAO = BASE / "dados" / "configuracoes_alfred.json"
 
+_LEGACY_CORES = {"abissal", "matrix", "ambar", "violeta"}
+
 _padroes = {
     "tema": "netrunner",
+    "tema_cor": "netrunner",
+    "temas_usuarios": {},
     "notificar_pc_ao_terminar": True,
     "rotina_monitoramento": True,
     "rotina_reter_dias": 30,
@@ -58,11 +67,40 @@ def _tema(valor: Any) -> str:
     return texto or str(_padroes["tema"])
 
 
+def _par_tema_cor(tema: Any, cor: Any = None) -> tuple[str, str]:
+    nome = _tema(tema)
+    cor_txt = _tema(cor) if cor not in (None, "") else ""
+    if nome in _LEGACY_CORES:
+        return "netrunner", nome
+    if cor_txt in _LEGACY_CORES or cor_txt:
+        pass
+    if nome == "netrunner":
+        escolhida = cor_txt or "netrunner"
+        return "netrunner", escolhida
+    return nome, "netrunner"
+
+
+def _normalizar_temas_usuarios(bruto: Any) -> dict[str, dict[str, str]]:
+    resultado: dict[str, dict[str, str]] = {}
+    if not isinstance(bruto, dict):
+        return resultado
+    for uid, dados in list(bruto.items())[:200]:
+        chave = str(uid or "").strip()[:96]
+        if not chave or not isinstance(dados, dict):
+            continue
+        tema, cor = _par_tema_cor(dados.get("tema", "netrunner"), dados.get("cor", dados.get("tema_cor")))
+        resultado[chave] = {"tema": tema, "cor": cor}
+    return resultado
+
+
 def _normalizar(dados: Any) -> dict[str, Any]:
     base = dict(_padroes)
     if not isinstance(dados, dict):
         return base
-    base["tema"] = _tema(dados.get("tema", base["tema"]))
+    tema, cor = _par_tema_cor(dados.get("tema", base["tema"]), dados.get("tema_cor"))
+    base["tema"] = tema
+    base["tema_cor"] = cor
+    base["temas_usuarios"] = _normalizar_temas_usuarios(dados.get("temas_usuarios"))
     base["notificar_pc_ao_terminar"] = _bool(
         dados.get("notificar_pc_ao_terminar", base["notificar_pc_ao_terminar"]),
         bool(base["notificar_pc_ao_terminar"]),
@@ -132,8 +170,35 @@ def _gravar_disco(caminho: Path, dados: dict[str, Any]) -> None:
         _cache_assinatura = _assinatura(caminho)
 
 
+def _uid_ativo(usuario_id: str | None = None) -> str:
+    if usuario_id is not None:
+        return str(usuario_id or "").strip()[:96]
+    try:
+        try:
+            from sessao_desktop_alfred import usuario_ativo_id
+        except Exception:
+            from nucleo.sessao_desktop_alfred import usuario_ativo_id
+        return str(usuario_ativo_id() or "").strip()[:96]
+    except Exception:
+        return ""
+
+
+def _tema_do_usuario(dados: dict[str, Any], uid: str) -> tuple[str, str]:
+    mapa = dados.get("temas_usuarios") or {}
+    if uid and isinstance(mapa, dict) and isinstance(mapa.get(uid), dict):
+        item = mapa[uid]
+        return _par_tema_cor(item.get("tema", "netrunner"), item.get("cor"))
+    return _par_tema_cor(dados.get("tema", "netrunner"), dados.get("tema_cor"))
+
+
 def obter_configuracoes() -> dict[str, Any]:
-    return _ler_disco(caminho_configuracao())
+    dados = _ler_disco(caminho_configuracao())
+    uid = _uid_ativo()
+    if uid:
+        tema, cor = _tema_do_usuario(dados, uid)
+        dados["tema"] = tema
+        dados["tema_cor"] = cor
+    return dados
 
 
 def obter_valor(chave: str, padrao: Any = None) -> Any:
@@ -142,28 +207,105 @@ def obter_valor(chave: str, padrao: Any = None) -> Any:
 
 def salvar_configuracoes(**alteracoes: Any) -> dict[str, Any]:
     caminho = caminho_configuracao()
+    uid = _uid_ativo()
     with _lock:
         atual = _ler_disco(caminho)
+        alterou_tema = False
+        tema_pedido = alteracoes.get("tema", None)
+        cor_pedida = alteracoes.get("tema_cor", None)
         for chave, valor in alteracoes.items():
+            if chave in {"tema", "tema_cor"}:
+                alterou_tema = True
+                continue
             if chave in _padroes:
                 atual[chave] = valor
+        if alterou_tema:
+            if tema_pedido is None:
+                base_tema, base_cor = _tema_do_usuario(atual, uid)
+                tema_pedido = base_tema
+            if cor_pedida is None and _tema(tema_pedido) in _LEGACY_CORES:
+                tema, cor = _par_tema_cor(tema_pedido)
+            elif cor_pedida is None:
+                nome = _tema(tema_pedido)
+                if nome == "netrunner":
+                    _, cor_atual = _tema_do_usuario(atual, uid)
+                    tema, cor = "netrunner", cor_atual
+                else:
+                    tema, cor = nome, "netrunner"
+            else:
+                tema, cor = _par_tema_cor(tema_pedido, cor_pedida)
+            if uid:
+                mapa = dict(atual.get("temas_usuarios") or {})
+                mapa[uid] = {"tema": tema, "cor": cor}
+                atual["temas_usuarios"] = mapa
+                if tema == "netrunner":
+                    atual["tema"] = "netrunner"
+                    atual["tema_cor"] = cor
+                else:
+                    atual["tema"] = tema
+                    atual["tema_cor"] = "netrunner"
+            else:
+                atual["tema"] = tema
+                atual["tema_cor"] = cor
         normalizado = _normalizar(atual)
         _gravar_disco(caminho, normalizado)
-        return dict(normalizado)
+        resposta = dict(normalizado)
+        if uid:
+            tema, cor = _tema_do_usuario(resposta, uid)
+            resposta["tema"] = tema
+            resposta["tema_cor"] = cor
+        return resposta
 
 
 def definir_valor(chave: str, valor: Any) -> dict[str, Any]:
     return salvar_configuracoes(**{str(chave): valor})
 
 
-def tema_ativo() -> str:
-    return _tema(obter_valor("tema", _padroes["tema"]))
+def tema_ativo(usuario_id: str | None = None) -> str:
+    dados = _ler_disco(caminho_configuracao())
+    uid = _uid_ativo(usuario_id)
+    return _tema_do_usuario(dados, uid)[0]
 
 
-def definir_tema(tema: str) -> str:
-    escolhido = _tema(tema)
-    salvar_configuracoes(tema=escolhido)
+def tema_cor_ativa(usuario_id: str | None = None) -> str:
+    dados = _ler_disco(caminho_configuracao())
+    uid = _uid_ativo(usuario_id)
+    return _tema_do_usuario(dados, uid)[1]
+
+
+def definir_tema(tema: str, *, usuario_id: str | None = None, tema_cor: str | None = None) -> str:
+    chave = caminho_configuracao()
+    uid = _uid_ativo(usuario_id)
+    with _lock:
+        atual = _ler_disco(chave)
+        if tema_cor is None and _tema(tema) in _LEGACY_CORES:
+            escolhido, cor = _par_tema_cor(tema)
+        elif tema_cor is None and _tema(tema) == "netrunner":
+            _, cor_atual = _tema_do_usuario(atual, uid)
+            escolhido, cor = "netrunner", cor_atual or "netrunner"
+        else:
+            escolhido, cor = _par_tema_cor(tema, tema_cor)
+        if uid:
+            mapa = dict(atual.get("temas_usuarios") or {})
+            mapa[uid] = {"tema": escolhido, "cor": cor}
+            atual["temas_usuarios"] = mapa
+            if escolhido == "netrunner":
+                atual["tema"] = "netrunner"
+                atual["tema_cor"] = cor
+            else:
+                atual["tema"] = escolhido
+                atual["tema_cor"] = "netrunner"
+        else:
+            atual["tema"] = escolhido
+            atual["tema_cor"] = cor
+        normalizado = _normalizar(atual)
+        _gravar_disco(chave, normalizado)
     return escolhido
+
+
+def definir_cor_netrunner(cor: str, *, usuario_id: str | None = None) -> str:
+    definir_tema("netrunner", usuario_id=usuario_id, tema_cor=_tema(cor))
+    return tema_cor_ativa(usuario_id)
 
 
 def rotina_monitoramento_ativo() -> bool:

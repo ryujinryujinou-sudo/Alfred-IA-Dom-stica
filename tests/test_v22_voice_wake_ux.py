@@ -37,20 +37,29 @@ def _novo_daemon():
     return d
 
 
-def test_icone_do_app_usa_avatar_do_agente_em_todas_as_camadas():
+def test_icone_do_app_usa_novo_icone_sem_avatar_antigo():
     from PIL import Image
 
     ico = Image.open(ROOT / "recursos" / "alfred.ico")
     tamanhos = set(ico.info.get("sizes", set()))
     assert (256, 256) in tamanhos and len(tamanhos) >= 4
-    assert (ROOT / "recursos" / "alfred_icone.png").exists()
-    assert (ROOT / "recursos" / "avatar_alfred.png").stat().st_mode & 0o004
+    png = Image.open(ROOT / "recursos" / "alfred_icone.png")
+    assert png.size == (512, 512)
+    assert not (ROOT / "recursos" / "avatar_alfred.png").exists()
+    assert (ROOT / "alfred.ico").exists()
+    for relativo in (
+        "web/favicon.ico", "web/icons/icon-192.png", "web/icons/icon-512.png",
+        "web/icons/apple-touch-icon.png",
+    ):
+        assert (ROOT / relativo).exists(), relativo
 
     desktop = (ROOT / "desktop" / "alfred.desktop.in").read_text(encoding="utf-8")
-    assert "Icon=@ROOT@/recursos/avatar_alfred.png" in desktop
+    assert "Icon=@ROOT@/recursos/alfred_icone.png" in desktop
+    assert "avatar_alfred" not in desktop
     assert "StartupWMClass=AlfredApp" in desktop
     setup = (ROOT / "desktop" / "alfred-setup.desktop.in").read_text(encoding="utf-8")
-    assert "Icon=@ROOT@/recursos/avatar_alfred.png" in setup
+    assert "Icon=@ROOT@/recursos/alfred_icone.png" in setup
+    assert "avatar_alfred" not in setup
 
     codigo = (ROOT / "alfred.py").read_text(encoding="utf-8")
     assert 'className="AlfredApp"' in codigo
@@ -197,7 +206,6 @@ def test_responder_voz_rota_olhe_isso_e_texto_para_tela(monkeypatch):
 
 def test_voice_link_tem_dimensoes_reduzidas_e_layout_dentro_da_janela():
     import voice_overlay_alfred as vo
-    from tema_netrunner import avatar_pil
 
     assert vo.LARGURA == 360
     assert vo.ALTURA == 248
@@ -238,11 +246,14 @@ def test_voice_link_tem_dimensoes_reduzidas_e_layout_dentro_da_janela():
         "strip": vo._fonte_pil("FasterOne-Regular.ttf", 6),
         "mini": vo._fonte_pil("DepartureMono-Regular.otf", 6),
     }
-    img = vo.VoiceOverlay._renderizar_estatico(fake, avatar_pil(280, True))
+    assert "avatar_pil" not in fonte
+    assert "avatar_alfred" not in fonte
+    img = vo.VoiceOverlay._renderizar_estatico(fake)
     assert img.size == (vo.LARGURA, vo.ALTURA)
     ax, ay, aw, ah = fake._reg_avatar
     assert ax >= 0 and ay >= 0 and ax + aw <= vo.LARGURA and ay + ah <= vo.ALTURA
-    assert 90 <= aw <= 130 and 90 <= ah <= 130
+    assert 40 <= aw <= 90 and 40 <= ah <= 90
+    assert "ALFRED" in fonte and "VOICE LINK" in fonte
 
 
 def test_wake_ignora_flag_voice_link_stale(monkeypatch, tmp_path):

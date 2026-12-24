@@ -21,6 +21,7 @@ from tema_netrunner import (
     CP_YELLOW,
     fonte_display,
     fonte_mono,
+    CP_TEXTO_AQUA, TEMA_RAIO_CARD,
 )
 
 
@@ -47,10 +48,10 @@ class SecaoContasConfig(SecaoConfigBase):
             botoes,
             text="ADICIONAR CONTA",
             height=34,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_AQUA,
             hover_color=CP_AQUA_HOVER,
-            text_color=CP_BLACK,
+            text_color=CP_TEXTO_AQUA,
             font=fonte_display(11),
             command=self.app._abrir_login_adicionar,
         ).grid(row=0, column=0, padx=(0, 4), sticky="ew")
@@ -58,7 +59,7 @@ class SecaoContasConfig(SecaoConfigBase):
             botoes,
             text="SAIR DA CONTA",
             height=34,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_PANEL,
             hover_color=CP_CRIMSON_HOVER,
             border_width=1,
@@ -92,7 +93,7 @@ class SecaoContasConfig(SecaoConfigBase):
             card = ctk.CTkFrame(
                 self.frame_contas,
                 fg_color=CP_PANEL,
-                corner_radius=0,
+                corner_radius=TEMA_RAIO_CARD,
                 border_width=1,
                 border_color=CP_AQUA if ativa else CP_BORDER,
             )
@@ -111,7 +112,7 @@ class SecaoContasConfig(SecaoConfigBase):
                     fg_color=CP_BG_DARK,
                     text_color=CP_YELLOW,
                     font=fonte_display(16),
-                    corner_radius=0,
+                    corner_radius=TEMA_RAIO_CARD,
                 )
             lbl.grid(row=0, column=0, rowspan=2, padx=(8, 6), pady=5)
             nome = str(conta.get("display_name") or "Perfil")
@@ -136,7 +137,7 @@ class SecaoContasConfig(SecaoConfigBase):
                     text="ATIVA",
                     width=76,
                     height=28,
-                    corner_radius=0,
+                    corner_radius=TEMA_RAIO_CARD,
                     state="disabled",
                     fg_color=CP_PANEL,
                     border_width=1,
@@ -150,10 +151,10 @@ class SecaoContasConfig(SecaoConfigBase):
                     text="TROCAR",
                     width=76,
                     height=28,
-                    corner_radius=0,
+                    corner_radius=TEMA_RAIO_CARD,
                     fg_color=CP_AQUA,
                     hover_color=CP_AQUA_HOVER,
-                    text_color=CP_BLACK,
+                    text_color=CP_TEXTO_AQUA,
                     font=fonte_display(9),
                     command=lambda uid=conta["user_id"]: self.app._trocar_conta_rapida(uid),
                 ).grid(row=0, column=2, rowspan=2, padx=(4, 8), pady=5)
@@ -163,7 +164,7 @@ class SecaoContasConfig(SecaoConfigBase):
                     text="ENTRAR",
                     width=76,
                     height=28,
-                    corner_radius=0,
+                    corner_radius=TEMA_RAIO_CARD,
                     fg_color=CP_PANEL,
                     hover_color=CP_CARD_HOVER,
                     border_width=1,

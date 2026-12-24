@@ -31,6 +31,7 @@ from tema_netrunner import (
     avatar_ctk,
     fonte_display,
     fonte_mono,
+    CP_TEXTO_DESTAQUE, CP_TEXTO_AQUA, TEMA_RAIO_CARD,
 )
 from sessao_desktop_alfred import (
     atualizar_perfil_conta,
@@ -62,7 +63,7 @@ class OverlayLoginUI(ctk.CTkFrame):
         usuario_prefill: str = "",
         mensagem: str = "",
     ):
-        super().__init__(master, fg_color=CP_BLACK, corner_radius=0)
+        super().__init__(master, fg_color=CP_BLACK, corner_radius=TEMA_RAIO_CARD)
         self.app = app
         self.modo_adicionar = bool(modo_adicionar)
         self._img_marca = None
@@ -73,7 +74,7 @@ class OverlayLoginUI(ctk.CTkFrame):
         caixa = ctk.CTkFrame(
             self,
             fg_color=CP_PANEL,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             border_width=1,
             border_color=CP_CRIMSON,
         )
@@ -84,7 +85,7 @@ class OverlayLoginUI(ctk.CTkFrame):
         self.scroll = ctk.CTkScrollableFrame(
             caixa,
             fg_color=CP_PANEL,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             border_width=0,
             scrollbar_button_color=CP_MAROON,
             scrollbar_button_hover_color=CP_CRIMSON,
@@ -129,7 +130,7 @@ class OverlayLoginUI(ctk.CTkFrame):
         self.frame_contas = ctk.CTkFrame(
             self.scroll,
             fg_color=CP_CARD,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             border_width=1,
             border_color=CP_BORDER,
         )
@@ -141,7 +142,7 @@ class OverlayLoginUI(ctk.CTkFrame):
         self.frame_login = ctk.CTkFrame(
             self.frame_forms,
             fg_color=CP_CARD,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             border_width=1,
             border_color=CP_MAROON,
         )
@@ -174,7 +175,7 @@ class OverlayLoginUI(ctk.CTkFrame):
             self.frame_login,
             placeholder_text="nome de usuário",
             height=36,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_BG_DARK,
             border_color=CP_BORDER,
             border_width=1,
@@ -189,7 +190,7 @@ class OverlayLoginUI(ctk.CTkFrame):
             placeholder_text="senha",
             show="*",
             height=36,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_BG_DARK,
             border_color=CP_BORDER,
             border_width=1,
@@ -217,10 +218,10 @@ class OverlayLoginUI(ctk.CTkFrame):
             botoes_login,
             text="ENTRAR >>",
             height=36,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_YELLOW,
             hover_color=CP_YELLOW_HOVER,
-            text_color=CP_BLACK,
+            text_color=CP_TEXTO_DESTAQUE,
             font=fonte_display(12),
             command=self._entrar,
         )
@@ -229,7 +230,7 @@ class OverlayLoginUI(ctk.CTkFrame):
             botoes_login,
             text="CRIAR NOVA CONTA",
             height=36,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_PANEL,
             hover_color=CP_CARD_HOVER,
             border_width=1,
@@ -243,7 +244,7 @@ class OverlayLoginUI(ctk.CTkFrame):
                 botoes_login,
                 text="VOLTAR",
                 height=36,
-                corner_radius=0,
+                corner_radius=TEMA_RAIO_CARD,
                 fg_color=CP_PANEL,
                 hover_color=CP_CARD_HOVER,
                 border_width=1,
@@ -258,7 +259,7 @@ class OverlayLoginUI(ctk.CTkFrame):
         self.frame_cadastro = ctk.CTkFrame(
             self.frame_forms,
             fg_color=CP_CARD,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             border_width=1,
             border_color=CP_AQUA,
         )
@@ -288,7 +289,7 @@ class OverlayLoginUI(ctk.CTkFrame):
             placeholder_text="senha (mínimo 6)",
             show="*",
             height=36,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_BG_DARK,
             border_color=CP_BORDER,
             border_width=1,
@@ -302,7 +303,7 @@ class OverlayLoginUI(ctk.CTkFrame):
             placeholder_text="confirmar senha",
             show="*",
             height=36,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_BG_DARK,
             border_color=CP_BORDER,
             border_width=1,
@@ -344,10 +345,10 @@ class OverlayLoginUI(ctk.CTkFrame):
             botoes_cad,
             text="CRIAR CONTA E ENTRAR >>",
             height=36,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_AQUA,
             hover_color=CP_AQUA_HOVER,
-            text_color=CP_BLACK,
+            text_color=CP_TEXTO_AQUA,
             font=fonte_display(12),
             command=self._criar_conta,
         ).grid(row=0, column=0, padx=(0, 4), sticky="ew")
@@ -355,7 +356,7 @@ class OverlayLoginUI(ctk.CTkFrame):
             botoes_cad,
             text="VOLTAR AO LOGIN",
             height=36,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_PANEL,
             hover_color=CP_CARD_HOVER,
             border_width=1,
@@ -368,7 +369,7 @@ class OverlayLoginUI(ctk.CTkFrame):
         self.frame_termos = ctk.CTkFrame(
             self.scroll,
             fg_color=CP_CARD,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             border_width=1,
             border_color=CP_BORDER,
         )
@@ -384,7 +385,7 @@ class OverlayLoginUI(ctk.CTkFrame):
             hover_color=CP_CRIMSON_HOVER,
             border_color=CP_AQUA,
             checkmark_color=CP_YELLOW,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             border_width=1,
         )
         self.chk_termos.pack(anchor="w", padx=10, pady=(8, 4))
@@ -394,7 +395,7 @@ class OverlayLoginUI(ctk.CTkFrame):
             botoes_termos,
             text="TERMOS DE USO",
             height=26,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_PANEL,
             hover_color=CP_CARD_HOVER,
             border_width=1,
@@ -408,7 +409,7 @@ class OverlayLoginUI(ctk.CTkFrame):
             botoes_termos,
             text="POLÍTICA DE PRIVACIDADE",
             height=26,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_PANEL,
             hover_color=CP_CARD_HOVER,
             border_width=1,
@@ -457,7 +458,7 @@ class OverlayLoginUI(ctk.CTkFrame):
         entry = ctk.CTkEntry(
             pai,
             height=36,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_BG_DARK,
             border_color=CP_BORDER,
             border_width=1,
@@ -523,7 +524,7 @@ class OverlayLoginUI(ctk.CTkFrame):
             card = ctk.CTkFrame(
                 self.frame_contas,
                 fg_color=CP_PANEL,
-                corner_radius=0,
+                corner_radius=TEMA_RAIO_CARD,
                 border_width=1,
                 border_color=CP_AQUA if conta.get("ativa") else CP_BORDER,
             )
@@ -542,7 +543,7 @@ class OverlayLoginUI(ctk.CTkFrame):
                     fg_color=CP_BG_DARK,
                     text_color=CP_YELLOW,
                     font=fonte_display(18),
-                    corner_radius=0,
+                    corner_radius=TEMA_RAIO_CARD,
                 )
             lbl.grid(row=0, column=0, rowspan=2, padx=(8, 8), pady=6)
             nome = str(conta.get("display_name") or "Perfil")
@@ -567,12 +568,12 @@ class OverlayLoginUI(ctk.CTkFrame):
                     text="TROCAR" if not conta.get("ativa") else "ATIVA",
                     width=88,
                     height=28,
-                    corner_radius=0,
+                    corner_radius=TEMA_RAIO_CARD,
                     fg_color=CP_AQUA if not conta.get("ativa") else CP_PANEL,
                     hover_color=CP_AQUA_HOVER,
                     border_width=1 if conta.get("ativa") else 0,
                     border_color=CP_BORDER,
-                    text_color=CP_BLACK if not conta.get("ativa") else CP_AQUA,
+                    text_color=CP_TEXTO_AQUA if not conta.get("ativa") else CP_AQUA,
                     font=fonte_display(10),
                     command=lambda uid=conta["user_id"]: self._trocar_conta(uid),
                 ).grid(row=0, column=2, rowspan=2, padx=(4, 8), pady=6)
@@ -582,7 +583,7 @@ class OverlayLoginUI(ctk.CTkFrame):
                     text="SENHA",
                     width=88,
                     height=28,
-                    corner_radius=0,
+                    corner_radius=TEMA_RAIO_CARD,
                     fg_color=CP_PANEL,
                     hover_color=CP_CARD_HOVER,
                     border_width=1,
@@ -619,7 +620,7 @@ class OverlayLoginUI(ctk.CTkFrame):
                 self.frame_outros,
                 text=f"> @{login}  //  {nome}",
                 height=30,
-                corner_radius=0,
+                corner_radius=TEMA_RAIO_CARD,
                 anchor="w",
                 fg_color=CP_CARD,
                 hover_color=CP_CARD_HOVER,
@@ -692,7 +693,7 @@ class OverlayLoginUI(ctk.CTkFrame):
                 text_color=CP_TEXT,
                 border_width=1,
                 border_color=CP_BORDER,
-                corner_radius=0,
+                corner_radius=TEMA_RAIO_CARD,
             )
             caixa.grid(row=1, column=0, padx=14, pady=(0, 8), sticky="nsew")
             caixa.insert("1.0", texto)
@@ -701,7 +702,7 @@ class OverlayLoginUI(ctk.CTkFrame):
                 janela,
                 text="FECHAR",
                 height=32,
-                corner_radius=0,
+                corner_radius=TEMA_RAIO_CARD,
                 fg_color=CP_CRIMSON,
                 hover_color=CP_CRIMSON_HOVER,
                 text_color=CP_YELLOW,

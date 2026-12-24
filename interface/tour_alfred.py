@@ -21,6 +21,7 @@ from tema_netrunner import (
     CP_YELLOW_HOVER,
     fonte_display,
     fonte_mono,
+    CP_TEXTO_DESTAQUE, TEMA_RAIO_CARD,
 )
 
 PASSOS_TOUR: list[dict[str, object]] = [
@@ -179,7 +180,7 @@ class TourAlfredUI(ctk.CTkFrame):
     """Camada de boas-vindas exibida após o primeiro login de um novo operador."""
 
     def __init__(self, master, app, on_finish=None):
-        super().__init__(master, fg_color=CP_BLACK, corner_radius=0)
+        super().__init__(master, fg_color=CP_BLACK, corner_radius=TEMA_RAIO_CARD)
         self.app = app
         self.on_finish = on_finish
         self.indice = 0
@@ -191,7 +192,7 @@ class TourAlfredUI(ctk.CTkFrame):
         caixa = ctk.CTkFrame(
             self,
             fg_color=CP_PANEL,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             border_width=1,
             border_color=CP_AQUA,
         )
@@ -199,7 +200,7 @@ class TourAlfredUI(ctk.CTkFrame):
         caixa.grid_columnconfigure(0, weight=1)
         caixa.grid_rowconfigure(2, weight=1)
 
-        topo = ctk.CTkFrame(caixa, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_CRIMSON)
+        topo = ctk.CTkFrame(caixa, fg_color=CP_CARD, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_CRIMSON)
         topo.grid(row=0, column=0, padx=14, pady=(14, 8), sticky="ew")
         topo.grid_columnconfigure(1, weight=1)
         self.lbl_progresso = ctk.CTkLabel(
@@ -221,7 +222,7 @@ class TourAlfredUI(ctk.CTkFrame):
         self.barra = ctk.CTkProgressBar(
             topo,
             height=6,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_BG_DARK,
             progress_color=CP_CRIMSON,
         )
@@ -236,7 +237,7 @@ class TourAlfredUI(ctk.CTkFrame):
         )
         self.lbl_icone.grid(row=1, column=0, padx=22, pady=(4, 2), sticky="w")
 
-        corpo = ctk.CTkFrame(caixa, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_BORDER)
+        corpo = ctk.CTkFrame(caixa, fg_color=CP_CARD, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_BORDER)
         corpo.grid(row=2, column=0, padx=14, pady=(0, 8), sticky="nsew")
         corpo.grid_columnconfigure(0, weight=1)
         corpo.grid_rowconfigure(1, weight=1)
@@ -277,7 +278,7 @@ class TourAlfredUI(ctk.CTkFrame):
             acoes,
             text="PULAR TOUR",
             height=34,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_PANEL,
             hover_color=CP_CARD_HOVER,
             border_width=1,
@@ -291,7 +292,7 @@ class TourAlfredUI(ctk.CTkFrame):
             acoes,
             text="< VOLTAR",
             height=34,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_PANEL,
             hover_color=CP_CARD_HOVER,
             border_width=1,
@@ -305,10 +306,10 @@ class TourAlfredUI(ctk.CTkFrame):
             acoes,
             text="PRÓXIMO >",
             height=34,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_YELLOW,
             hover_color=CP_YELLOW_HOVER,
-            text_color=CP_BLACK,
+            text_color=CP_TEXTO_DESTAQUE,
             font=fonte_display(12),
             command=self.proximo,
         )

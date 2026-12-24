@@ -19,6 +19,9 @@ from tema_netrunner import (
     CP_MAROON,
     CP_PANEL,
     CP_YELLOW,
+    CP_TEXTO_AQUA,
+    TEMA_RAIO_CARD,
+    TEMA_RAIO_BOTAO,
     fonte_display,
     fonte_mono,
 )
@@ -35,7 +38,7 @@ class TelaConfiguracoesUI(ctk.CTkFrame):
     """Aba de Configurações: perfil, segurança, contas, temas e sistema."""
 
     def __init__(self, master, app):
-        super().__init__(master, fg_color=CP_PANEL, corner_radius=0, border_width=1, border_color=CP_BORDER)
+        super().__init__(master, fg_color=CP_PANEL, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_BORDER)
         self.app = app
         self._aba_ativa = "perfil"
         self._botoes_aba: dict[str, ctk.CTkButton] = {}
@@ -43,7 +46,7 @@ class TelaConfiguracoesUI(ctk.CTkFrame):
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(2, weight=1)
 
-        cab = ctk.CTkFrame(self, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_CRIMSON)
+        cab = ctk.CTkFrame(self, fg_color=CP_CARD, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_CRIMSON)
         cab.grid(row=0, column=0, padx=12, pady=(12, 6), sticky="ew")
         ctk.CTkLabel(
             cab,
@@ -59,7 +62,7 @@ class TelaConfiguracoesUI(ctk.CTkFrame):
         )
         self.lbl_operador_ativo.pack(side="right", padx=12)
 
-        barra = ctk.CTkFrame(self, fg_color=CP_BG_DARK, corner_radius=0, border_width=1, border_color=CP_BORDER)
+        barra = ctk.CTkFrame(self, fg_color=CP_BG_DARK, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_BORDER)
         barra.grid(row=1, column=0, padx=12, pady=(0, 6), sticky="ew")
         for chave, rotulo in _ABAS:
             botao = ctk.CTkButton(
@@ -67,7 +70,7 @@ class TelaConfiguracoesUI(ctk.CTkFrame):
                 text=rotulo,
                 width=110,
                 height=32,
-                corner_radius=0,
+                corner_radius=TEMA_RAIO_BOTAO,
                 fg_color=CP_PANEL,
                 hover_color=CP_CARD,
                 border_width=1,
@@ -82,7 +85,7 @@ class TelaConfiguracoesUI(ctk.CTkFrame):
         self.corpo = ctk.CTkScrollableFrame(
             self,
             fg_color=CP_PANEL,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             border_width=0,
             scrollbar_button_color=CP_MAROON,
             scrollbar_button_hover_color=CP_CRIMSON,
@@ -140,7 +143,7 @@ class TelaConfiguracoesUI(ctk.CTkFrame):
             secao.grid(row=linha, column=0, padx=6, pady=(4, 0), sticky="ew")
         for nome, botao in self._botoes_aba.items():
             if nome == alvo:
-                botao.configure(fg_color=CP_AQUA, hover_color=CP_AQUA_HOVER, text_color=CP_BLACK, border_color=CP_AQUA)
+                botao.configure(fg_color=CP_AQUA, hover_color=CP_AQUA_HOVER, text_color=CP_TEXTO_AQUA, border_color=CP_AQUA)
             else:
                 botao.configure(fg_color=CP_PANEL, hover_color=CP_CARD, text_color=CP_AQUA, border_color=CP_BORDER)
         for secao in self._secoes[alvo]:

@@ -11,23 +11,45 @@ from server_controller import (
     stop_server,
     tail_log,
 )
-from tema_netrunner import aplicar_icone_janela
+from tema_netrunner import (
+    CP_AQUA,
+    CP_BLACK,
+    CP_CARD,
+    CP_CARD_HOVER,
+    CP_CRIMSON,
+    CP_GREEN,
+    CP_MUTED,
+    CP_PANEL,
+    CP_TEXT,
+    CP_TEXTO_DESTAQUE,
+    CP_YELLOW,
+    CP_YELLOW_HOVER,
+    FONTE_DISPLAY,
+    FONTE_MONO,
+    TEMA_BORDA,
+    TEMA_VISUAL,
+    aplicar_icone_janela,
+)
 
-BG_DARK = "#000000"
-PANEL_BG = "#070104"
-CARD_BG = "#10020A"
-CARD_HOVER = "#1B030D"
-BORDER_DIM = "#880425"
-YELLOW = "#F3E600"
-YELLOW_HOVER = "#CFC400"
-CYAN = "#55EAD4"
-GREEN = "#55EAD4"
-RED = "#C5003C"
-AMBER = "#F3E600"
-TEXT_MAIN = "#9DF3E6"
-TEXT_MUTED = "#8A5A66"
-FONT_MONO = "Departure Mono"
-FONT_DISPLAY = "Faster One"
+_ESTILO_TEMA = dict((TEMA_VISUAL or {}).get("estilo") or {})
+BG_DARK = CP_BLACK
+PANEL_BG = CP_PANEL
+CARD_BG = CP_CARD
+CARD_HOVER = CP_CARD_HOVER
+BORDER_DIM = TEMA_BORDA
+YELLOW = CP_YELLOW
+YELLOW_HOVER = CP_YELLOW_HOVER
+CYAN = CP_AQUA
+GREEN = CP_GREEN
+RED = CP_CRIMSON
+AMBER = CP_YELLOW
+TEXT_MAIN = CP_TEXT
+TEXT_MUTED = CP_MUTED
+STATUS_BG = _ESTILO_TEMA.get("status_bg") or CARD_HOVER
+ERROR_BG = _ESTILO_TEMA.get("error_bg") or CARD_HOVER
+ERROR_FG = _ESTILO_TEMA.get("error") or RED
+FONT_MONO = FONTE_MONO
+FONT_DISPLAY = FONTE_DISPLAY
 
 
 class AlfredDesktopManager(tk.Tk):
@@ -73,7 +95,7 @@ class AlfredDesktopManager(tk.Tk):
         self.status_badge = tk.Label(
             header,
             text="VERIFICANDO",
-            bg="#1B030D",
+            bg=CARD_HOVER,
             fg=AMBER,
             font=(FONT_MONO, 10, "bold"),
             padx=12,
@@ -94,9 +116,9 @@ class AlfredDesktopManager(tk.Tk):
             btn_inner,
             text="[LIGAR SERVIDOR]",
             bg=YELLOW,
-            fg=BG_DARK,
+            fg=CP_TEXTO_DESTAQUE,
             activebackground=YELLOW_HOVER,
-            activeforeground=BG_DARK,
+            activeforeground=CP_TEXTO_DESTAQUE,
             relief="flat",
             font=(FONT_DISPLAY, 10),
             padx=14,
@@ -317,7 +339,7 @@ class AlfredDesktopManager(tk.Tk):
         if cond == "ONLINE":
             self.status_badge.config(
                 text="ONLINE" if remoto else "ONLINE (LOCAL)",
-                bg="#021410",
+                bg=STATUS_BG,
                 fg=GREEN,
                 highlightbackground=GREEN,
             )
@@ -325,8 +347,8 @@ class AlfredDesktopManager(tk.Tk):
         elif cond == "OFFLINE":
             self.status_badge.config(
                 text="OFFLINE",
-                bg="#1A0008",
-                fg=RED,
+                bg=ERROR_BG,
+                fg=ERROR_FG,
                 highlightbackground=RED,
             )
             self.btn_toggle.config(text="[LIGAR SERVIDOR]")

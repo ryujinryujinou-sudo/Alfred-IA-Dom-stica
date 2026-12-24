@@ -253,6 +253,14 @@ def test_site_pwa_e_servidor_usam_avatar_como_icone(monkeypatch):
         assert resp.status_code == 200, rota
         assert resp.content.startswith(b"\x89PNG\r\n\x1a\n"), rota
 
+    for identificador in ("netrunner", "pastel", "forest", "pinkpie", "obsidian", "mint", "dark_corporative", "light_corporative", "retro_internet"):
+        resp_tema = client.get(f"/temas/{identificador}.jpg")
+        assert resp_tema.status_code == 200, identificador
+        assert resp_tema.content.startswith(b"\xff\xd8"), identificador
+    assert client.get("/temas/inexistente.jpg").status_code == 404
+    assert client.get("/temas/pastel.png").status_code == 404
+    assert client.get("/temas/..%2Fserver_alfred.py.jpg").status_code == 404
+
     resp_manifest = client.get("/manifest.json")
     assert resp_manifest.status_code == 200
     manifesto = resp_manifest.json()
@@ -277,7 +285,8 @@ def test_site_pwa_e_servidor_usam_avatar_como_icone(monkeypatch):
         assert (ROOT / "web" / "icons" / nome).exists()
 
     manager_src = (ROOT / "servidor" / "manager_desktop.py").read_text(encoding="utf-8")
-    assert "from tema_netrunner import aplicar_icone_janela" in manager_src
+    assert "from tema_netrunner import (" in manager_src
+    assert "aplicar_icone_janela," in manager_src
     assert "aplicar_icone_janela(self)" in manager_src
     assert "URL CELULAR" in manager_src
     assert "COPIAR TOKEN" in manager_src

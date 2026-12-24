@@ -40,12 +40,13 @@ from tema_netrunner import (
     CP_BG_DARK, CP_PANEL, CP_CARD, CP_BORDER, CP_CYAN, CP_MAGENTA, CP_GREEN, CP_TEXT, CP_MUTED,
     FONTE_MONO, FONTE_DISPLAY, fonte_display, fonte_mono,
     avatar_ctk, avatar_pil, avatar_arquivo, garantir_fontes_instaladas, ARQUIVO_AVATAR,
+    CP_TEXTO_DESTAQUE, CP_TEXTO_AQUA, TEMA_RAIO_CARD,
 )
 
 
 class TabuleiroXadrezUI(ctk.CTkFrame):
     def __init__(self, master, on_coach_message=None, **kwargs):
-        super().__init__(master, fg_color=CP_PANEL, corner_radius=0, border_width=1, border_color=CP_BORDER, **kwargs)
+        super().__init__(master, fg_color=CP_PANEL, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_BORDER, **kwargs)
         self.on_coach_message = on_coach_message
 
         if not HAS_CHESS:
@@ -78,13 +79,13 @@ class TabuleiroXadrezUI(ctk.CTkFrame):
         self.painel_esq = ctk.CTkFrame(
             self,
             fg_color=CP_CARD,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             border_width=1,
             border_color=CP_YELLOW
         )
         self.painel_esq.grid(row=0, column=0, padx=(12, 8), pady=12, sticky="ns")
 
-        topo_bar = ctk.CTkFrame(self.painel_esq, fg_color=CP_PANEL, corner_radius=0, border_width=1, border_color=CP_CYAN)
+        topo_bar = ctk.CTkFrame(self.painel_esq, fg_color=CP_PANEL, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_CYAN)
         topo_bar.pack(fill="x", padx=12, pady=(12, 6))
 
         self.lbl_topo = ctk.CTkLabel(
@@ -118,10 +119,10 @@ class TabuleiroXadrezUI(ctk.CTkFrame):
             barra_lado,
             text="BRANCAS",
             height=28,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_YELLOW,
             hover_color=CP_YELLOW_HOVER,
-            text_color="#000000",
+            text_color=CP_TEXTO_DESTAQUE,
             font=fonte_display(10),
             command=lambda: self.escolher_cor_jogador(chess.WHITE)
         )
@@ -131,7 +132,7 @@ class TabuleiroXadrezUI(ctk.CTkFrame):
             barra_lado,
             text="PRETAS",
             height=28,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_PANEL,
             hover_color=CP_CARD_HOVER,
             border_width=1,
@@ -162,7 +163,7 @@ class TabuleiroXadrezUI(ctk.CTkFrame):
             text="NOVO",
             width=84,
             height=32,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_PANEL,
             hover_color=CP_CARD_HOVER,
             border_width=1,
@@ -177,7 +178,7 @@ class TabuleiroXadrezUI(ctk.CTkFrame):
             text="DESFAZER",
             width=92,
             height=32,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_PANEL,
             hover_color=CP_CARD_HOVER,
             border_width=1,
@@ -192,10 +193,10 @@ class TabuleiroXadrezUI(ctk.CTkFrame):
             text="DICA IA",
             width=96,
             height=32,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_CYAN,
             hover_color=CP_AQUA_HOVER,
-            text_color="#000000",
+            text_color=CP_TEXTO_AQUA,
             font=fonte_display(10),
             command=self.pedir_dica_ia
         ).pack(side="right")
@@ -204,7 +205,7 @@ class TabuleiroXadrezUI(ctk.CTkFrame):
         self.painel_dir = ctk.CTkFrame(
             self,
             fg_color=CP_CARD,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             border_width=1,
             border_color=CP_BORDER
         )
@@ -228,7 +229,7 @@ class TabuleiroXadrezUI(ctk.CTkFrame):
             text_color=CP_TEXT,
             border_width=1,
             border_color=CP_BORDER,
-            corner_radius=0
+            corner_radius=TEMA_RAIO_CARD
         )
         self.box_mentor.grid(row=1, column=0, padx=12, pady=(0, 10), sticky="nsew")
         self._escrever_mentor(
@@ -251,7 +252,7 @@ class TabuleiroXadrezUI(ctk.CTkFrame):
             text_color=CP_GREEN,
             border_width=1,
             border_color=CP_BORDER,
-            corner_radius=0
+            corner_radius=TEMA_RAIO_CARD
         )
         self.box_historico.grid(row=3, column=0, padx=12, pady=(0, 12), sticky="nsew")
 
@@ -263,7 +264,7 @@ class TabuleiroXadrezUI(ctk.CTkFrame):
         if self.cor_jogador == chess.WHITE:
             self.btn_jogar_brancas.configure(
                 fg_color=CP_YELLOW,
-                text_color="#000000",
+                text_color=CP_TEXTO_DESTAQUE,
                 border_width=0
             )
             self.btn_jogar_pretas.configure(
@@ -275,7 +276,7 @@ class TabuleiroXadrezUI(ctk.CTkFrame):
         else:
             self.btn_jogar_pretas.configure(
                 fg_color=CP_YELLOW,
-                text_color="#000000",
+                text_color=CP_TEXTO_DESTAQUE,
                 border_width=0
             )
             self.btn_jogar_brancas.configure(

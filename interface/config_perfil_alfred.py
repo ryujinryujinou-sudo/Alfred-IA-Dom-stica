@@ -26,6 +26,7 @@ from tema_netrunner import (
     CP_YELLOW_HOVER,
     fonte_display,
     fonte_mono,
+    CP_TEXTO_DESTAQUE, TEMA_RAIO_CARD,
 )
 
 
@@ -53,14 +54,14 @@ class SecaoPerfilConfig(SecaoConfigBase):
             fg_color=CP_BG_DARK,
             text_color=CP_YELLOW,
             font=fonte_display(32),
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
         )
         self.lbl_avatar.grid(row=0, column=0, rowspan=3, padx=(0, 12))
         ctk.CTkButton(
             topo,
             text="TROCAR FOTO",
             height=30,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_PANEL,
             hover_color=CP_CARD_HOVER,
             border_width=1,
@@ -97,7 +98,7 @@ class SecaoPerfilConfig(SecaoConfigBase):
             text_color=CP_TEXT,
             border_width=1,
             border_color=CP_BORDER,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
         )
         self.txt_bio.grid(row=5, column=0, padx=12, pady=(0, 6), sticky="ew")
         self._label_wrap(
@@ -109,10 +110,10 @@ class SecaoPerfilConfig(SecaoConfigBase):
             card_perfil,
             text="SALVAR PERFIL",
             height=34,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_YELLOW,
             hover_color=CP_YELLOW_HOVER,
-            text_color=CP_BLACK,
+            text_color=CP_TEXTO_DESTAQUE,
             font=fonte_display(11),
             command=self.salvar_perfil,
         )

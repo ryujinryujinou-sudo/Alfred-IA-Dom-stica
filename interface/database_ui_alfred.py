@@ -21,6 +21,7 @@ from tema_netrunner import (
     CP_BG_DARK, CP_PANEL, CP_CARD, CP_BORDER, CP_CYAN, CP_MAGENTA, CP_GREEN, CP_TEXT, CP_MUTED,
     FONTE_MONO, FONTE_DISPLAY, fonte_display, fonte_mono,
     avatar_ctk, avatar_pil, avatar_arquivo, garantir_fontes_instaladas, ARQUIVO_AVATAR,
+    CP_TEXTO_DESTAQUE, CP_TEXTO_AQUA, cor_texto_sobre, TEMA_RAIO_CARD,
 )
 
 CATEGORIAS_PADRAO = [
@@ -45,7 +46,7 @@ class DatabaseNeuralUI(ctk.CTkFrame):
     """
 
     def __init__(self, master, pasta_base: str = "", **kwargs):
-        super().__init__(master, fg_color=CP_PANEL, corner_radius=0, border_width=1, border_color=CP_BORDER, **kwargs)
+        super().__init__(master, fg_color=CP_PANEL, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_BORDER, **kwargs)
         self.pasta_base = pasta_base or str(_cam.PASTA_BASE)
         self.categoria_atual = "Todas"
         self._carregando = False
@@ -54,7 +55,7 @@ class DatabaseNeuralUI(ctk.CTkFrame):
         self.grid_rowconfigure(2, weight=1)
 
         # Header
-        header = ctk.CTkFrame(self, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_CYAN)
+        header = ctk.CTkFrame(self, fg_color=CP_CARD, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_CYAN)
         header.grid(row=0, column=0, padx=10, pady=(10, 6), sticky="ew")
 
         ctk.CTkLabel(
@@ -70,7 +71,7 @@ class DatabaseNeuralUI(ctk.CTkFrame):
         self.lbl_status_db.pack(side="right", padx=10)
 
         # Barra de Filtros e Organização
-        barra = ctk.CTkFrame(self, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_BORDER)
+        barra = ctk.CTkFrame(self, fg_color=CP_CARD, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_BORDER)
         barra.grid(row=1, column=0, padx=10, pady=(0, 6), sticky="ew")
         barra.grid_columnconfigure(1, weight=1)
 
@@ -104,9 +105,9 @@ class DatabaseNeuralUI(ctk.CTkFrame):
             text="BUSCAR",
             width=84,
             height=28,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_CYAN,
-            text_color="#000000",
+            text_color=CP_TEXTO_AQUA,
             font=(FONTE_MONO, 10, "bold"),
             command=self.atualizar_lista_async,
         ).grid(row=0, column=2, padx=(0, 8), pady=(8, 4))
@@ -119,9 +120,9 @@ class DatabaseNeuralUI(ctk.CTkFrame):
             text="ORGANIZAR COM IA",
             width=150,
             height=28,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_GREEN,
-            text_color="#000000",
+            text_color=cor_texto_sobre(CP_GREEN),
             font=(FONTE_MONO, 10, "bold"),
             command=self._organizar_categorias_com_ia,
         ).pack(side="left", padx=(0, 6))
@@ -131,9 +132,9 @@ class DatabaseNeuralUI(ctk.CTkFrame):
             text="SINCRONIZAR",
             width=116,
             height=28,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_YELLOW,
-            text_color="#000000",
+            text_color=CP_TEXTO_DESTAQUE,
             font=(FONTE_MONO, 10, "bold"),
             command=self._sincronizar_e_recarregar,
         ).pack(side="left")
@@ -145,7 +146,7 @@ class DatabaseNeuralUI(ctk.CTkFrame):
         corpo.grid_columnconfigure(1, weight=2)
         corpo.grid_rowconfigure(0, weight=1)
 
-        painel_esq = ctk.CTkFrame(corpo, fg_color=CP_BG_DARK, corner_radius=0, border_width=1, border_color=CP_BORDER)
+        painel_esq = ctk.CTkFrame(corpo, fg_color=CP_BG_DARK, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_BORDER)
         painel_esq.grid(row=0, column=0, padx=(0, 6), sticky="nsew")
         painel_esq.grid_columnconfigure(0, weight=1)
         painel_esq.grid_rowconfigure(1, weight=1)
@@ -165,7 +166,7 @@ class DatabaseNeuralUI(ctk.CTkFrame):
         )
         self.box_registros.grid(row=1, column=0, padx=8, pady=(0, 8), sticky="nsew")
 
-        painel_dir = ctk.CTkFrame(corpo, fg_color=CP_CARD, corner_radius=0, border_width=1, border_color=CP_BORDER)
+        painel_dir = ctk.CTkFrame(corpo, fg_color=CP_CARD, corner_radius=TEMA_RAIO_CARD, border_width=1, border_color=CP_BORDER)
         painel_dir.grid(row=0, column=1, padx=(6, 0), sticky="nsew")
         painel_dir.grid_columnconfigure(0, weight=1)
         painel_dir.grid_rowconfigure(8, weight=1)
@@ -194,9 +195,9 @@ class DatabaseNeuralUI(ctk.CTkFrame):
             text="MOVER",
             width=64,
             height=28,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_CYAN,
-            text_color="#000000",
+            text_color=CP_TEXTO_AQUA,
             font=(FONTE_MONO, 10, "bold"),
             command=self._mover_categoria_manual,
         ).grid(row=0, column=2)
@@ -225,9 +226,9 @@ class DatabaseNeuralUI(ctk.CTkFrame):
             painel_dir,
             text="SALVAR NO BANCO DE DADOS",
             height=30,
-            corner_radius=0,
+            corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_GREEN,
-            text_color="#000000",
+            text_color=cor_texto_sobre(CP_GREEN),
             font=(FONTE_MONO, 11, "bold"),
             command=self._salvar_novo_registro,
         ).grid(row=6, column=0, padx=10, pady=(0, 8), sticky="ew")
