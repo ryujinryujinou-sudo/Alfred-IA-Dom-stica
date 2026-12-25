@@ -1589,7 +1589,7 @@ class AlfredApp(ctk.CTk):
             self._append_chat(f"[ANEXOS] {len(limpos)} selecionado(s): {nomes}{extra}\n")
 
     def _preparar_envio_chat(self, msg: str):
-        self._registrar_interacao_no_contexto(msg)
+        _registrar_interacao_no_contexto(msg)
         self._iniciar_status_ia(msg)
         with self._lock_chat:
             if not isinstance(self.historico, list) or not self.historico:
