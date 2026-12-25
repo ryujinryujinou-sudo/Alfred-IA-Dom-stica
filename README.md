@@ -1,8 +1,8 @@
-# ALFRED — NETRUNNER OS v13.0
+# ALFRED — NETRUNNER OS v13.1
 
 Assistente pessoal local-first para **Linux (outras distribuições), Windows e macOS**, com voz, texto, anexos, vídeo, pesquisa, rotina, calendário, automação e programação assistida. A identidade visual **NETRUNNER** permanece como tema padrão.
 
-Versão canônica: `13.0.0` (`v13.0`), registrada em `VERSION` e refletida no servidor (`/health`), daemon residente, Terminal Neural, HUD web/PWA, metadados desktop e serviço systemd.
+Versão canônica: `13.1.0` (`v13.1`), registrada em `VERSION` e refletida no servidor (`/health`), daemon residente, Terminal Neural, HUD web/PWA, metadados desktop e serviço systemd.
 
 ## Requisitos mínimos
 
@@ -13,13 +13,14 @@ Versão canônica: `13.0.0` (`v13.0`), registrada em `VERSION` e refletida no se
 - Microfone funcional para wakeword e Voice Link.
 - Ollama instalado com `qwen2.5-coder:7b` (e `moondream` para análise de visão, opcional).
 - Opcionais: `ffmpeg` (extração de quadros de vídeo), Tesseract (OCR local), Tailscale (acesso pelo celular).
+- O instalador também baixa o navegador headless **Obscura** em `dados/ferramentas/obscura`; use `--sem-obscura` para pular.
 - Sistemas suportados: distribuições Linux com systemd (recomendado Linux Mint/Ubuntu), Windows 10/11 e macOS 12+.
 
 O instalador verifica esses itens e bloqueia apenas quando RAM, disco ou Python estão abaixo do mínimo; use `--ignorar-requisitos` somente se quiser tentar mesmo assim.
 
 ## Instalação universal
 
-O instalador cria o ambiente virtual `.venv`, instala todas as dependências de `requirements.txt`, tenta baixar o modelo de wakeword, cria os atalhos/serviço do sistema operacional e exibe o tutorial. Ele foi dividido em módulos pequenos em `scripts/instalador_alfred/` (requisitos, dependências, integração e tutorial).
+O instalador cria o ambiente virtual `.venv`, instala todas as dependências de `requirements.txt`, tenta baixar o modelo de wakeword e o navegador headless Obscura, cria os atalhos/serviço do sistema operacional e exibe o tutorial. Ele foi dividido em módulos pequenos em `scripts/instalador_alfred/` (requisitos, dependências, integração, tutorial e download do Obscura).
 
 ```bash
 # Linux e macOS
@@ -35,6 +36,7 @@ Opções úteis:
 python3 scripts/instalar_alfred.py --tutorial              # mostra requisitos e tutorial de wakeword
 python3 scripts/instalar_alfred.py --sem-autostart         # cria integrações sem ativar autostart
 python3 scripts/instalar_alfred.py --sem-integracao        # só instala dependências
+python3 scripts/instalar_alfred.py --sem-obscura           # não baixa o navegador headless Obscura
 python3 scripts/instalar_alfred.py --ignorar-requisitos    # ignora bloqueios de RAM/disco/Python
 ```
 
@@ -77,6 +79,19 @@ O instalador também registra o agente residente: usuário do systemd no Linux (
 4. Informe o token do servidor, exibido **somente no Manager do Servidor**.
 5. Nunca exponha a porta do servidor na internet aberta nem em rede pública.
 
+## Navegador Obscura para agentes
+
+O ALFRED integra o [Obscura](https://github.com/h4ckf0r0day/obscura), navegador headless em Rust com JavaScript/V8 embutido, para páginas dinâmicas e SPAs que não funcionam apenas com requisições HTTP simples. A integração fica em `servicos/obscura_alfred.py` e expõe as ferramentas:
+
+- `navegar_com_obscura`: renderiza a página e retorna `markdown`, `text`, `links` ou `html`, com seletor CSS opcional e limite de saída.
+- `avaliar_js_obscura`: executa uma expressão JavaScript curta na página renderizada (limite de 4000 caracteres).
+- `capturar_tela_obscura`: salva uma captura PNG validada em `dados/capturas_obscura/`.
+- `status_obscura`: informa se o binário está instalado, o caminho e a versão.
+
+O instalador baixa o pacote oficial da release mais recente conforme o sistema operacional (Linux x86_64/aarch64, macOS x86_64/aarch64 e Windows x86_64), confere o arquivo `SHA256SUMS` oficial, extrai apenas executáveis e bibliotecas permitidos (sem caminhos absolutos ou `..`) e instala em `dados/ferramentas/obscura`. Se o binário já existir no `PATH` ou em `ALFRED_OBSCURA_BIN`, ele é reaproveitado. O download pode ser pulado com `--sem-obscura`.
+
+Segurança: todas as URLs passam pela validação SSRF de `servicos/internet_alfred.py` antes de qualquer chamada, o Obscura bloqueia redes privadas por padrão e o ALFRED nunca usa `--allow-private-network` nem repassa `OBSCURA_ALLOW_PRIVATE_NETWORK`. O conteúdo retornado é sanitizado contra injeção de prompt e limitado em tamanho; a execução do processo tem timeout e o grupo é encerrado ao expirar.
+
 ## Configurações, temas e tour
 
 A antiga aba Perfil & Contas foi substituída por **CONFIGURAÇÕES**, com abas:
@@ -93,6 +108,7 @@ O tour de boas-vindas tem 10 passos, no Terminal Neural e no HUD web, apresentan
 - **Terminal Neural**: conversa, comandos e botão **ANEXAR**, que aceita vários arquivos de qualquer tipo ou uma pasta inteira.
 - **Anexos e vídeos**: interpretação de textos, documentos, imagens, áudios e vídeos (quadros extraídos com OpenCV, PyAV ou ffmpeg e analisados pelo modelo de visão local). Arquivos sensíveis como `.env`, chaves e credenciais são bloqueados.
 - **Links**: leitura e abertura segura de links, mantendo a validação contra SSRF em `servicos/internet_alfred.py`.
+- **Obscura (páginas dinâmicas/SPAs)**: navegação headless com JavaScript/V8, extração em Markdown/texto/links/HTML, avaliação de JavaScript e capturas de tela sob demanda.
 - **Rotina**: aprende apenas nomes de aplicativos e domínios de sites usados com frequência, gera resumo por período do dia e alimenta o contexto do assistente. Nunca guarda telas, senhas ou mensagens.
 - **Calendário**: eventos locais (hoje, amanhã, semana, mês, próximos), importação/exportação ICS e sincronização de fontes ICS configuradas com acesso seguro (limite de 5 MB).
 - **Voice Link**: voz local com wakeword, transcrição e fala; não inicia o servidor.
@@ -106,6 +122,7 @@ O tour de boas-vindas tem 10 passos, no Terminal Neural e no HUD web, apresentan
 - A captura de tela ocorre apenas sob demanda, sem monitoramento contínuo.
 - Operações sensíveis exigem confirmação e ficam registradas nos logs.
 - A validação SSRF de acesso a links e ICS permanece ativa e não deve ser contornada.
+- O navegador Obscura roda sem acesso a redes privadas; o ALFRED não habilita `--allow-private-network` e remove `OBSCURA_ALLOW_PRIVATE_NETWORK` do ambiente do processo.
 
 Termos de Uso e Política de Privacidade ficam disponíveis no aplicativo pelo módulo `nucleo/termos_alfred.py`, na interface web e nos documentos `docs/TERMOS_DE_USO.md` e `docs/POLITICA_DE_PRIVACIDADE.md`.
 

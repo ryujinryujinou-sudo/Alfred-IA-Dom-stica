@@ -204,7 +204,7 @@ class SecaoSistemaConfig(SecaoConfigBase):
             raiz = Path(__file__).resolve().parents[1]
             versao = (raiz / "VERSION").read_text(encoding="utf-8").strip()
         except Exception:
-            versao = "13.0.0"
+            versao = "13.1.0"
         self._label_wrap(
             card,
             f"ALFRED v{versao} // Python {platform.python_version()} // {platform.system()} {platform.release()} ({sys.platform})",

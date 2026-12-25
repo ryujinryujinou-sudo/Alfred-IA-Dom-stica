@@ -1,7 +1,7 @@
 {
   "name": "ALFRED // NETRUNNER HUD",
   "short_name": "ALFRED",
-  "description": "ALFRED // NETRUNNER OS v13.0 — assistente local-first",
+  "description": "ALFRED // NETRUNNER OS v13.1 — assistente local-first",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#000000",

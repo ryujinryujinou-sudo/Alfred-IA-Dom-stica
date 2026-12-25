@@ -646,7 +646,7 @@ class AlfredDaemon:
         return {
             "ok": True,
             "agente": "ALFRED",
-            "versao": "v13.0",
+            "versao": "v13.1",
             "plataforma": sys.platform,
             "estado": self.state,
             "wake_estado": self.wake_state,

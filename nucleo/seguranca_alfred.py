@@ -147,6 +147,11 @@ RISCO_FERRAMENTAS: dict[str, NivelRisco] = {
     "acessar_link_alfred": NivelRisco.MEDIO,
     "analisar_anexos": NivelRisco.BAIXO,
     "analisar_anexos_alfred": NivelRisco.BAIXO,
+    # v13.1: navegador headless Obscura para páginas dinâmicas/SPAs.
+    "navegar_com_obscura": NivelRisco.BAIXO,
+    "avaliar_js_obscura": NivelRisco.BAIXO,
+    "capturar_tela_obscura": NivelRisco.MEDIO,
+    "status_obscura": NivelRisco.SEGURO,
 }
 
 

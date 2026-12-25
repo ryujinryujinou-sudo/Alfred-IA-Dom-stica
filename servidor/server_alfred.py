@@ -108,7 +108,7 @@ if not _CORS_ORIGINS:
         f"http://localhost:{SERVER_PORT}",
     ]
 
-app = FastAPI(title="A.L.F.R.E.D. // Assistant Runtime", version="13.0.0")
+app = FastAPI(title="A.L.F.R.E.D. // Assistant Runtime", version="13.1.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -849,7 +849,7 @@ def index():
     idx = _encontrar_index_html()
     if idx is not None:
         return FileResponse(str(idx), media_type="text/html", headers=NO_CACHE_HEADERS)
-    return HTMLResponse("<h1>NETRUNNER OS v13.0 // index.html não encontrado</h1>", status_code=404, headers=NO_CACHE_HEADERS)
+    return HTMLResponse("<h1>NETRUNNER OS v13.1 // index.html não encontrado</h1>", status_code=404, headers=NO_CACHE_HEADERS)
 
 
 @app.get("/sw.js")
@@ -924,7 +924,7 @@ def health(
     return {
         "status": "online",
         "agente": "ALFRED",
-        "versao": "A.L.F.R.E.D. v13.0",
+        "versao": "A.L.F.R.E.D. v13.1",
         "autenticacao": bool(API_TOKEN),
         "boot_id": BOOT_ID,
         "ultima_atualizacao_pc": ULTIMA_ATUALIZACAO_PC,

@@ -434,7 +434,7 @@ def baixar_texto_seguro(
         req = urllib.request.Request(
             url_limpa,
             headers={
-                "User-Agent": "ALFRED-NETRUNNER/13.0 (+local assistant)",
+                "User-Agent": "ALFRED-NETRUNNER/13.1 (+local assistant)",
                 "Accept": "text/calendar,text/plain,application/ics,*/*;q=0.2",
             },
         )
@@ -475,7 +475,7 @@ def _baixar_html_validado(url_limpa: str) -> tuple[bool, str, str, str]:
         req = urllib.request.Request(
             url_limpa,
             headers={
-                "User-Agent": "ALFRED-NETRUNNER/13.0 (+local assistant)",
+                "User-Agent": "ALFRED-NETRUNNER/13.1 (+local assistant)",
                 "Accept": "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5",
                 "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8",
             },

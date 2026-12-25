@@ -32,7 +32,7 @@ class AlfredAgentRuntime:
             pass
         self.automation.start()
         self._bootstrapped = True
-        self.events.publish("AgentRuntimeReady", origem="agent_runtime", version="13.0.0", tools=len(self.tools.list_specs()))
+        self.events.publish("AgentRuntimeReady", origem="agent_runtime", version="13.1.0", tools=len(self.tools.list_specs()))
 
     def state(self, estado: str, **details: Any) -> dict[str, Any]:
         return self.events.publish("AgentStateChanged", origem="agent_runtime", estado=estado, **details)
@@ -126,7 +126,7 @@ class AlfredAgentRuntime:
 
     def status(self) -> dict[str, Any]:
         return {
-            "runtime": "ALFRED Agent Runtime v13.0",
+            "runtime": "ALFRED Agent Runtime v13.1",
             "tools": self.tools.list_specs(),
             "memoria": self.memory_agent.status(),
             "automacoes": self.automation.status(),

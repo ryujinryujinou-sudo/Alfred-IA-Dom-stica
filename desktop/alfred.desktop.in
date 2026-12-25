@@ -2,7 +2,7 @@
 Type=Application
 Name=ALFRED // NETRUNNER OS
 GenericName=IA Doméstica Autônoma
-Comment=Assistente local residente com voz e automação — NETRUNNER OS v13.0
+Comment=Assistente local residente com voz e automação — NETRUNNER OS v13.1
 Exec=@ROOT@/desktop/alfred-launch.sh
 Icon=@ROOT@/recursos/alfred_icone.png
 Terminal=false

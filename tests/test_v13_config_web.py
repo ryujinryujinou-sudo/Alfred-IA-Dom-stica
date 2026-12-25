@@ -102,7 +102,7 @@ def test_tour_desktop_e_web_tem_10_passos_e_conteudo_v13():
 
     html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     for termo in (
-        "LIVE SYNC v13.0", "TOUR_PASSOS", "1 / 10", "CONFIGURAÇÕES",
+        "LIVE SYNC v13.1", "TOUR_PASSOS", "1 / 10", "CONFIGURAÇÕES",
         "PULAR TOUR", "CONCLUIR TOUR >>", "id=\"tab-perfil\"", "id=\"tab-usuarios\"",
         "cfg-tema", "cfg-fontes-ics", "cfg-video-quadros", "/api/configuracoes",
         "temas-preview-grid", "cores-netrunner-grid", "/temas/", "_aplicarTemaWeb",

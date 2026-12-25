@@ -1,5 +1,5 @@
 [Unit]
-Description=ALFRED // NETRUNNER OS residente v13.0 PT-BR
+Description=ALFRED // NETRUNNER OS residente v13.1 PT-BR
 After=graphical-session.target pipewire.service
 Wants=graphical-session.target
 

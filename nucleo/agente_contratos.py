@@ -26,6 +26,10 @@ _CONTRATOS_ESPECIAIS: dict[str, dict[str, Any]] = {
     "executar_testes_projeto": {"custo": "cpu", "reversivel": True, "timeout_s": 120, "rollback": "nenhum"},
     "criar_rascunho_email_alfred": {"custo": "externo", "reversivel": True, "timeout_s": 20, "rollback": "excluir_rascunho"},
     "pesquisar_profundo": {"custo": "rede", "reversivel": True, "timeout_s": 90, "rollback": "nenhum"},
+    "navegar_com_obscura": {"custo": "rede", "reversivel": True, "timeout_s": 75, "rollback": "nenhum"},
+    "avaliar_js_obscura": {"custo": "rede", "reversivel": True, "timeout_s": 75, "rollback": "nenhum"},
+    "capturar_tela_obscura": {"custo": "rede", "reversivel": True, "timeout_s": 75, "rollback": "nenhum"},
+    "status_obscura": {"custo": "baixo", "reversivel": True, "timeout_s": 10, "rollback": "nenhum"},
 }
 
 
@@ -41,7 +45,7 @@ def contrato_ferramenta(nome: str) -> dict[str, Any]:
         "rollback": "nenhum",
         "aprovacao_obrigatoria": risco >= NivelRisco.CRITICO,
     }
-    if any(k in nome for k in ("pesquis", "buscar_resultados", "buscar_informacao", "ler_pagina", "ler_pagina_web", "navegar_pagina")):
+    if any(k in nome for k in ("pesquis", "buscar_resultados", "buscar_informacao", "ler_pagina", "ler_pagina_web", "navegar_pagina", "obscura")):
         base.update({"custo": "rede", "timeout_s": 25})
     elif any(k in nome for k in ("arquivo", "documento", "patch", "salvar")):
         base.update({"custo": "disco", "reversivel": risco <= NivelRisco.ALTO})

@@ -22,6 +22,7 @@ def criar_parser() -> argparse.ArgumentParser:
     ap.add_argument("--ignorar-requisitos", action="store_true", help="Continua mesmo com requisitos mínimos bloqueantes não atendidos")
     ap.add_argument("--pular-dependencias", action="store_true", help="Não cria venv nem instala requirements")
     ap.add_argument("--sem-wakeword", action="store_true", help="Não tenta baixar o modelo de wakeword")
+    ap.add_argument("--sem-obscura", action="store_true", help="Não baixa o navegador headless Obscura")
     ap.add_argument("--sem-integracao", action="store_true", help="Não cria atalhos, serviço systemd/LaunchAgent ou launchers")
     ap.add_argument("--sem-autostart", action="store_true", help="Cria integrações, mas não ativa autostart")
     return ap
@@ -35,7 +36,7 @@ def executar_instalacao(args: argparse.Namespace) -> int:
     if not root.exists():
         print(f"[ERRO] Pasta raiz não encontrada: {root}", file=sys.stderr)
         return 2
-    print("// INSTALADOR UNIVERSAL DO ALFRED // NETRUNNER OS v13.0")
+    print("// INSTALADOR UNIVERSAL DO ALFRED // NETRUNNER OS v13.1")
     print(f"[INSTALADOR] Raiz: {root}")
     requisitos = verificar_requisitos(root)
     print("\n" + formatar_requisitos(requisitos))
@@ -46,7 +47,12 @@ def executar_instalacao(args: argparse.Namespace) -> int:
         print("\n[AVISO] Continuando apesar dos requisitos mínimos não atendidos (--ignorar-requisitos).")
     if not args.pular_dependencias:
         try:
-            deps = instalar_dependencias(root, criar_ambiente=True, baixar_wakeword=not args.sem_wakeword)
+            deps = instalar_dependencias(
+                root,
+                criar_ambiente=True,
+                baixar_wakeword=not args.sem_wakeword,
+                baixar_obscura=not args.sem_obscura,
+            )
         except Exception as exc:
             print(f"[ERRO] Falha ao instalar dependências: {exc}", file=sys.stderr)
             return 4
@@ -54,7 +60,7 @@ def executar_instalacao(args: argparse.Namespace) -> int:
             print("[ERRO] Dependências não instaladas: " + "; ".join(deps.get("mensagens", [])), file=sys.stderr)
             return 4
         for msg in deps.get("mensagens", []):
-            print(f"[INSTALADOR] Wakeword: {msg}")
+            print(f"[INSTALADOR] {msg}")
         venv_python = Path(deps["venv_python"])
     else:
         from .dependencias import executavel_venv

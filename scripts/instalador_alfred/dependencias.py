@@ -7,6 +7,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from .obscura import instalar_obscura
+
 
 def executavel_venv(root: Path) -> Path:
     if os.name == "nt":
@@ -58,9 +60,21 @@ def baixar_modelo_wakeword(root: Path, venv_python: Path, * , quiet: bool = True
     return True, saida or "Modelo wakeword pronto."
 
 
-def instalar_dependencias(root: Path, *, criar_ambiente: bool = True, baixar_wakeword: bool = True) -> dict[str, Any]:
+def instalar_dependencias(
+    root: Path,
+    *,
+    criar_ambiente: bool = True,
+    baixar_wakeword: bool = True,
+    baixar_obscura: bool = True,
+) -> dict[str, Any]:
     root = Path(root).expanduser().resolve()
-    resultado: dict[str, Any] = {"ok": False, "venv_python": "", "wakeword": False, "mensagens": []}
+    resultado: dict[str, Any] = {
+        "ok": False,
+        "venv_python": "",
+        "wakeword": False,
+        "obscura": False,
+        "mensagens": [],
+    }
     if criar_ambiente:
         venv_python = criar_venv(root)
     else:
@@ -74,5 +88,9 @@ def instalar_dependencias(root: Path, *, criar_ambiente: bool = True, baixar_wak
     if baixar_wakeword:
         ok_wake, detalhe = baixar_modelo_wakeword(root, venv_python)
         resultado["wakeword"] = ok_wake
-        resultado["mensagens"].append(detalhe)
+        resultado["mensagens"].append(f"Wakeword: {detalhe}")
+    if baixar_obscura:
+        ok_obs, detalhe_obs = instalar_obscura(root)
+        resultado["obscura"] = ok_obs
+        resultado["mensagens"].append(f"Obscura: {detalhe_obs}")
     return resultado

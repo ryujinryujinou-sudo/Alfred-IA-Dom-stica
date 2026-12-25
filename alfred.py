@@ -757,7 +757,7 @@ class AlfredApp(ctk.CTk):
         ctk.CTkLabel(
             rodape, text="POWERED BY ALFRED CORE   //   PROTECTED BY NETRUNNER OS", font=fonte_mono(8), text_color=CP_CRIMSON
         ).pack(side="left", padx=10)
-        ctk.CTkLabel(rodape, text="[ NETRUNNER FRONTEND :: v13.0 ]", font=fonte_mono(8), text_color=CP_MUTED).pack(side="right", padx=10)
+        ctk.CTkLabel(rodape, text="[ NETRUNNER FRONTEND :: v13.1 ]", font=fonte_mono(8), text_color=CP_MUTED).pack(side="right", padx=10)
 
         self.telas = {}
         self._montar_tela_chat()
@@ -1878,7 +1878,7 @@ class AlfredApp(ctk.CTk):
 
         ctk.CTkLabel(
             header,
-            text="// MONITOR MULTITAREFA v13.0 :: PIPELINES CONCORRENTES",
+            text="// MONITOR MULTITAREFA v13.1 :: PIPELINES CONCORRENTES",
             font=fonte_display(11),
             text_color=CP_YELLOW,
         ).grid(row=0, column=0, padx=10, pady=(6, 0), sticky="w")

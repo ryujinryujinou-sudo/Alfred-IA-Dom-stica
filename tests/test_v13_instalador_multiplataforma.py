@@ -120,7 +120,7 @@ def test_integracao_gera_systemd_plist_e_cmd_sem_caminhos_fixos(tmp_path):
 
 def test_modulos_instalador_sao_pequenos_e_desacoplados():
     base = SCRIPTS / "instalador_alfred"
-    esperados = {"__init__.py", "cli.py", "dependencias.py", "integracao.py", "requisitos.py", "tutorial.py"}
+    esperados = {"__init__.py", "cli.py", "dependencias.py", "integracao.py", "obscura.py", "requisitos.py", "tutorial.py"}
     assert {p.name for p in base.glob("*.py")} == esperados
     for p in base.glob("*.py"):
         assert p.stat().st_size < 25_000, p.name

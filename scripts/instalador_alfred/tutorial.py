@@ -9,6 +9,7 @@ REQUISITOS_MINIMOS = """Requisitos mínimos para o ALFRED funcionar bem:
 - Microfone funcional para wakeword e Voice Link.
 - Ollama instalado com os modelos locais (ex.: qwen2.5-coder:7b; moondream para visão).
 - Opcionais: ffmpeg para vídeos, Tesseract para OCR, Tailscale para acesso pelo celular.
+- O instalador baixa também o navegador headless Obscura (agente web para páginas com JavaScript/SPA) em dados/ferramentas/obscura; use --sem-obscura para pular o download.
 - Sistema: qualquer distribuição Linux com systemd (recomendado Linux Mint/Ubuntu), Windows 10/11 ou macOS 12+."""
 
 TUTORIAL_WAKEWORD = """Como a wakeword funciona:
@@ -24,7 +25,12 @@ Celular via Tailscale:
 - Instale o Tailscale no PC e no celular e entre na mesma tailnet.
 - Inicie o servidor no PC pelo Manager do Servidor (ou comando manual).
 - No celular, abra o endereço do PC na tailnet exibido no Manager e informe o token mostrado somente no Manager.
-- Nunca exponha a porta do servidor na internet aberta."""
+- Nunca exponha a porta do servidor na internet aberta.
+
+Navegador Obscura para agentes:
+- O Obscura renderiza JavaScript/V8 sem Chromium e é usado pelas ferramentas de navegação para páginas dinâmicas (SPAs).
+- Todas as URLs passam pela validação SSRF do ALFRED e o Obscura roda sem permissão de rede privada.
+- Se o binário já existir no PATH ou em ALFRED_OBSCURA_BIN, o instalador reaproveita; senão baixa o pacote oficial com verificação SHA-256."""
 
 
 def texto_tutorial() -> str:

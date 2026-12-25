@@ -110,6 +110,7 @@ class ToolRegistry:
             "controlar_volume",
             "capturar_tela",
             "analisar_tela",
+            "capturar_tela_obscura",
             "criar_documento_alfred",
             "criar_planilha_alfred",
             "esquecer_memoria",

@@ -268,6 +268,7 @@ class OrquestradorMultitarefaAlfred:
             for k in (
                 "pesquise", "pesquisar", "busque", "buscar", "internet", "web", "noticia",
                 "site", "url", "http", "link", "leia a pagina", "estude sobre", "investigue",
+                "obscura", "headless", "navegador", "browser", "renderiz",
             )
         ):
             return "pesquisa"
@@ -297,6 +298,7 @@ class OrquestradorMultitarefaAlfred:
             "pesquisar_e_aprofundar", "ler_pagina_web", "pesquisar_noticias_web",
             "extrair_texto_html", "realizar_estudo_autonomo", "registrar_pensamento_pesquisa",
             "salvar_relatorio_pesquisa", "buscar_informacao", "navegar_pagina_web",
+            "navegar_com_obscura", "avaliar_js_obscura", "capturar_tela_obscura", "status_obscura",
         }
         desktop = {
             "listar_aplicativos_sistema", "abrir_aplicativo_sistema",
@@ -348,7 +350,7 @@ class OrquestradorMultitarefaAlfred:
             "símbolo", "simbolo", "definid", "verificar", "reverter",
         )):
             selecionados |= arquivo
-        if any(k in t for k in ("pesquis", "busque", "buscar", "web", "internet", "notícia", "noticia", "url", "página", "pagina", "site", "estudo", "estudar", "relatório", "relatorio", "profund", "compare", "comparar", "fontes")):
+        if any(k in t for k in ("pesquis", "busque", "buscar", "web", "internet", "notícia", "noticia", "url", "página", "pagina", "site", "estudo", "estudar", "relatório", "relatorio", "profund", "compare", "comparar", "fontes", "obscura", "headless", "navegador", "browser", "renderiz", "javascript", "spa")):
             selecionados |= pesquisa
         if any(k in t for k in ("aplicativo", "navegador", "volume", "mudo", "mutar", "captura",
                                 "screenshot", "print", "tirar print", "abrir url", "abrir site",

@@ -497,6 +497,7 @@ def precisa_ferramentas(texto: str = "", *_args: Any, **_kwargs: Any) -> bool:
         "navegue ", "navegar ", "navegar_pagina", "ler página", "ler pagina",
         "leia a página", "leia a pagina", "acesse a página", "acesse a pagina",
         "acesse o site", "extrair links", "links da página", "links da pagina",
+        "obscura", "headless", "renderizar página", "renderizar pagina", "spa",
     )
     return any(p in t for p in palavras_chave)
 
@@ -655,6 +656,70 @@ def acessar_link(url: str) -> str:
         return _abrir(url_limpa)
     except Exception as exc:
         return f"ERRO ao acessar link: {exc}"
+
+
+def navegar_com_obscura(
+    url: str,
+    formato: str = "markdown",
+    max_chars: int = 8000,
+    timeout: int = 30,
+    esperar_ate: str = "load",
+    seletor: str = "",
+) -> str:
+    """Renderiza uma página (incluindo JavaScript/SPA) com o navegador Obscura e valida SSRF."""
+    from obscura_alfred import navegar_com_obscura as _navegar
+    return _navegar(
+        url,
+        formato=formato,
+        max_chars=max_chars,
+        timeout=timeout,
+        esperar_ate=esperar_ate,
+        seletor=seletor,
+    )
+
+
+def avaliar_js_obscura(
+    url: str,
+    expressao: str,
+    max_chars: int = 6000,
+    timeout: int = 30,
+    esperar_ate: str = "load",
+    seletor: str = "",
+) -> str:
+    """Renderiza uma página com o Obscura e avalia uma expressão JavaScript no DOM."""
+    from obscura_alfred import avaliar_js_obscura as _avaliar
+    return _avaliar(
+        url,
+        expressao,
+        max_chars=max_chars,
+        timeout=timeout,
+        esperar_ate=esperar_ate,
+        seletor=seletor,
+    )
+
+
+def capturar_tela_obscura(
+    url: str,
+    nome: str = "",
+    timeout: int = 30,
+    esperar_ate: str = "load",
+    seletor: str = "",
+) -> str:
+    """Captura um screenshot PNG de uma página renderizada pelo Obscura."""
+    from obscura_alfred import capturar_tela_obscura as _capturar
+    return _capturar(
+        url,
+        nome=nome,
+        timeout=timeout,
+        esperar_ate=esperar_ate,
+        seletor=seletor,
+    )
+
+
+def status_obscura() -> str:
+    """Informa se o navegador headless Obscura está instalado e qual versão está disponível."""
+    from obscura_alfred import status_obscura as _status
+    return _status()
 
 
 def analisar_anexos(caminhos: Any, pergunta: str = "") -> str:
@@ -1790,6 +1855,10 @@ MAPA_FERRAMENTAS: Dict[str, Callable[..., Any]] = {
     "navegar_pagina_web": navegar_pagina_web,
     "ler_link": ler_link,
     "acessar_link": acessar_link,
+    "navegar_com_obscura": navegar_com_obscura,
+    "avaliar_js_obscura": avaliar_js_obscura,
+    "capturar_tela_obscura": capturar_tela_obscura,
+    "status_obscura": status_obscura,
     "analisar_anexos": analisar_anexos,
     "analisar_rotina": analisar_rotina,
     "limpar_minha_rotina": limpar_minha_rotina,
