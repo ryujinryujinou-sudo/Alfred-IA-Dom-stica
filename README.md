@@ -112,6 +112,7 @@ O tour de boas-vindas tem 10 passos, no Terminal Neural e no HUD web, apresentan
 - **Rotina**: aprende apenas nomes de aplicativos e domínios de sites usados com frequência, gera resumo por período do dia e alimenta o contexto do assistente. Nunca guarda telas, senhas ou mensagens.
 - **Calendário**: eventos locais (hoje, amanhã, semana, mês, próximos), importação/exportação ICS e sincronização de fontes ICS configuradas com acesso seguro (limite de 5 MB).
 - **Voice Link**: voz local com wakeword, transcrição e fala; não inicia o servidor.
+- **Habilidades do Code Studio**: Ponytail (menor mudança completa), Revisão Sênior e Unslop (polimento de UI) são selecionadas automaticamente pelo modo e pelo pedido; atribuições e licenças em `ATRIBUICOES_SKILLS.md`.
 - **Code Studio, pesquisa web, estudo, OCR/tela sob demanda, terminal, diagnóstico, prazos, memória SQLite/FTS5, emoções e personalidade**: preservados e adaptados para os três sistemas operacionais.
 
 ## Segurança e privacidade

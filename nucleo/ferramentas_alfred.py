@@ -25,6 +25,8 @@ except ImportError:
 
 import caminhos_alfred as _cam
 from caminhos_alfred import resolver_caminho_projeto
+from habilidades_alfred import HABILIDADES as HABILIDADES_SKILLS
+from habilidades_alfred import texto_habilidade
 
 PASTA_BASE = str(_cam.PASTA_BASE)
 DB_PATH = str(_cam.ARQUIVO_DB_MEMORIA)
@@ -84,6 +86,8 @@ SKILLS_ECC: dict[str, str] = {
         "e tratar exceções previsíveis de I/O, rede e banco de dados."
     ),
 }
+
+SKILLS_ECC.update({nome: dados["prompt"] for nome, dados in HABILIDADES_SKILLS.items()})
 
 
 def registrar_log(mensagem: str, nivel: str = "INFO") -> None:
@@ -222,7 +226,8 @@ def registrar_pensamento_pesquisa(titulo: str, detalhes: str) -> Dict[str, Any]:
 
 
 def obter_skill_ecc(nome: str) -> str:
-    return SKILLS_ECC.get((nome or "").strip().lower(), "")
+    chave = (nome or "").strip().lower()
+    return SKILLS_ECC.get(chave) or texto_habilidade(nome)
 
 
 def montar_prompt_sistema(
@@ -279,7 +284,11 @@ def montar_prompt_sistema(
     partes = [base, estilo_conversa]
 
     if skills_ativas:
-        regras = ["- [" + s.upper() + "] " + SKILLS_ECC[s] for s in skills_ativas if s in SKILLS_ECC]
+        regras = []
+        for skill in skills_ativas:
+            texto_skill = obter_skill_ecc(skill)
+            if texto_skill:
+                regras.append("- [" + str(skill).upper() + "] " + texto_skill)
         if regras:
             partes.append("Diretrizes operacionais ativas:\n" + "\n".join(regras))
 

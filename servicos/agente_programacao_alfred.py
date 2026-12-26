@@ -16,6 +16,7 @@ from typing import Any, Callable
 
 import caminhos_alfred  # noqa: F401
 import ferramentas_alfred as fa
+from habilidades_alfred import habilidades_para_prompt, selecionar_habilidades
 from codigo_studio_alfred import (
     detectar_comando_testes,
     diagnosticar_projeto,
@@ -743,6 +744,15 @@ def _detectar_modo(prompt: str, modo_base: str = "auto") -> str:
     if re.search(r"\b(?:revise|revisar|analise|analisar|verifique)\s+(?:o\s+)?diff\b", norm) or norm in {
         "o que mudou", "review diff", "revisar mudancas",
     }:
+        return "revisar_diff"
+    if re.search(
+        r"\b(?:revise|revisar|revisa|revisao|review|audite|auditar|auditoria|code review)\b", norm
+    ) and not re.search(
+        r"\b(?:corrija|corrigir|corrige|implemente|implementar|implementa|refatore|refatorar|refatora|"
+        r"altere|alterar|altera|modifique|modificar|modifica|crie|criar|cria|adicione|adicionar|adiciona|"
+        r"remova|remover|remove|renomeie|renomear|atualize|atualizar|conserte|consertar)\b",
+        norm,
+    ):
         return "revisar_diff"
     if re.search(r"\b(?:explique|explicar|explica|descreva|descrever|o que faz|como funciona|resuma|resumir)\b", norm) and not re.search(
         r"\b(?:corrija|corrigir|crie|criar|adicione|adicionar|implemente|implementar|refatore|refatorar|altere|alterar|modifique|modificar|remova|remover|gere|gerar)\b",
@@ -1710,8 +1720,16 @@ class SessaoProgramacao:
         ]
         return "\n".join(partes)
 
-    def _montar_mensagens(self, conteudo_usuario: str) -> list[dict[str, str]]:
-        mensagens = [{"role": "system", "content": _PROMPT_SISTEMA}]
+    def _montar_mensagens(
+        self,
+        conteudo_usuario: str,
+        habilidades_ativas: list[str] | None = None,
+    ) -> list[dict[str, str]]:
+        system = _PROMPT_SISTEMA
+        bloco = habilidades_para_prompt(habilidades_ativas)
+        if bloco:
+            system = f"{system}\n\n{bloco}"
+        mensagens = [{"role": "system", "content": system}]
         for item in self.historico[-8:]:
             if item.get("role") in {"user", "assistant"} and item.get("content"):
                 mensagens.append({"role": item["role"], "content": str(item["content"])[:2500]})
@@ -1794,6 +1812,7 @@ class SessaoProgramacao:
             permitir_edicao = modo_efetivo not in _MODOS_LEITURA
         if modo_base == "explicar":
             permitir_edicao = False
+        habilidades_ativas = selecionar_habilidades(texto_prompt, modo_efetivo)
         exige_arquivos = _pedido_exige_arquivos(texto_prompt, modo_efetivo, bool(permitir_edicao))
         instrucao_extra = ""
         if modo_bruto in {"corrigir", "depurar"}:
@@ -1828,6 +1847,7 @@ class SessaoProgramacao:
                 "checkpoint": checkpoints_usados[-1] if checkpoints_usados else None,
                 "checkpoints": [c["id"] for c in checkpoints_usados],
                 "testes": ultimo_evento_testes,
+                "habilidades": list(habilidades_ativas),
                 "rodadas": rodadas_executadas,
                 "erro": erro,
                 "duracao_s": round(time.perf_counter() - t0, 3),
@@ -1879,7 +1899,10 @@ class SessaoProgramacao:
                 conteudo_atual=conteudo_arquivo_atual,
                 incluir_diff_git=(modo_efetivo == "revisar_diff"),
             )
-            mensagens = self._montar_mensagens(self._mensagem_usuario(texto_prompt, modo_efetivo, contexto, instrucao_extra))
+            mensagens = self._montar_mensagens(
+                self._mensagem_usuario(texto_prompt, modo_efetivo, contexto, instrucao_extra),
+                habilidades_ativas=habilidades_ativas,
+            )
             rodadas_correcao = self.max_rodadas if max_rodadas is None else max(0, min(4, int(max_rodadas)))
             max_tentativas = 1 + rodadas_correcao
             rodar_testes = bool(executar_testes_agora) if executar_testes_agora is not None else permitir_edicao
