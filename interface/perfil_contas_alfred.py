@@ -212,8 +212,10 @@ class OverlayLoginUI(ctk.CTkFrame):
         self.lbl_login_status.grid(row=3, column=0, columnspan=2, padx=12, pady=(0, 4), sticky="w")
 
         botoes_login = ctk.CTkFrame(self.frame_login, fg_color="transparent")
-        botoes_login.grid(row=4, column=0, columnspan=2, padx=12, pady=(0, 10), sticky="ew")
-        botoes_login.grid_columnconfigure((0, 1, 2), weight=1)
+        botoes_login.grid(row=4, column=0, columnspan=2, padx=12, pady=(4, 12), sticky="ew")
+        tem_voltar = bool(self.modo_adicionar and app.usuario_atual)
+        for coluna in range(3 if tem_voltar else 2):
+            botoes_login.grid_columnconfigure(coluna, weight=1, uniform="botoes_login")
         self.btn_entrar = ctk.CTkButton(
             botoes_login,
             text="ENTRAR >>",
@@ -238,8 +240,8 @@ class OverlayLoginUI(ctk.CTkFrame):
             text_color=CP_AQUA,
             font=fonte_display(11),
             command=lambda: self._toggle_cadastro(True),
-        ).grid(row=0, column=1, padx=4, sticky="ew")
-        if self.modo_adicionar and app.usuario_atual:
+        ).grid(row=0, column=1, padx=(4, 0) if not tem_voltar else 4, sticky="ew")
+        if tem_voltar:
             ctk.CTkButton(
                 botoes_login,
                 text="VOLTAR",
@@ -253,8 +255,6 @@ class OverlayLoginUI(ctk.CTkFrame):
                 font=fonte_display(11),
                 command=app._cancelar_login_adicionar,
             ).grid(row=0, column=2, padx=(4, 0), sticky="ew")
-        else:
-            botoes_login.grid_columnconfigure(1, weight=0)
 
         self.frame_cadastro = ctk.CTkFrame(
             self.frame_forms,
@@ -282,50 +282,54 @@ class OverlayLoginUI(ctk.CTkFrame):
             wraplength=520,
         ).grid(row=1, column=0, columnspan=2, padx=12, pady=(0, 8), sticky="w")
 
-        self.entry_cad_usuario = self._campo_cadastro(self.frame_cadastro, "USUÁRIO", 2, 0)
-        self.entry_cad_nome = self._campo_cadastro(self.frame_cadastro, "NOME DE EXIBIÇÃO", 2, 1)
-        self.entry_cad_senha = ctk.CTkEntry(
-            self.frame_cadastro,
-            placeholder_text="senha (mínimo 6)",
-            show="*",
-            height=36,
-            corner_radius=TEMA_RAIO_CARD,
-            fg_color=CP_BG_DARK,
-            border_color=CP_BORDER,
-            border_width=1,
-            text_color=CP_TEXT,
-            font=fonte_mono(12),
+        self.entry_cad_usuario = self._campo_cadastro(
+            self.frame_cadastro, "USUÁRIO", 2, 0, placeholder="3 a 32 caracteres: letras, números, . _ -"
         )
-        self.entry_cad_senha.grid(row=4, column=0, padx=(12, 6), pady=(0, 8), sticky="ew")
-        self.entry_cad_senha.bind("<Return>", lambda _e: self._criar_conta())
-        self.entry_cad_confirmar = ctk.CTkEntry(
-            self.frame_cadastro,
-            placeholder_text="confirmar senha",
-            show="*",
-            height=36,
-            corner_radius=TEMA_RAIO_CARD,
-            fg_color=CP_BG_DARK,
-            border_color=CP_BORDER,
-            border_width=1,
-            text_color=CP_TEXT,
-            font=fonte_mono(12),
+        self.entry_cad_nome = self._campo_cadastro(
+            self.frame_cadastro, "NOME DE EXIBIÇÃO", 2, 1, placeholder="Como o Alfred deve chamar você"
         )
-        self.entry_cad_confirmar.grid(row=4, column=1, padx=(6, 12), pady=(0, 8), sticky="ew")
-        self.entry_cad_confirmar.bind("<Return>", lambda _e: self._criar_conta())
         ctk.CTkLabel(
             self.frame_cadastro,
             text="SENHA",
             font=fonte_mono(9),
             text_color=CP_MUTED,
             anchor="w",
-        ).grid(row=3, column=0, padx=(12, 6), pady=(0, 2), sticky="w")
+        ).grid(row=4, column=0, padx=(12, 6), pady=(4, 2), sticky="w")
         ctk.CTkLabel(
             self.frame_cadastro,
             text="CONFIRMAR SENHA",
             font=fonte_mono(9),
             text_color=CP_MUTED,
             anchor="w",
-        ).grid(row=3, column=1, padx=(6, 12), pady=(0, 2), sticky="w")
+        ).grid(row=4, column=1, padx=(6, 12), pady=(4, 2), sticky="w")
+        self.entry_cad_senha = ctk.CTkEntry(
+            self.frame_cadastro,
+            placeholder_text="mínimo 6 caracteres",
+            show="*",
+            height=36,
+            corner_radius=TEMA_RAIO_CARD,
+            fg_color=CP_BG_DARK,
+            border_color=CP_BORDER,
+            border_width=1,
+            text_color=CP_TEXT,
+            font=fonte_mono(12),
+        )
+        self.entry_cad_senha.grid(row=5, column=0, padx=(12, 6), pady=(0, 10), sticky="ew")
+        self.entry_cad_senha.bind("<Return>", lambda _e: self._criar_conta())
+        self.entry_cad_confirmar = ctk.CTkEntry(
+            self.frame_cadastro,
+            placeholder_text="repita a senha",
+            show="*",
+            height=36,
+            corner_radius=TEMA_RAIO_CARD,
+            fg_color=CP_BG_DARK,
+            border_color=CP_BORDER,
+            border_width=1,
+            text_color=CP_TEXT,
+            font=fonte_mono(12),
+        )
+        self.entry_cad_confirmar.grid(row=5, column=1, padx=(6, 12), pady=(0, 10), sticky="ew")
+        self.entry_cad_confirmar.bind("<Return>", lambda _e: self._criar_conta())
 
         self.lbl_cadastro_status = ctk.CTkLabel(
             self.frame_cadastro,
@@ -336,10 +340,10 @@ class OverlayLoginUI(ctk.CTkFrame):
             justify="left",
             wraplength=520,
         )
-        self.lbl_cadastro_status.grid(row=5, column=0, columnspan=2, padx=12, pady=(0, 4), sticky="w")
+        self.lbl_cadastro_status.grid(row=6, column=0, columnspan=2, padx=12, pady=(0, 4), sticky="w")
 
         botoes_cad = ctk.CTkFrame(self.frame_cadastro, fg_color="transparent")
-        botoes_cad.grid(row=6, column=0, columnspan=2, padx=12, pady=(0, 10), sticky="ew")
+        botoes_cad.grid(row=7, column=0, columnspan=2, padx=12, pady=(0, 12), sticky="ew")
         botoes_cad.grid_columnconfigure((0, 1), weight=1)
         ctk.CTkButton(
             botoes_cad,
@@ -447,7 +451,9 @@ class OverlayLoginUI(ctk.CTkFrame):
             self._toggle_cadastro(False)
             self.after(120, self._focar_login)
 
-    def _campo_cadastro(self, pai, rotulo: str, linha_rotulo: int, coluna: int) -> ctk.CTkEntry:
+    def _campo_cadastro(
+        self, pai, rotulo: str, linha_rotulo: int, coluna: int, *, placeholder: str = ""
+    ) -> ctk.CTkEntry:
         ctk.CTkLabel(
             pai,
             text=rotulo,
@@ -457,6 +463,7 @@ class OverlayLoginUI(ctk.CTkFrame):
         ).grid(row=linha_rotulo, column=coluna, padx=(12, 6) if coluna == 0 else (6, 12), pady=(0, 2), sticky="w")
         entry = ctk.CTkEntry(
             pai,
+            placeholder_text=placeholder,
             height=36,
             corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_BG_DARK,
@@ -465,7 +472,7 @@ class OverlayLoginUI(ctk.CTkFrame):
             text_color=CP_TEXT,
             font=fonte_mono(12),
         )
-        entry.grid(row=linha_rotulo + 1, column=coluna, padx=(12, 6) if coluna == 0 else (6, 12), pady=(0, 8), sticky="ew")
+        entry.grid(row=linha_rotulo + 1, column=coluna, padx=(12, 6) if coluna == 0 else (6, 12), pady=(0, 10), sticky="ew")
         return entry
 
     def _focar_login(self) -> None:

@@ -59,7 +59,7 @@ class SecaoPerfilConfig(SecaoConfigBase):
         self.lbl_avatar.grid(row=0, column=0, rowspan=3, padx=(0, 12))
         ctk.CTkButton(
             topo,
-            text="TROCAR FOTO",
+            text="IMPORTAR FOTO",
             height=30,
             corner_radius=TEMA_RAIO_CARD,
             fg_color=CP_PANEL,
@@ -80,7 +80,7 @@ class SecaoPerfilConfig(SecaoConfigBase):
         self.lbl_papel.grid(row=1, column=1, pady=(6, 0), sticky="w")
         ctk.CTkLabel(
             topo,
-            text="PNG, JPG, WEBP ou GIF até ~256 KB.",
+            text="PNG, JPG, WEBP, GIF, AVIF ou HEIC (opcional). A imagem é ajustada e salva automaticamente.",
             font=fonte_mono(8),
             text_color=CP_MUTED,
             anchor="w",
@@ -163,8 +163,12 @@ class SecaoPerfilConfig(SecaoConfigBase):
 
     def _selecionar_foto(self) -> None:
         caminho = filedialog.askopenfilename(
+            parent=self,
             title="Selecionar foto de perfil",
-            filetypes=[("Imagens", "*.png *.jpg *.jpeg *.webp *.gif"), ("Todos", "*.*")],
+            filetypes=[
+                ("Imagens", "*.png *.jpg *.jpeg *.webp *.gif *.avif *.heic *.heif"),
+                ("Todos os arquivos", "*.*"),
+            ],
         )
         if not caminho:
             return
@@ -175,7 +179,38 @@ class SecaoPerfilConfig(SecaoConfigBase):
             return
         self._avatar_mudou = True
         self._atualizar_preview_avatar()
-        self.lbl_perfil_status.configure(text="Foto carregada. Clique em SALVAR PERFIL para aplicar.", text_color=CP_AQUA)
+        self._salvar_avatar_automatico()
+
+    def _salvar_avatar_automatico(self) -> None:
+        usuario = self.app.usuario_atual or {}
+        uid = str(usuario.get("id") or "")
+        if not uid:
+            self.lbl_perfil_status.configure(
+                text="Foto carregada. Entre na conta e clique em SALVAR PERFIL para aplicar.",
+                text_color=CP_AQUA,
+            )
+            return
+        self.lbl_perfil_status.configure(text="Salvando foto de perfil...", text_color=CP_AQUA)
+        try:
+            resultado = atualizar_perfil_conta(uid, avatar=self._avatar_novo)
+        except Exception as exc:
+            self.lbl_perfil_status.configure(
+                text=f"Foto carregada, mas não foi salva: {exc} Clique em SALVAR PERFIL para tentar novamente.",
+                text_color=CP_CRIMSON,
+            )
+            return
+        self._avatar_mudou = False
+        self._avatar_novo = ""
+        atualizado = dict((resultado or {}).get("usuario") or usuario)
+        self.app.usuario_atual = atualizado
+        if (resultado or {}).get("session"):
+            self.app.sessao_atual = str(resultado.get("session"))
+        try:
+            self.app._atualizar_card_usuario()
+        except Exception:
+            pass
+        self._atualizar_preview_avatar()
+        self.lbl_perfil_status.configure(text="Foto de perfil atualizada e salva.", text_color=CP_GREEN)
 
     def salvar_perfil(self) -> None:
         usuario = self.app.usuario_atual or {}

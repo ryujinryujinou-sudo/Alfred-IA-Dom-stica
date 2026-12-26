@@ -2,6 +2,7 @@ customtkinter>=5.2
 fastapi>=0.115
 ollama>=0.5
 Pillow>=10
+pillow-heif>=0.18
 psutil>=6
 uvicorn>=0.34
 pytest>=8

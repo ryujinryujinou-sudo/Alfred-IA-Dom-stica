@@ -679,7 +679,7 @@
           <p id="perfil-legado" class="meta" style="display:none;">Modo legado: entre com uma conta para editar seu perfil e ter personalidade e registros próprios.</p>
           <div class="avatar-edit">
             <img id="perfil-avatar-preview" alt="Foto de perfil" src="/icons/icon-192.png" />
-            <input type="file" id="perfil-avatar-file" accept="image/png,image/jpeg,image/webp,image/gif" onchange="selecionarAvatarPerfil(this)" />
+            <input type="file" id="perfil-avatar-file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/heic,image/heif" onchange="selecionarAvatarPerfil(this)" />
           </div>
           <label>NOME DE EXIBIÇÃO</label>
           <input type="text" id="perfil-nome" maxlength="60" placeholder="Como o Alfred deve te chamar" />
@@ -763,7 +763,7 @@
           <label>DESCRIÇÃO / ORIENTAÇÕES PARA O ALFRED</label>
           <textarea id="novo-user-bio" rows="3" maxlength="800" placeholder="Como o Alfred deve tratar este usuário e informações adicionais."></textarea>
           <label>FOTO DE PERFIL (OPCIONAL)</label>
-          <input type="file" id="novo-user-avatar-file" accept="image/png,image/jpeg,image/webp,image/gif" onchange="selecionarAvatarNovoUsuario(this)" />
+          <input type="file" id="novo-user-avatar-file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/heic,image/heif" onchange="selecionarAvatarNovoUsuario(this)" />
           <button type="button" class="btn-green" onclick="criarUsuario()">CRIAR USUÁRIO</button>
           <p id="novo-user-status" class="status-msg"></p>
         </div>
@@ -1883,52 +1883,126 @@ Esta política pode ser atualizada quando novas ferramentas, fontes de dados ou 
       }
     }
 
-    function _processarImagemArquivo(file, cb) {
-      if (!file) return;
-      if (!/^image\/(png|jpeg|jpg|webp|gif)$/i.test(file.type || "")) {
-        cb(null, "Formato de imagem não suportado.");
-        return;
+    function _desenharAvatarQuadrada(fonte, largura, altura, cb) {
+      try {
+        const lado = 256;
+        const canvas = document.createElement("canvas");
+        canvas.width = lado;
+        canvas.height = lado;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#0b0f12";
+        ctx.fillRect(0, 0, lado, lado);
+        const escala = Math.max(lado / largura, lado / altura);
+        const w = Math.max(1, Math.round(largura * escala));
+        const h = Math.max(1, Math.round(altura * escala));
+        ctx.drawImage(fonte, Math.round((lado - w) / 2), Math.round((lado - h) / 2), w, h);
+        let qualidade = 0.86;
+        let dataUrl = canvas.toDataURL("image/jpeg", qualidade);
+        while (dataUrl.length > 300000 && qualidade > 0.46) {
+          qualidade -= 0.06;
+          dataUrl = canvas.toDataURL("image/jpeg", qualidade);
+        }
+        if (dataUrl.length > 350000) {
+          cb(null, "A imagem é grande demais para ser usada como foto de perfil.");
+          return;
+        }
+        cb(dataUrl, "");
+      } catch (e) {
+        cb(null, "Não foi possível processar a imagem.");
       }
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          try {
-            const lado = 256;
-            const canvas = document.createElement("canvas");
-            canvas.width = lado;
-            canvas.height = lado;
-            const ctx = canvas.getContext("2d");
-            const escala = Math.max(lado / img.width, lado / img.height);
-            const w = Math.round(img.width * escala);
-            const h = Math.round(img.height * escala);
-            ctx.drawImage(img, Math.round((lado - w) / 2), Math.round((lado - h) / 2), w, h);
-            cb(canvas.toDataURL("image/jpeg", 0.84), "");
-          } catch (e) {
-            cb(null, "Não foi possível processar a imagem.");
-          }
-        };
-        img.onerror = () => cb(null, "Imagem inválida.");
-        img.src = String(reader.result || "");
-      };
-      reader.onerror = () => cb(null, "Falha ao ler a imagem.");
-      reader.readAsDataURL(file);
     }
 
-    function selecionarAvatarPerfil(input) {
+    function _processarImagemArquivo(file, cb) {
+      if (!file) return;
+      const nome = String(file.name || "");
+      const tipo = String(file.type || "");
+      const formatoValido = /^image\/(png|jpeg|jpg|webp|gif|avif|heic|heif)$/i.test(tipo)
+        || /\.(png|jpe?g|webp|gif|avif|heic|heif)$/i.test(nome);
+      if (!formatoValido) {
+        cb(null, "Formato de imagem não suportado. Use PNG, JPG, WEBP, GIF, AVIF ou HEIC.");
+        return;
+      }
+      if (Number(file.size || 0) > 60 * 1024 * 1024) {
+        cb(null, "A imagem é grande demais (limite 60 MB).");
+        return;
+      }
+      const viaReader = () => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => _desenharAvatarQuadrada(img, img.naturalWidth || img.width, img.naturalHeight || img.height, cb);
+          img.onerror = () => cb(null, "Não foi possível abrir a imagem. Se for HEIC do iPhone, exporte como JPG ou use o ALFRED no PC.");
+          img.src = String(reader.result || "");
+        };
+        reader.onerror = () => cb(null, "Falha ao ler a imagem.");
+        reader.readAsDataURL(file);
+      };
+      if (typeof window.createImageBitmap === "function") {
+        window.createImageBitmap(file, {imageOrientation: "from-image"}).then(bmp => {
+          try {
+            _desenharAvatarQuadrada(bmp, bmp.width, bmp.height, cb);
+          } finally {
+            if (bmp && typeof bmp.close === "function") bmp.close();
+          }
+        }).catch(viaReader);
+      } else {
+        viaReader();
+      }
+    }
+
+    function atualizarAvatarNaInterface(usuarioAtualizado, dataUrl) {
+      const avatar = String((usuarioAtualizado && usuarioAtualizado.avatar) || dataUrl || "");
+      if (!USUARIO_ATUAL) {
+        aplicarUsuario(usuarioAtualizado, {sessao: SESSAO || undefined});
+        return;
+      }
+      USUARIO_ATUAL = Object.assign({}, USUARIO_ATUAL, usuarioAtualizado || {}, {avatar: avatar});
+      atualizarContaSalva(USUARIO_ATUAL, SESSAO || undefined);
+      const chip = document.getElementById("usuario-chip");
+      if (chip) chip.innerHTML = (avatar ? '<img src="' + esc(avatar) + '" alt="">' : '') + esc(USUARIO_ATUAL.display_name || "Perfil");
+      const preview = document.getElementById("perfil-avatar-preview");
+      if (preview) preview.src = avatar || "/icons/icon-192.png";
+    }
+
+    async function selecionarAvatarPerfil(input) {
       const file = input.files && input.files[0];
-      _processarImagemArquivo(file, (dataUrl, erro) => {
+      if (!file) return;
+      _msgStatus("perfil-status", "Processando foto...");
+      _processarImagemArquivo(file, async (dataUrl, erro) => {
+        if (input) input.value = "";
         if (erro) { _msgStatus("perfil-status", erro, true); return; }
         AVATAR_PERFIL_NOVO = dataUrl;
         const preview = document.getElementById("perfil-avatar-preview");
         if (preview) preview.src = dataUrl;
-        _msgStatus("perfil-status", "Foto pronta. Clique em SALVAR PERFIL.");
+        if (!USUARIO_ATUAL) {
+          _msgStatus("perfil-status", "Foto carregada. Entre na conta e clique em SALVAR PERFIL para aplicar.");
+          return;
+        }
+        _msgStatus("perfil-status", "Salvando foto de perfil...");
+        try {
+          const res = await fetch("/api/usuarios/me/perfil", {
+            method: "POST",
+            headers: headersAuth(),
+            body: JSON.stringify({avatar: dataUrl})
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || "HTTP " + res.status);
+          AVATAR_PERFIL_NOVO = null;
+          atualizarAvatarNaInterface(data.usuario, dataUrl);
+          _msgStatus("perfil-status", "Foto de perfil atualizada e salva.");
+          syncEstadoVivo();
+        } catch (e) {
+          _msgStatus("perfil-status", "Foto pronta, mas não foi salva: " + e.message + " Clique em SALVAR PERFIL para tentar novamente.", true);
+        }
       });
     }
 
     function selecionarAvatarNovoUsuario(input) {
       const file = input.files && input.files[0];
+      if (!file) return;
+      _msgStatus("novo-user-status", "Processando foto...");
       _processarImagemArquivo(file, (dataUrl, erro) => {
+        if (input) input.value = "";
         if (erro) { _msgStatus("novo-user-status", erro, true); return; }
         AVATAR_NOVO_USUARIO = dataUrl;
         _msgStatus("novo-user-status", "Foto do novo usuário pronta.");
